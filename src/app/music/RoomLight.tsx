@@ -37,21 +37,33 @@ export function Light({ song }: { song?: UnifiedSong }) {
       return;
     }
     let active = true;
-    const image = new Image();
-    image.decoding = 'async';
-    image.src = url;
-    // An unmodified URL works with third-party artwork. No pixel readback.
-    image.decode().then(
-      () => {
+    const shelf = light.current?.parentElement?.dataset.view === 'Shelf';
+    function expose() {
+      const art = shelf && light.current?.parentElement?.querySelector<HTMLImageElement>(
+        '.shelf-cell[data-open=true] button .sleeve-art img',
+      );
+      const show = (image: HTMLImageElement) => {
         if (!active) return;
         setLayers((old) => (old.at(-1)?.src === image.src ? old : [...old.slice(-1), image]));
-      },
-      () => {
-        if (active) setLayers([]);
-      },
-    );
+      };
+      if (art && art.complete && art.naturalWidth && art.getAttribute('src') === url) {
+        show(art);
+        return;
+      }
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = url;
+      image.decode().then(() => show(image), () => {
+        if (active && !shelf) setLayers([]);
+      });
+    }
+    // Let a sweep pass through intermediate records without painting a new
+    // full-screen exposure for each one. The jacket and audio start immediately.
+    const timer = shelf ? window.setTimeout(expose, 265) : undefined;
+    if (!shelf) expose();
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [url]);
 
@@ -62,6 +74,8 @@ export function Light({ song }: { song?: UnifiedSong }) {
     let frame = 0;
     function aim(event: PointerEvent) {
       if (!motion.matches || event.buttons || event.pointerType !== 'mouse' || frame) return;
+      // Both parallax passes are hidden in Shelf.
+      if (node?.parentElement?.dataset.view === 'Shelf') return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         node?.style.setProperty('--parallax', ((event.clientX / innerWidth - 0.5) * 4).toFixed(2) + '%');

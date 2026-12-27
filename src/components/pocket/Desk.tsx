@@ -3,7 +3,6 @@
 import { uapi } from '@/lib/project-metrics';
 import { Cat } from './Cat';
 import Link from '@/components/shell/PageLink';
-import { Artwork } from './Artwork';
 import { collection } from './Collection';
 import { Mail, Rss } from '@/components/KubaiCore';
 
@@ -126,7 +125,9 @@ export function Desk({ posts }: { posts: Writing[] }) {
             return (
               <Link className="desk-project" key={id} href={index === 7 ? '/works' : `/works/${id}`}>
                 <div className="showpiece">
-                  <Artwork slug={id} />
+                  {/* Compact renders of the same CSS pieces used on the work wall. */}
+                  <img src={`/works/mini/${id}.webp`} alt="" width={128} height={96}
+                    loading="lazy" decoding="async" draggable={false} />
                 </div>
                 <span key="name">{title}</span>
                 <small key="description">{description}</small>

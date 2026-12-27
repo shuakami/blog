@@ -15,7 +15,8 @@ import React, {
 import { preload } from "react-dom"
 import { coverSrc } from "@/lib/cover-src"
 import { create } from "zustand"
-import { persist, createJSONStorage, StateStorage } from "zustand/middleware"
+import { persist } from "zustand/middleware"
+import { playerStorage } from "./player-storage"
 import { useShallow } from "zustand/react/shallow"
 import { UnifiedSong } from "@/lib/types"
 import { getPlaylistSongs, getMusicUrl, getLyric, invalidateMusicUrl, prefetchNearbyLyrics } from "@/lib/music"
@@ -28,52 +29,6 @@ const FADE_OUT = 0.15
 const NEXT_PAGE_AT = 9
 // All surfaces share one playlist, including a pending page at the boundary.
 let pageRequest: Promise<void> | undefined
-
-/* ========= IndexedDB 异步存储（替代 localStorage 同步阻塞） ========= */
-const openIDB = (): Promise<IDBDatabase> =>
-  new Promise((resolve, reject) => {
-    const req = indexedDB.open("music-player-db", 1)
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv")
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-
-const idbGet = async (key: string): Promise<string | null> => {
-  const db = await openIDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("kv", "readonly")
-    const store = tx.objectStore("kv")
-    const r = store.get(key)
-    r.onsuccess = () => resolve((r.result as string) ?? null)
-    r.onerror = () => reject(r.error)
-  })
-}
-const idbSet = async (key: string, val: string) => {
-  const db = await openIDB()
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("kv", "readwrite")
-    tx.objectStore("kv").put(val, key)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-  })
-}
-const idbDel = async (key: string) => {
-  const db = await openIDB()
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("kv", "readwrite")
-    tx.objectStore("kv").delete(key)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-  })
-}
-const idbStorage: StateStorage = {
-  getItem: (n) => idbGet(n),
-  setItem: (n, v) => idbSet(n, v),
-  removeItem: (n) => idbDel(n),
-}
 
 /* ========= 类型 ========= */
 interface LyricLine { time: number; text: string }
@@ -248,7 +203,7 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       name: "music-player-v1",
       skipHydration: true,
       version: 1,
-      storage: createJSONStorage(() => idbStorage),
+      storage: playerStorage,
       merge: (saved, current) => {
         const state = saved as Partial<MusicPlayerState> | null
         const playlist = state?.playlist?.map(({ url, ...metadata }) => metadata) ?? current.playlist
@@ -256,8 +211,7 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
         return { ...current, ...state, playlist, hasMore: true }
       },
       partialize: (s) => ({
-        // Signed media URLs expire. Only persist the metadata and lyrics.
-        playlist: s.playlist.map(({ url, ...metadata }) => metadata),
+        playlist: s.playlist,
         currentSongIndex: s.currentSongIndex,
         volume: s.volume,
         savedTime: s.savedTime,

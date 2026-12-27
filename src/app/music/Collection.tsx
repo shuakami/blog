@@ -1,5 +1,5 @@
 'use client';
-import { memo, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAlbumIntent } from './useAlbumIntent';
 import { useCoverFlow } from './useCoverFlow';
 import { useGlassSurfaces, useShelfGlass } from './useGlassSurfaces';
@@ -80,6 +80,10 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
 function tintSleeve(image: HTMLImageElement) {
   const cell = image.closest<HTMLElement>('.shelf-cell');
   if (!cell) return;
+  // Only the bottom few pixels of the jacket reach the mirror. Reuse the
+  // decoded image rather than loading a second full-size cover for every row.
+  const mirror = cell.querySelector<HTMLCanvasElement>('.shelf-mirror .sleeve-art');
+  if (mirror) mirror.getContext('2d')?.drawImage(image, 0, 0, mirror.width, mirror.height);
   const sample = document.createElement('canvas');
   sample.width = sample.height = 8;
   const ctx = sample.getContext('2d', { willReadFrequently: true });
@@ -158,13 +162,87 @@ function useMoreWhenVisible<T extends HTMLElement>(visible: boolean, load: Colle
   return nearEnd;
 }
 
+// URL and lyric updates can replace the queue without changing any of the
+// visible artwork. Only the two changing sleeves and their neighbours move.
+const Sleeve = memo(function Sleeve({
+  song, i, selected, shifted, playing, lazy, choose, nearEnd,
+}: {
+  song: UnifiedSong;
+  i: number;
+  selected: boolean;
+  shifted: boolean;
+  playing: boolean;
+  lazy: boolean;
+  choose: CollectionProps['choose'];
+  nearEnd: React.Ref<HTMLButtonElement>;
+}) {
+  const sleeve = (
+    <>
+      <canvas className="sleeve-tint" width={1} height={3} aria-hidden />
+      <span className="sleeve-art">
+        <Artwork
+          song={song}
+          palette
+          lazy={lazy}
+          priority={selected ? 'high' : 'low'}
+        />
+      </span>
+    </>
+  );
+  return (
+    <div
+      className="shelf-cell"
+      data-open={selected}
+      data-shifted={shifted}
+    >
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={(selected && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
+        ref={nearEnd}
+        className="album-sleeve"
+        onLoadCapture={(event) => {
+          if (event.target instanceof HTMLImageElement) tintSleeve(event.target);
+        }}
+        onClick={() => choose(i)}
+      >
+        {sleeve}
+        <span className="sleeve-spine">
+          <span className="spine-title">{song.title}</span>
+          <span className="spine-artist">{song.artist}</span>
+        </span>
+        {selected && (
+          <span className="sleeve-caption">
+            <span>
+              <strong>{song.title}</strong>
+              <small>{song.artist}</small>
+            </span>
+            <DiscAction playing={playing} />
+          </span>
+        )}
+        <span className="spine-light" aria-hidden />
+        {selected && <canvas className="specular" aria-hidden />}
+      </button>
+      <div className="shelf-mirror" aria-hidden>
+        <div className="album-sleeve">
+          <canvas className="sleeve-tint" width={1} height={3} />
+          <canvas className="sleeve-art" width={80} height={80} />
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export const Shelf = memo(function Shelf({ tracks, index, choose, playing, active: visible, onNearEnd }: CollectionProps) {
   const nearEnd = useMoreWhenVisible<HTMLButtonElement>(visible, onNearEnd, tracks.length);
   const shelf = useShelfGlass(visible ? tracks.length : 0, index);
   useAlbumIntent(shelf, visible, index);
-  const active = useRef<HTMLDivElement>(null);
+  const chooseRef = useRef(choose);
+  useLayoutEffect(() => { chooseRef.current = choose; }, [choose]);
+  const select = useCallback((at: number) => chooseRef.current(at), []);
   const drag = useRef<{ id: number; start: number; left: number; moved: boolean } | null>(null);
-  const previous = useRef(index);
+  const selected = useRef(index);
+  const metrics = useRef<{ stride: number; origin: number } | null>(null);
   const pendingScroll = useRef(0);
   const scrollTo = useRef(0);
   useLayoutEffect(
@@ -177,30 +255,41 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
   );
   useLayoutEffect(() => {
     const rack = shelf.current;
-    const sleeve = active.current;
-    if (!rack || !sleeve || !visible) return;
-    const changed = previous.current !== index && visible;
-    previous.current = index;
-    function center(smooth: boolean) {
-      if (!rack || !sleeve || (drag.current?.moved && drag.current.id !== -1)) return;
+    if (!rack || !visible) return;
+    const rule = rack.querySelector<HTMLElement>('.shelf-rule')!;
+    function measure() {
+      if (!rack) return;
       const css = getComputedStyle(rack);
-      // Measure a closed spine, not the changing width of the opening record.
-      const rule = rack.querySelector<HTMLElement>('.shelf-rule')!.getBoundingClientRect();
-      const stride = rule.width + parseFloat(css.columnGap);
-      const left = parseFloat(css.paddingInlineStart) + index * stride + (rule.height - rack.clientWidth) / 2;
-      rack.scrollTo({
-        left,
-        behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
-      });
+      const { width, height } = rule.getBoundingClientRect();
+      const stride = width + parseFloat(css.columnGap);
+      const origin = parseFloat(css.paddingInlineStart) + (height - rack.clientWidth) / 2;
+      const old = metrics.current;
+      metrics.current = { stride, origin };
+      rack.style.setProperty('--thumbnail', String((width - 12) / Math.max(1, height - 28)));
+      if (old && old.stride === stride && old.origin === origin) return;
+      rack.scrollTo({ left: origin + selected.current * stride, behavior: 'instant' });
     }
-    center(changed);
-    let width: number | undefined;
-    const observer = new ResizeObserver((entries) => {
-      if (width !== undefined && entries[0].contentRect.width !== width) center(false);
-      width = entries[0].contentRect.width;
-    });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(rack);
-    return () => observer.disconnect();
+    observer.observe(rule);
+    return () => {
+      metrics.current = null;
+      observer.disconnect();
+    };
+  }, [shelf, visible]);
+  // Don't measure newly committed DOM on each selection. The grid stride is
+  // independent of which sleeve opens, including during interrupted slides.
+  useLayoutEffect(() => {
+    const rack = shelf.current;
+    const grid = metrics.current;
+    const changed = selected.current !== index;
+    selected.current = index;
+    if (!changed || !rack || !visible || !grid || (drag.current?.moved && drag.current.id !== -1)) return;
+    rack.scrollTo({
+      left: grid.origin + index * grid.stride,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }, [index, shelf, visible]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = drag.current;
@@ -247,62 +336,21 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
         }}
       >
         <span aria-hidden className="shelf-rule" />
-        {tracks.map((song, i) => {
-          const selected = i === index;
-          const sleeve = (
-            <>
-              <canvas className="sleeve-tint" width={1} height={3} aria-hidden />
-              <span className="sleeve-art">
-                <Artwork
-                  song={song}
-                  palette
-                  lazy={Math.abs(i - index) > 12}
-                  priority={selected ? 'high' : 'low'}
-                />
-              </span>
-            </>
-          );
-          return (
-            <div
-              className="shelf-cell"
+        <div className="shelf-lane">
+          {tracks.map((song, i) => (
+            <Sleeve
               key={song.id + '-' + i}
-              ref={selected ? active : undefined}
-              data-open={selected}
-            >
-              <button
-                type="button"
-                aria-pressed={selected}
-                aria-label={(selected && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
-                ref={i === tracks.length - 2 ? nearEnd : null}
-                className="album-sleeve"
-                onLoadCapture={(event) => {
-                  if (event.target instanceof HTMLImageElement) tintSleeve(event.target);
-                }}
-                onClick={() => choose(i)}
-              >
-                {sleeve}
-                <span className="sleeve-spine">
-                  <span className="spine-title">{song.title}</span>
-                  <span className="spine-artist">{song.artist}</span>
-                </span>
-                {selected && (
-                  <span className="sleeve-caption">
-                    <span>
-                      <strong>{song.title}</strong>
-                      <small>{song.artist}</small>
-                    </span>
-                    <DiscAction playing={playing} />
-                  </span>
-                )}
-                <span className="spine-light" aria-hidden />
-                {selected && <canvas className="specular" aria-hidden />}
-              </button>
-              <div className="shelf-mirror" aria-hidden>
-                <div className="album-sleeve">{sleeve}</div>
-              </div>
-            </div>
-          );
-        })}
+              song={song}
+              i={i}
+              selected={i === index}
+              shifted={i > index}
+              playing={i === index && playing}
+              lazy={Math.abs(i - index) > 12}
+              choose={select}
+              nearEnd={i === tracks.length - 2 ? nearEnd : null}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

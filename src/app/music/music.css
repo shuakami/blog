@@ -304,7 +304,8 @@
   pointer-events: none;
   opacity: 0;
   translate: min(19vw, 174px) 0;
-  transition: translate .32s cubic-bezier(.22,.61,.36,1), opacity .24s ease-out;
+  visibility: hidden;
+  transition: translate .32s cubic-bezier(.22,.61,.36,1), opacity .24s ease-out, visibility 0s .32s;
 }
 .music-panel[data-side="-1"] {
   translate: max(-19vw, -174px) 0;
@@ -785,7 +786,9 @@
 .audio-shelf {
   --sheight: min(53svh, 510px, 51vw);
   --spine: 54px;
-  --extra: calc(var(--sheight) - 46px - var(--spine));
+  --jacket: calc(var(--sheight) - 46px);
+  --extra: calc(var(--jacket) - var(--spine));
+  --slide: .4s var(--arrive);
   padding: 0;
   min-width: 0;
   width: 100%;
@@ -812,61 +815,66 @@
 .shelf-scroll::-webkit-scrollbar {
   display: none;
 }
-/* Reserve one expanded jacket. The rest of the shelf only translates,
-   so opening a record doesn't reflow the row on every frame. */
+/* Bound scrollable overflow even while the last jacket folds closed. */
+.shelf-lane {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--spine);
+  width: max-content;
+  gap: inherit;
+  flex: none;
+  padding-block: var(--spill);
+  margin-block: calc(-1 * var(--spill));
+  padding-inline-end: var(--extra);
+  overflow: clip;
+}
 .shelf-cell {
-  flex: 0 0 var(--spine);
+  width: var(--spine);
   height: calc(var(--sheight) + 34px);
   position: relative;
   contain: layout style;
 }
-.shelf-scroll::after { content: ""; flex: 0 0 var(--extra); margin-inline-start: -7px; }
-.shelf-cell[data-open='true'] ~ .shelf-cell { transform: translateX(var(--extra)); }
+.shelf-cell[data-shifted='true'] { transform: translateX(var(--extra)); }
 .shelf-cell > button.album-sleeve {
   position: absolute;
-  top: 17px;
+  top: 0;
   left: 0;
   contain: layout paint;
 }
-.shelf-cell[data-open='true'] > button.album-sleeve { top: 0; }
-.shelf-cell > .shelf-mirror {
-  width: var(--spine);
-  transform: translateY(-17px);
-}
-.shelf-cell[data-open='true'] > .shelf-mirror {
-  width: calc(var(--sheight) - 46px);
-  transform: none;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .music-panel:not([inert]) .shelf-cell { transition: transform .44s var(--arrive); }
+  .music-panel:not([inert]) .shelf-cell { transition: transform var(--slide); }
 }
 /* Mirror the printed face about its contact line. Raising a record also
    moves its virtual image the same distance below the plane. */
 .shelf-mirror {
   position: absolute;
   top: calc(100% + 1px);
-  inset-inline: 0;
+  left: 0;
+  width: var(--spine);
   height: var(--spill);
   overflow: hidden;
   pointer-events: none;
   user-select: none;
   mask-image: linear-gradient(#000 0%, #0009 27%, #0002 64%, transparent);
   opacity: 0.39;
-  transition: opacity .32s, transform .44s var(--arrive), width .44s var(--arrive);
+  transform: translateY(-17px);
+  transition: opacity .32s, transform var(--slide), width 0s .4s;
 }
 .shelf-cell[data-open='true'] .shelf-mirror {
   opacity: 0.27;
+  transform: none;
+  width: var(--jacket);
+  transition-delay: 0s;
 }
 .shelf-mirror .album-sleeve {
   position: absolute;
   bottom: 100%;
-  width: var(--spine);
-  height: var(--sheight);
   transform-origin: bottom;
-  transform: scaleY(-1);
+  transform: translateY(-17px) scaleY(-1);
   opacity: .86;
   box-shadow: none;
 }
+.shelf-cell[data-open='true'] .shelf-mirror .album-sleeve { transform: translateY(0) scaleY(-1); }
 .shelf-scroll {
   user-select: none;
   -webkit-user-select: none;
@@ -880,13 +888,31 @@
   overflow: hidden;
   isolation: isolate;
   width: var(--spine);
-  height: var(--sheight);
-  border-radius: 8px;
+  height: calc(var(--sheight) + 34px);
   background: var(--ink-stock, #17171b);
-  transition:
-    background-color .32s ease, border-radius 0.35s var(--arrive),
-    width .44s var(--arrive), height .44s var(--arrive), top .44s var(--arrive),
-    translate 0.3s var(--arrive);
+  /* Keep both surfaces at a fixed size throughout the reveal. Only reclaim
+     the narrow backing store after the crop has finished closing. */
+  clip-path: inset(17px calc(100% - var(--spine)) 17px 0 round 8px);
+  transition: clip-path var(--slide), width 0s .4s, background-color .32s ease, translate .3s var(--arrive), transform var(--slide);
+}
+.shelf-cell[data-open='true'] .album-sleeve {
+  width: var(--jacket);
+  clip-path: inset(0 0 0 0 round 15px);
+  transition-delay: 0s;
+}
+.audio-room button.album-sleeve:focus-visible {
+  outline: none;
+}
+.audio-room button.album-sleeve:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 18px 1px;
+  border: 2px solid #fffc;
+  border-radius: 7px;
+}
+.audio-room button.album-sleeve[aria-pressed=true]:focus-visible::after {
+  inset: 1px;
+  border-radius: 14px;
 }
 /* Stretch only the cover’s vertical colour sample behind the lettering. */
 .sleeve-tint {
@@ -913,7 +939,8 @@
 }
 .spine-light {
   position: absolute;
-  inset: -50% 0;
+  inset: -50% auto -50% 0;
+  width: var(--spine);
   pointer-events: none;
   background: var(--spine-map) center / 100% 100% no-repeat;
   /* Screen only fills the available headroom in each colour channel. */
@@ -952,7 +979,7 @@
   position: absolute;
   /* Keep type above the additive light pass on an unscaled pixel grid. */
   z-index: 1;
-  top: 20px;
+  top: 37px;
   left: calc((var(--spine) - 22px) / 2);
   font-weight: 400;
   text-shadow: none;
@@ -963,7 +990,7 @@
   text-orientation: mixed;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
-  height: calc(100% - var(--spine) - 30px);
+  height: calc(100% - var(--spine) - 64px);
   text-rendering: optimizeLegibility;
   display: flex;
   align-items: center;
@@ -989,28 +1016,22 @@
 .sleeve-art {
   display: block;
   position: absolute;
-  bottom: 6px;
-  left: 6px;
-  width: calc(100% - 12px);
-  aspect-ratio: 1;
-  border-radius: 6px;
-  overflow: hidden;
-  transition:
-    bottom .44s var(--arrive),
-    left .44s var(--arrive),
-    width .44s var(--arrive),
-    border-radius 0.34s var(--arrive);
-}
-.shelf-cell[data-open='true'] .album-sleeve {
-  border-radius: 15px;
-  width: calc(var(--sheight) - 46px);
-  height: calc(var(--sheight) + 34px);
-}
-.shelf-cell[data-open='true'] .album-sleeve .sleeve-art {
-  left: 14px;
   bottom: 94px;
-  width: calc(100% - 28px);
+  left: 14px;
+  width: calc(var(--jacket) - 28px);
+  aspect-ratio: 1;
   border-radius: 10px;
+  overflow: hidden;
+  transform-origin: left bottom;
+  transform: translate(-8px, 71px) scale(var(--thumbnail, .12));
+  transition: transform var(--slide);
+}
+.shelf-mirror canvas.sleeve-art {
+  height: calc(var(--jacket) - 28px);
+  max-width: none;
+}
+.shelf-cell[data-open='true'] .sleeve-art {
+  transform: translate(0, 0) scale(1);
 }
 .shelf-cell[data-open='true'] .album-sleeve .sleeve-spine {
   opacity: 0;
@@ -1263,7 +1284,7 @@
       translate: 0 -5px;
     }
     .shelf-cell[data-preview][data-open='false'] .shelf-mirror .album-sleeve {
-      translate: 0 5px;
+      transform: translateY(-12px) scaleY(-1);
     }
     .shelf-cell[data-preview][data-open='false'] .shelf-mirror {
       opacity: .28;
@@ -1395,12 +1416,11 @@
     --sheight: min(65vw + 46px, 48svh);
     --spine: 40px;
   }
-  .shelf-scroll::after { margin-inline-start: -5px; }
   .shelf-scroll {
     gap: 5px;
   }
   .sleeve-spine {
-    top: 13px;
+    top: 30px;
   }
   .shelf-scroll {
     padding-inline: max(14px, calc((100vw - var(--sheight) + 46px) / 2));

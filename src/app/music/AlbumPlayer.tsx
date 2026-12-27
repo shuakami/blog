@@ -233,7 +233,7 @@ export function PlayerBar({
             key={song.coverUrl}
             aria-hidden
             style={{
-              backgroundImage: 'url(' + JSON.stringify(song.coverUrl) + ')',
+              backgroundImage: 'url(' + JSON.stringify(coverSrc(song.coverUrl)) + ')',
             }}
           />
         )}

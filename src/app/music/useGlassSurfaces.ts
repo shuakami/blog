@@ -174,22 +174,41 @@ export function useShelfGlass(count: number, index: number) {
       spineMap = 'url(' + texture.toDataURL() + ')';
     }
     scene.style.setProperty('--spine-map', spineMap);
-    const active = new Set<HTMLElement>();
+    const active = new Map<HTMLElement, number>();
+    // A light map travels with each record while the shelf is in motion.
+    // Only sample screen coordinates after the scroll or slide settles.
+    let dirty = true;
+    let settle = 0;
+    function invalidate() {
+      dirty = true;
+      refresh();
+    }
+    function scrolling() {
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        settle = 0;
+        invalidate();
+      }, 90);
+    }
     const fine = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     let aim = 0.5;
     let height = 0.38;
     let frame = 0;
     function project() {
       frame = 0;
-      const width = innerWidth;
-      const cells = Array.from(active, (light) => [light, light.getBoundingClientRect().left / width] as const);
-      for (const [light, left] of cells) {
+      if (settle) return;
+      if (dirty) {
+        dirty = false;
+        const width = innerWidth;
+        for (const light of active.keys()) active.set(light, light.getBoundingClientRect().left / width);
+      }
+      for (const [light, left] of active) {
         const offset = Math.min(24, Math.max(-24, (height - .5) * 15 + (aim - left) * 29));
         light.style.transform = 'translateY(' + offset.toFixed(2) + '%)';
       }
     }
     function refresh() {
-      if (!frame) frame = requestAnimationFrame(project);
+      if (!frame && !settle) frame = requestAnimationFrame(project);
     }
     function move(event: PointerEvent) {
       if (!fine.matches || event.buttons || event.pointerType !== 'mouse') return;
@@ -200,25 +219,26 @@ export function useShelfGlass(count: number, index: number) {
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const light = (entry.target as HTMLElement).querySelector<HTMLElement>('.spine-light')!;
-        if (entry.isIntersecting) active.add(light);
+        if (entry.isIntersecting) active.set(light, entry.boundingClientRect.left / innerWidth);
         else active.delete(light);
       }
       refresh();
     }, { root: scene, rootMargin: '0px 80px' });
     scene.querySelectorAll('.shelf-cell').forEach((node) => observer.observe(node));
     const remeasure = (event: TransitionEvent) => {
-      if (event.propertyName === 'transform' && (event.target as Element).matches('.shelf-cell')) refresh();
+      if (event.propertyName === 'transform' && (event.target as Element).matches('.shelf-cell')) invalidate();
     };
     scene.addEventListener('transitionend', remeasure);
-    scene.addEventListener('scroll', refresh, { passive: true });
-    window.addEventListener('resize', refresh);
+    scene.addEventListener('scroll', scrolling, { passive: true });
+    window.addEventListener('resize', invalidate);
     window.addEventListener('pointermove', move, { passive: true });
     return () => {
+      clearTimeout(settle);
       cancelAnimationFrame(frame);
       observer.disconnect();
       scene.removeEventListener('transitionend', remeasure);
-      scene.removeEventListener('scroll', refresh);
-      window.removeEventListener('resize', refresh);
+      scene.removeEventListener('scroll', scrolling);
+      window.removeEventListener('resize', invalidate);
       window.removeEventListener('pointermove', move);
     };
   }, [rack, count]);
