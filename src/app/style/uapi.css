@@ -53,15 +53,11 @@
   font-weight: 660;
 }
 .api-client code {
-  font:
-    16em/1.62 ui-monospace,
-    monospace;
+  font: 16em/1.62 var(--art-sans);
   letter-spacing: -0.03em;
 }
 .api-response {
-  font:
-    16em/2.18 var(--font-geist-mono),
-    monospace;
+  font: 16em/2.18 var(--art-sans);
   letter-spacing: -0.025em;
 }
 .api-response div {

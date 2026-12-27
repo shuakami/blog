@@ -246,30 +246,6 @@ function Remote() {
   );
 }
 
-// A matching stamp from the same coastline as the two photos in the folder.
-// It tucks behind the enamel body and carries a three-line cancellation.
-function Post() {
-  return (
-    <>
-      <div className="coast-postage">
-        <div className="stamp-paper">
-          <Scenery mood={1} leap={0} paused />
-          <svg viewBox="0 0 190 80" fill="none" stroke="currentColor" strokeWidth="2.3">
-            <circle cx="51" cy="40" r="35" />
-            <circle cx="51" cy="40" r="28" />
-            <g strokeWidth="3">
-              <path d="M64 28Q92 17 114 27T168 25" />
-              <path d="M64 40Q92 29 114 39T168 37" />
-              <path d="M64 52Q92 41 114 51T168 49" />
-            </g>
-          </svg>
-        </div>
-      </div>
-      <Mailbox />
-    </>
-  );
-}
-
 const objects: Record<(typeof collection)[number][0], React.ComponentType> = {
   uapi: ApiPreview,
   'qq-chat-exporter': Backup,
@@ -278,7 +254,7 @@ const objects: Record<(typeof collection)[number][0], React.ComponentType> = {
   'amyalmond-bot': Amy,
   vaiiya: Vaiiya,
   clipzy: Clipzy,
-  'mcp-mail-tool': Post,
+  'mcp-mail-tool': Mailbox,
   'ssh-mcp-tool': Remote,
   kkp: PortRelease,
 };

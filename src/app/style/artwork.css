@@ -1,4 +1,14 @@
 @import './uapi.css';
+
+.showpiece,
+.tile-caption {
+  --art-sans: var(--font-inter), var(--font-noto-sans-sc), 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--art-sans);
+}
+.showpiece :is(code, pre, kbd, samp) {
+  font-family: var(--art-sans);
+}
+
 /* Physical sizes are relative to a 600 by 450 scene. */
 .fibre:after {
   content: '';
@@ -133,7 +143,7 @@
 }
 .folder-tab small {
   display: block;
-  font: 11em/1.8 monospace;
+  font: 11em/1.8 var(--art-sans);
   letter-spacing: 0.07em;
 }
 @media (hover: hover) {
@@ -204,7 +214,7 @@
   font-weight: 430;
 }
 .diff-block {
-  font: 15em/1.7 monospace;
+  font: 15em/1.7 var(--art-sans);
   padding-inline: 1.3em;
 }
 .diff-block > * {
@@ -325,11 +335,11 @@
   font-style: italic;
 }
 .match header span {
-  font: bold 0.54em monospace;
+  font: bold 0.54em var(--art-sans);
   letter-spacing: 0.05em;
 }
 .score {
-  font: 600 17em monospace;
+  font: 600 17em var(--art-sans);
   letter-spacing: 0;
   border-top: 1px solid #ffffff88;
   padding-top: 0.75em;
@@ -380,7 +390,7 @@
 }
 .stub b,
 .stub small {
-  font: 700 14em monospace;
+  font: 700 14em var(--art-sans);
   letter-spacing: 0.08em;
 }
 .ruby {
@@ -523,8 +533,7 @@
   position: absolute;
   inset: 44em 31em auto;
   height: 55em;
-  background: #282931;
-  clip-path: polygon(0 0, 22% 0, 50% 73%, 78% 0, 100% 0, 60% 100%, 40% 100%);
+  background: url(/works/vaiiya.svg) center / contain no-repeat;
   mix-blend-mode: multiply;
 }
 .pass-face {
@@ -567,7 +576,7 @@
   font-weight: 750;
 }
 .pass-floor b {
-  font: 10em monospace;
+  font: 10em var(--art-sans);
 }
 .pass-floor i {
   margin-left: auto;
@@ -603,7 +612,7 @@
   font-weight: 650;
 }
 .clip-sheet span {
-  font: 15em/2 monospace;
+  font: 15em/2 var(--art-sans);
   color: #2c61c9;
 }
 .clip-sheet i {
@@ -705,7 +714,7 @@
 .crt-glass > div {
   position: absolute;
   inset: 1.3em 1.4em;
-  font: 17em/1.45 monospace;
+  font: 17em/1.45 var(--art-sans);
   color: #95ffb7;
   text-shadow: 0 0 0.42em #63ff90bb;
 }
@@ -918,9 +927,7 @@
   color: #807f84;
 }
 .terminal-cmd {
-  font:
-    590 34em/1.4 var(--font-geist-mono),
-    monospace;
+  font: 590 34em/1.4 var(--art-sans);
   letter-spacing: -0.045em;
   margin: 0.8em 0 0 0.85em;
 }
@@ -954,7 +961,7 @@
   }
 }
 
-/* Paper kept behind the folder lip and the letterbox. */
+/* Paper kept behind the folder lip. */
 .backup .contact-print {
   width: 212em;
   left: 201em;
@@ -962,41 +969,6 @@
   height: 195em;
   transform: rotate(5deg);
   padding: 10em 10em 24em;
-}
-.coast-postage {
-  position: absolute;
-  top: 37em;
-  left: 89em;
-  width: 186em;
-  rotate: -17deg;
-  filter: drop-shadow(1em 4em 5em #3b2d181f);
-}
-.stamp-paper {
-  position: relative;
-  padding: 15em;
-  background: #fffcf3;
-  --edge: radial-gradient(circle at center, transparent 3.7em, #000 4.4em);
-  mask:
-    linear-gradient(#000 0 0) center/calc(100% - 12em) calc(100% - 12em) no-repeat,
-    var(--edge) left -7em/14em 14em round no-repeat,
-    var(--edge) left bottom -7em/14em 14em round no-repeat,
-    var(--edge) -7em top/14em 14em no-repeat round,
-    var(--edge) right -7em top/14em 14em no-repeat round;
-}
-.stamp-paper canvas {
-  width: 100%;
-  image-rendering: pixelated;
-}
-.stamp-paper svg {
-  position: absolute;
-  inset: 32% auto auto -3%;
-  width: 90%;
-  rotate: -5deg;
-  color: #271936ac;
-  mix-blend-mode: multiply;
-}
-.coast-postage + .mailbox-model {
-  position: relative;
 }
 .work-tile .showpiece::before {
   content: '';
@@ -1050,15 +1022,6 @@
   }
   .work-tile:is(:hover, :focus-visible) .folio-cover {
     transform: perspective(800em) rotateX(-26deg);
-  }
-  .work-tile .coast-postage {
-    transition:
-      transform 0.46s var(--jump),
-      rotate 0.4s var(--arrive);
-  }
-  .work-tile:is(:hover, :focus-visible) .coast-postage {
-    rotate: -28deg;
-    transform: translate(calc(-19em + var(--shift, 0em)), -42em) scale(1.12);
   }
   .work-tile .mail-letter {
     transform-origin: 80px 0;
