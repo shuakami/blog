@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Check, ChevronDown, ChevronRight, Search } from '@/components/Kubai';
+import { CategoryMenu } from './CategoryMenu';
+import { ChevronRight, Search } from '@/components/Kubai';
 import { useSearchParams } from 'next/navigation';
 import { formatShortDate, toOldWords } from '@/lib/format';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
@@ -74,27 +74,13 @@ export default function ArchiveClientPage({ posts }: ArchiveClientPageProps) {
             {words > 0 && `, some ${words.toLocaleString('en-US')} words in all`}.
           </span>
           {categories.length > 1 && (
-            <Menu.Root modal={false}>
-              <Menu.Trigger className="archive-filter" aria-label={'Category, ' + (selected || 'All')}>
-                <span>{selected || 'All'}</span>
-                <ChevronDown size={15} />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Content className="category-menu" align="end" sideOffset={7} collisionPadding={14}>
-                  <Menu.RadioGroup value={selected ?? ''} onValueChange={(value) => pick(value || null)}>
-                    {([['', posts.length], ...categories] as [string, number][]).map(([name, count]) => (
-                      <Menu.RadioItem key={name} value={name} textValue={name || 'All'}>
-                        <span>{name || 'All'}</span>
-                        <small>{count}</small>
-                        <Menu.ItemIndicator>
-                          <Check size={16} />
-                        </Menu.ItemIndicator>
-                      </Menu.RadioItem>
-                    ))}
-                  </Menu.RadioGroup>
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu.Root>
+            <CategoryMenu
+              label="Category"
+              value={selected ?? ''}
+              options={categories}
+              total={posts.length}
+              onChange={(value) => pick(value || null)}
+            />
           )}
           <Link href="/search" aria-label="Search">
             <Search size={17} />

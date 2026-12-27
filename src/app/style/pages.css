@@ -50,8 +50,9 @@
 .index-title a {
   align-self: center;
 }
-.archive-filter {
+.category-filter {
   display: inline-flex;
+  font-size: 13px;
   align-items: center;
   align-self: center;
   gap: 5px;
@@ -64,10 +65,10 @@
   background: rgb(var(--ink-rgb), .04);
   transition: background .18s;
 }
-.archive-filter > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.archive-filter:hover, .archive-filter[data-state='open'] { background: rgb(var(--ink-rgb), .075); }
-.archive-filter svg { transition: rotate .24s var(--arrive); }
-.archive-filter[data-state='open'] svg { rotate: 180deg; }
+.category-filter > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.category-filter:hover, .category-filter[data-state='open'] { background: rgb(var(--ink-rgb), .075); }
+.category-filter svg { flex-shrink: 0; transition: rotate .24s var(--arrive); }
+.category-filter[data-state='open'] svg { rotate: 180deg; }
 .category-menu {
   z-index: 130;
   width: min(214px, 86vw);
@@ -196,7 +197,7 @@
     font-size: 15px;
   }
   .folio .archive-list .index-title > a,
-  .folio .archive-list .index-title:has(.archive-filter) > span {
+  .folio .archive-list .index-title:has(.category-filter) > span {
     display: none;
   }
 }

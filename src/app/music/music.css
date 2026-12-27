@@ -862,7 +862,7 @@
     height 0.48s var(--arrive),
     translate 0.3s var(--arrive);
 }
-/* Non-readable artwork uses a two-tone wash under the same print finish. */
+/* Stretch only the cover’s vertical colour sample behind the lettering. */
 .sleeve-tint {
   position: absolute;
   top: 50%;
@@ -878,15 +878,18 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(170deg, #ffffff0b, transparent 48%, #16151e0d);
+  background:
+    linear-gradient(90deg, #06091724, transparent 17% 69%, #0a0c1621),
+    linear-gradient(172deg, #ffffff10, transparent 34%, #100e211e 88%);
 }
 .shelf-cell[data-open='true'] .album-sleeve::before {
   background: linear-gradient(170deg, transparent, #14121c21 60%, #10101875);
 }
-.shelf-cell .specular { opacity: .28; }
+.shelf-cell .specular { opacity: .88; }
+.shelf-cell[data-open='true'] .specular { opacity: .62; }
 .shelf-cell .sleeve-tint {
   transition: transform 0.48s var(--arrive);
-  opacity: .68;
+  opacity: .40;
 }
 .music-panel[inert] :is(.album-sleeve, .sleeve-tint, .sleeve-art, .sleeve-spine, .shelf-mirror) {
   transition: none;
@@ -1197,7 +1200,7 @@
     opacity: 1;
     transform: translate(-50%, -50%);
   }
-  .shelf-cell[data-preview] .specular { opacity: .42; }
+  .shelf-cell[data-preview] .specular { opacity: 1; }
   .large-art:hover .specular {
     opacity: .58;
   }

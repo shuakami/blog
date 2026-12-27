@@ -5,7 +5,8 @@ import { Atlas, isAtlas } from './resources/Atlas';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
 import type { Resource } from '@/utils/resources';
 import { GlassSwitch } from './shell/GlassSwitch';
-import { Search, Check, Copy, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
+import { CodeFeedback } from './CodeFeedback';
+import { Search, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
 import '../app/style/reference.css';
 
 const groups = ['Resources', 'Commands', 'Designs'];
@@ -94,7 +95,7 @@ function Detail({ item: r }: { item: Resource }) {
                   setTimeout(() => copy('Copy'), 1500);
                 }}
               >
-                {copied === 'Copied' ? <Check /> : <Copy />}
+                <CodeFeedback result={copied === 'Copied' ? 'done' : copied === 'Copy' ? 'copy' : 'error'} />
                 {copied}
               </button>
             )}

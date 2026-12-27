@@ -74,8 +74,8 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
   );
 });
 
-// Print each spine in one of the cover's inks. Choose a representative
-// swatch rather than blending every colour into a brown or grey average.
+// A base pigment keeps the spine legible. A one-pixel-wide colour field
+// brings back the changing light at the top, middle and foot of the artwork.
 function tintSleeve(image: HTMLImageElement) {
   const cell = image.closest<HTMLElement>('.shelf-cell');
   if (!cell) return;
@@ -85,6 +85,12 @@ function tintSleeve(image: HTMLImageElement) {
   if (!ctx) return;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(image, 0, 0, 8, 8);
+  for (const surface of cell.querySelectorAll<HTMLCanvasElement>('.sleeve-tint')) {
+    const dye = surface.getContext('2d');
+    if (!dye) continue;
+    dye.imageSmoothingQuality = 'high';
+    dye.drawImage(sample, 0, 0, 1, 3);
+  }
   try {
     const pixels = ctx.getImageData(0, 0, 8, 8).data;
     let best = -Infinity;
@@ -110,10 +116,9 @@ function tintSleeve(image: HTMLImageElement) {
     cell.style.setProperty('--ink-stock', 'rgb(' + tone.join(' ') + ')');
     cell.style.setProperty('--ink-print', light ? '#17191e' : '#fcfcfe');
   } catch {
-    // CDN art without CORS can still be painted, just not read back.
-    for (const surface of cell.querySelectorAll<HTMLCanvasElement>('.sleeve-tint')) {
-      surface.getContext('2d')?.drawImage(sample, 0, 0, 1, 2);
-    }
+    // Cross-origin images can still supply the colour field without readback.
+    cell.style.removeProperty('--ink-stock');
+    cell.style.removeProperty('--ink-print');
   }
 }
 
@@ -209,7 +214,7 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
           const selected = i === index;
           const sleeve = (
             <>
-              <canvas className="sleeve-tint" width={1} height={2} aria-hidden />
+              <canvas className="sleeve-tint" width={1} height={3} aria-hidden />
               <span className="sleeve-art">
                 <Artwork
                   song={song}

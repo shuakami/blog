@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Copy } from '@/components/Kubai';
+import { CodeFeedback } from './CodeFeedback';
 import { useState } from 'react';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
 
@@ -65,17 +65,8 @@ export function DesignPreview({ code: htmlContent, title }: DesignPreviewProps) 
         <header>
           <span>代码</span>
           <button onClick={copyToClipboard}>
-            {copiedId === 'code' ? (
-              <>
-                <Check size={16} />
-                已复制
-              </>
-            ) : (
-              <>
-                <Copy size={16} />
-                复制代码
-              </>
-            )}
+            <CodeFeedback result={copiedId === 'code' ? 'done' : 'copy'} />
+            {copiedId === 'code' ? '已复制' : '复制代码'}
           </button>
         </header>
         <pre className="reference-source">

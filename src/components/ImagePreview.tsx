@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
@@ -26,7 +26,9 @@ interface Box {
   h: number;
 }
 
-const FLIGHT = { type: 'spring', stiffness: 380, damping: 36, mass: 0.9 } as const;
+const EXPAND = { duration: 0.39, ease: [0.2, 0.78, 0.22, 1] } as const;
+const RETURN = { duration: 0.32, ease: [0.25, 0.7, 0.2, 1] } as const;
+const VIEW_RADIUS = 8;
 const SETTLE = { type: 'spring', stiffness: 520, damping: 42 } as const;
 const MAX_ZOOM = 4;
 
@@ -69,6 +71,7 @@ export function ImagePreview() {
   const [shots, setShots] = useState<Shot[]>([]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
   const [dir, setDir] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [vp, setVp] = useState({ w: 0, h: 0 });
@@ -81,6 +84,11 @@ export function ImagePreview() {
   const fx = useMotionValue(0);
   const fy = useMotionValue(0);
   const fs = useMotionValue(1);
+  // The stage scales the entire image. Keep the radius in screen pixels
+  // so its corners meet the inline picture exactly at both handoffs.
+  const radius = useMotionValue(VIEW_RADIUS);
+  const borderRadius = useTransform(() => radius.get() / Math.max(0.001, fs.get()));
+  const imageOpacity = useMotionValue(1);
   const fade = useMotionValue(0);
   const dx = useMotionValue(0);
   const dy = useMotionValue(0);
@@ -98,6 +106,7 @@ export function ImagePreview() {
         x: r.left + r.width / 2 - w / 2,
         y: r.top + r.height / 2 - h / 2,
         s: r.width / box.w,
+        radius: parseFloat(getComputedStyle(s.el).borderTopLeftRadius) || 0,
       };
     },
     []
@@ -117,7 +126,9 @@ export function ImagePreview() {
       dy.set(0);
       fx.set(from?.x ?? 0);
       fy.set(from?.y ?? 0);
-      fs.set(from?.s ?? 0.94);
+      fs.set(from?.s ?? 1);
+      radius.set(from?.radius ?? VIEW_RADIUS);
+      imageOpacity.set(from ? 1 : 0);
       fade.set(0);
 
       setVp({ w, h });
@@ -125,39 +136,50 @@ export function ImagePreview() {
       setIndex(at);
       setDir(0);
       setZoom(1);
+      setReady(false);
       setOpen(true);
-
-      animate(fx, 0, reduce ? { duration: 0 } : FLIGHT);
-      animate(fy, 0, reduce ? { duration: 0 } : FLIGHT);
-      animate(fs, 1, reduce ? { duration: 0 } : FLIGHT);
-      animate(fade, 1, { duration: reduce ? 0.12 : 0.28, ease: [0.2, 0, 0, 1] });
     },
-    [reduce, flightTo, fx, fy, fs, fade, dx, dy]
+    [reduce, flightTo, fx, fy, fs, radius, imageOpacity, fade, dx, dy]
   );
+
+  // Keep the original painted until the viewer has decoded its own image.
+  useLayoutEffect(() => {
+    if (!ready || closing.current) return;
+    if (imageOpacity.get() === 1) {
+      animate(fx, 0, EXPAND);
+      animate(fy, 0, EXPAND);
+      animate(fs, 1, EXPAND);
+      animate(radius, VIEW_RADIUS, EXPAND);
+    } else {
+      animate(imageOpacity, 1, { duration: 0.12 });
+    }
+    animate(fade, 1, { duration: reduce ? 0.12 : 0.29, ease: [0.2, 0, 0, 1] });
+  }, [ready, fx, fy, fs, radius, imageOpacity, fade, reduce]);
 
   const close = useCallback(async () => {
     if (closing.current || !shot) return;
     closing.current = true;
+    if (!ready) return setOpen(false);
     setZoom(1);
     const to = reduce ? null : flightTo(shot, window.innerWidth, window.innerHeight);
-    const spring = { type: 'spring', stiffness: 420, damping: 40 } as const;
-    const runs = [
-      animate(fade, 0, { duration: reduce ? 0.12 : 0.24, ease: [0.4, 0, 0.2, 1] }),
-      animate(dx, 0, spring),
-      animate(dy, 0, spring),
-    ];
+    const transition = to ? RETURN : { duration: reduce ? 0.12 : 0.18 };
+    animate(fade, 0, { duration: transition.duration, ease: [0.3, 0, 0.2, 1] });
     if (to) {
-      runs.push(animate(fx, to.x, spring), animate(fy, to.y, spring), animate(fs, to.s, spring));
+      animate(dx, 0, RETURN);
+      animate(dy, 0, RETURN);
+      animate(fx, to.x, RETURN);
+      animate(fy, to.y, RETURN);
+      animate(radius, to.radius, RETURN);
+      await animate(fs, to.s, RETURN);
     } else {
-      runs.push(animate(fs, 0.96, { duration: 0.2 }));
+      await animate(imageOpacity, 0, transition);
     }
-    await Promise.all(runs);
     setOpen(false);
-  }, [shot, reduce, flightTo, fade, dx, dy, fx, fy, fs]);
+  }, [shot, ready, reduce, flightTo, fade, dx, dy, fx, fy, fs, radius, imageOpacity]);
 
   const go = useCallback(
     (step: number) => {
-      if (shots.length < 2) return;
+      if (closing.current || shots.length < 2) return;
       setDir(step);
       setZoom(1);
       dx.set(0);
@@ -178,23 +200,26 @@ export function ImagePreview() {
     return () => document.removeEventListener('click', onClick);
   }, [show]);
 
-  useEffect(() => {
-    if (!open || !shot) return;
+  useLayoutEffect(() => {
+    if (!open || !ready || !shot) return;
+    const previous = shot.el.style.visibility;
     shot.el.style.visibility = 'hidden';
     return () => {
-      shot.el.style.visibility = '';
+      shot.el.style.visibility = previous;
     };
-  }, [open, shot]);
+  }, [open, ready, shot]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const { overflow, paddingRight } = document.body.style;
     const scrollbar = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = 'hidden';
     document.body.style.paddingRight = `${scrollbar}px`;
     dialogRef.current?.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
+      if (closing.current) return;
       if (e.key === 'Escape') close();
       else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'ArrowRight') go(1);
@@ -212,6 +237,7 @@ export function ImagePreview() {
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (closing.current) return;
       setZoom((z) => Math.min(Math.max(z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 1), MAX_ZOOM));
     };
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -223,14 +249,14 @@ export function ImagePreview() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
+      document.body.style.overflow = overflow;
+      document.body.style.paddingRight = paddingRight;
       previous?.focus({ preventScroll: true });
     };
   }, [open, close, go]);
 
   useEffect(() => {
-    if (zoom === 1) {
+    if (zoom === 1 && !closing.current) {
       animate(dx, 0, SETTLE);
       animate(dy, 0, SETTLE);
     }
@@ -248,6 +274,7 @@ export function ImagePreview() {
   };
 
   const onTap = (e: MouseEvent | TouchEvent | PointerEvent) => {
+    if (closing.current) return;
     const now = e.timeStamp;
     if (now - lastTap.current < 300) {
       setZoom((z) => (z > 1 ? 1 : 2.5));
@@ -271,6 +298,7 @@ export function ImagePreview() {
       aria-modal="true"
       aria-label={caption || 'Image'}
       className="viewer"
+      style={{ opacity: ready ? 1 : 0 }}
       tabIndex={-1}
       onPointerDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget || (e.target as HTMLElement).dataset.stage === 'true';
@@ -282,7 +310,7 @@ export function ImagePreview() {
     >
       <motion.div className="viewer-backdrop" style={{ opacity: backdrop }} aria-hidden />
 
-      <motion.div className="viewer-stage" data-stage="true" style={{ x: fx, y: fy, scale: fs }}>
+      <motion.div className="viewer-stage" data-stage="true" style={{ x: fx, y: fy, scale: fs, opacity: imageOpacity }}>
         <AnimatePresence initial={false} custom={dir}>
           <motion.div
             key={index}
@@ -305,9 +333,9 @@ export function ImagePreview() {
               draggable={false}
               className="viewer-image"
               data-zoomed={zoom > 1}
-              style={{ width: box.w, height: box.h, x: dx, y: dy }}
+              style={{ width: box.w, height: box.h, x: dx, y: dy, borderRadius }}
               animate={{ scale: zoom }}
-              transition={SETTLE}
+              transition={closing.current ? RETURN : SETTLE}
               drag
               dragDirectionLock={zoom === 1}
               dragElastic={zoom > 1 ? 0.12 : 0.55}
@@ -316,7 +344,10 @@ export function ImagePreview() {
               dragTransition={{ bounceStiffness: 420, bounceDamping: 36 }}
               onDragEnd={onDragEnd}
               onTap={onTap}
+              decoding="sync"
+              onError={() => setOpen(false)}
               onLoad={(e) => {
+                setReady(true);
                 const img = e.currentTarget;
                 if (!img.naturalWidth || !img.naturalHeight) return;
                 const ratio = img.naturalWidth / img.naturalHeight;

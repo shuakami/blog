@@ -1,6 +1,7 @@
 .listening-cat {
   position: fixed;
-  bottom: 86px;
+  --perch: 86px;
+  bottom: var(--perch);
   left: calc(var(--edge) - 3px);
 }
 .cat-radio {
@@ -17,23 +18,37 @@
 .listening-cat[data-playing=false] i { height: 3px; }
 .cat-player {
   position: fixed;
-  inset: auto auto 135px var(--edge);
+  inset: auto auto min(calc(var(--perch) + 49px), 100svh - 245px) var(--edge);
   margin: 0;
   width: min(282px, calc(100vw - 36px));
   height: 232px;
-  padding: 0 18px 10px;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 0;
   isolation: isolate;
   border: 0;
   border-radius: 25px;
   overflow: hidden;
   color: #fff;
-  background: #16171b;
+  /* Screen gives dark covers a little ambient light behind the cat.
+     Bright pixels already near white pick up much less of it. */
+  background: radial-gradient(ellipse 78% 66% at 50% 3%, #5a5b67, #30323d 65%, #1b1c24);
   box-shadow: 0 3px 8px #09152b0d, 0 16px 35px -12px #10192f3b;
   font: 500 14px/1.3 var(--font-inter), var(--font-noto-sans-sc), sans-serif;
   transform-origin: 20px bottom;
   user-select: none;
 }
-.cat-player:popover-open { display: flex; flex-direction: column; justify-content: flex-end; }
+.cat-player[data-open='true'] {
+  visibility: visible;
+  pointer-events: auto;
+}
+.cat-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 0 18px 10px;
+}
 .cat-scene, .cat-player::before {
   position: absolute;
   inset: 0;
@@ -45,9 +60,10 @@
   pointer-events: none;
 }
 .cat-scene {
-  filter: blur(31px) saturate(1.35);
+  filter: blur(31px) saturate(1.6);
+  mix-blend-mode: screen;
   transform: scale(1.4);
-  opacity: .9;
+  opacity: .85;
 }
 .radio-horizon {
   position: absolute;
@@ -63,7 +79,7 @@
   stroke-width: 1.15;
   fill: none;
   opacity: .6;
-  mask-image: linear-gradient(90deg, transparent, black 35%, black 65%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 32%, transparent 44%, transparent 56%, black 68%, transparent);
 }
 .radio-horizon > svg:first-child path + path { opacity: .62; }
 .radio-horizon .ink-cat {
@@ -73,7 +89,6 @@
   bottom: 19px;
   color: #161822;
   --signal: #84baff;
-  filter: drop-shadow(0 1px 0 #ffffff24);
 }
 .studio .mast .cat-player .cat-keys svg { color: white; }
 @media (prefers-reduced-motion: no-preference) {
@@ -87,8 +102,7 @@
 .cat-player::before {
   content: '';
   z-index: -1;
-  background: linear-gradient(transparent 0%, #0c0d1320 18%, #0d0e15bf 56%, #121318f5);
-  backdrop-filter: blur(14px);
+  background: linear-gradient(transparent 0%, #0c0d1320 18%, #10111aad 56%, #14151dea);
   mask-image: linear-gradient(transparent 12%, black 54%);
 }
 .cat-track { display: flex; gap: 12px; align-items: center; min-height: 58px; }
@@ -128,17 +142,22 @@
 .cat-keys button:hover { background: #ffffff16; }
 .listening-cat[data-playing=true] [data-kubai=play],
 .listening-cat[data-playing=false] [data-kubai=pause] { opacity: 0; transform: scale(.6); }
+@media (min-width: 961px) {
+  .in-post .listening-cat { --perch: 179px; }
+}
 @media (max-width: 960px) {
   .listening-cat {
     bottom: max(22px, env(safe-area-inset-bottom));
     left: 16px;
     z-index: 30;
+  }
+  .cat-radio {
+    padding-inline: 10px;
     border-radius: 24px;
     background: color-mix(in srgb, var(--surface) 91%, transparent);
     backdrop-filter: blur(16px);
     box-shadow: 0 0 0 1px var(--line-soft), 0 4px 18px #070b1912;
   }
-  .cat-radio { padding-inline: 10px; }
   .cat-player { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 54px); left: 18px; }
 }
 @media (max-width: 410px) {
@@ -155,11 +174,12 @@
   .cat-player {
     opacity: 0;
     transform: scale(.92) translateY(5px);
-    transition: opacity .15s, transform .2s var(--arrive), overlay .2s allow-discrete, display .2s allow-discrete;
+    transition: opacity .15s, transform .2s var(--arrive), visibility 0s linear .2s;
   }
-  .cat-player:popover-open { opacity: 1; transform: none; transition-duration: .2s, .36s, .36s, .36s; }
-  @starting-style {
-    .cat-player:popover-open { opacity: 0; transform: translateY(6px) scale(.92); }
+  .cat-player[data-open='true'] {
+    opacity: 1;
+    transform: none;
+    transition: opacity .2s, transform .36s var(--arrive), visibility 0s;
   }
   @keyframes fresh-art { from { opacity: .35; } }
   .cat-scene, .cat-track { animation: fresh-art .3s var(--arrive); }

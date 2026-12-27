@@ -76,7 +76,7 @@ export function Masthead() {
           </Menu.Portal>
         </Menu.Root>
       </nav>
-      {path === '/' && <ListeningCat />}
+      {(path === '/' || article) && <ListeningCat />}
       <div className="utilities">
         <Link href="/search" aria-label="Search">
           <Search size={18} strokeWidth={1.8} />

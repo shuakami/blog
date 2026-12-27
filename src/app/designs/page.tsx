@@ -1,12 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, Search, Shuffle, X, List, Images } from '@/components/Kubai';
+import { ChevronLeft, ChevronRight, Search, Shuffle, X, List, Images } from '@/components/Kubai';
+import { CategoryMenu } from '@/components/CategoryMenu';
 import designs from './designs-data.json';
 
 type Design = (typeof designs)[number];
 const types = [...new Set(designs.map((d) => d.type))].filter(Boolean);
 const styles = [...new Set(designs.flatMap((d) => d.styles))].filter((s) => s && !types.includes(s));
+
+const categories = [...types, ...styles].map(
+  (name) => [name, designs.filter((d) => d.type === name || d.styles.includes(name)).length] as const,
+);
 
 function Picture({ item, full = false }: { item: Design; full?: boolean }) {
   // The first twelve rows ship with the site. Keep credit links pointed at the original.
@@ -152,18 +157,7 @@ export default function DesignsPage() {
         <>
           <header className="design-bar">
             <h1>Designs</h1>
-            <label>
-              {category || 'All'}
-              <ChevronDown size={14} />
-              <select value={category} aria-label="分类" onChange={(e) => filter(e.target.value)}>
-                <option value="">All</option>
-                {[...types, ...styles].map((t) => (
-                  <option value={t} key={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CategoryMenu label="分类" value={category} options={categories} total={designs.length} onChange={filter} />
             <button
               title="搜索"
               aria-label="搜索"

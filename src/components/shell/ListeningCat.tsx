@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { formatTime, usePlaybackTime } from '@/hooks/use-playback-time';
 import { coverSrc } from '@/lib/cover-src';
@@ -13,11 +14,48 @@ import './listening.css';
 export function ListeningCat() {
   const { currentSong, isPlaying } = useMusicPlayer();
   const id = useId();
-  const [listened, setListened] = useState(false);
-  if (!currentSong || !(isPlaying || listened)) return null;
+  const path = usePathname();
+  const shell = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [state, setState] = useState<'idle' | 'open' | 'closed'>('idle');
+  const open = state === 'open';
+
+  useEffect(() => {
+    setState((prev) => prev === 'open' ? 'closed' : prev);
+  }, [path]);
+
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: Event) {
+      if (!shell.current?.contains(event.target as Node)) setState('closed');
+    }
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setState('closed');
+      trigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, [open]);
+
+  if (!currentSong || (!isPlaying && state === 'idle')) return null;
   return (
-    <div className="listening-cat" data-playing={isPlaying}>
-      <button type="button" className="cat-radio" popoverTarget={id} aria-label={'播放控制，' + currentSong.title}>
+    <div className="listening-cat" ref={shell} data-playing={isPlaying}>
+      <button
+        ref={trigger}
+        type="button"
+        className="cat-radio"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={'播放控制，' + currentSong.title}
+        onClick={() => setState(open ? 'closed' : 'open')}
+      >
         <Cat />
         <span aria-hidden>
           <i />
@@ -27,17 +65,8 @@ export function ListeningCat() {
           <i />
         </span>
       </button>
-      <section
-        id={id}
-        className="cat-player"
-        popover="auto"
-        aria-label="迷你播放器"
-        onToggle={(event) => {
-          const visible = event.currentTarget.matches(':popover-open');
-          if (visible) setListened(true);
-        }}
-      >
-        {listened && <MiniPlayer />}
+      <section id={id} className="cat-player" data-open={open} inert={!open} aria-label="迷你播放器">
+        {state !== 'idle' && <MiniPlayer />}
       </section>
     </div>
   );
@@ -59,7 +88,7 @@ function MiniPlayer() {
   const art = coverSrc(song.coverUrl || '');
   const href = '/music/' + song.id;
   return (
-    <>
+    <div className="cat-stack">
       {art && <img key={art} className="cat-scene" src={art} alt="" />}
       <div aria-hidden className="radio-horizon">
         <svg viewBox="0 0 282 40" preserveAspectRatio="none">
@@ -103,6 +132,6 @@ function MiniPlayer() {
           <SkipForward size={32} />
         </button>
       </div>
-    </>
+    </div>
   );
 }

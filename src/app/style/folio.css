@@ -82,8 +82,7 @@
   margin-bottom: 32px;
   min-height: 34px;
 }
-.design-bar label,
-.design-bar button,
+.design-bar button:not(.category-filter),
 .design-focus header button {
   position: relative;
   display: inline-flex;
@@ -95,20 +94,6 @@
   color: var(--ink-2);
   font-size: 14px;
   transition: color 0.2s;
-}
-.design-bar label {
-  padding: 0 7px;
-}
-.design-bar select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.design-bar label:focus-within {
-  outline: 1px solid currentColor;
-  border-radius: 6px;
 }
 .design-library :is(button, label):hover,
 .design-focus a:hover {

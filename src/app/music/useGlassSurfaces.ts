@@ -11,7 +11,8 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
   const ctx = canvas.getContext('2d');
   if (!ctx || !box.width || !box.height) return;
   // The light sources are soft. A small radiance buffer suffices even on HiDPI.
-  const w = Math.ceil(box.width / 5);
+  const narrow = box.width < box.height * 0.45;
+  const w = Math.ceil(box.width / (narrow ? 2 : 5));
   const h = Math.ceil(box.height / 5);
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
@@ -21,16 +22,18 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
     buffers.set(canvas, pixels);
   }
   const focal = Math.max(innerWidth * 0.76, 700);
-  const narrow = box.width < box.height * 0.45;
   const sx = box.width / focal;
   const sy = box.height / focal;
   const ox = (box.left - eyeX) / focal;
   const oy = (box.top - eyeY) / focal;
   const normals = new Float32Array(w);
-  // Closed spines share a nearly flat plane. Keep the lens roll-off on large artwork only.
+  // The acetate wraps around each spine. Its broad crown catches the
+  // same studio lights at a different angle on each side of the fold.
   for (let i = 0; i < w; i++) {
     const u = (i + 0.5) / w;
-    normals[i] = narrow ? (u - 0.5) * .009 : (u - 0.5) * .025 + .34 * (u ** 134 - (1 - u) ** 134);
+    normals[i] = narrow
+      ? (u - 0.5) * 0.105 + 0.31 * (u ** 5 - (1 - u) ** 5)
+      : (u - 0.5) * 0.025 + 0.34 * (u ** 134 - (1 - u) ** 134);
   }
   for (let j = 0; j < h; j++) {
     const v = (j + 0.5) / h;
@@ -57,7 +60,15 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
       const right = (s - 0.32) / 0.044;
       const sky = (ry + 0.49) / 0.13;
       const key = 3.1 / (1 + fourth(left)) + 2.1 / (1 + fourth(right));
-      const light = key / (1 + fourth((ry + 0.215) * 3.5)) + 3.1 / (1 + fourth(sky));
+      let light = key / (1 + fourth((ry + 0.215) * 3.5)) + 3.1 / (1 + fourth(sky));
+      if (narrow) {
+        // Tall side windows just outside the camera frustum are visible
+        // only in the curved portions, with a broad falloff toward the floor.
+        const windowX = rx - 0.12 * ry;
+        const bounce = 4.2 / (1 + fourth((windowX + 0.64) / 0.19))
+          + 2.7 / (1 + fourth((windowX - 0.69) / 0.23));
+        light = 1.28 * light + bounce / (1 + fourth((ry + 0.135) * 2.75));
+      }
       const cosine = dot / Math.sqrt(len * (1 + x * x + y * y));
       const fresnel = 0.04 + 0.96 * fourth(1 - cosine) * (1 - cosine);
       const offset = 4 * (j * w + i);

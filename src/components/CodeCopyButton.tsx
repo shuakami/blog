@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { Check, Copy, X } from '@/components/Kubai';
+import { CodeFeedback } from './CodeFeedback';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 function languageOf(block: HTMLElement) {
@@ -19,11 +19,11 @@ function CopyCode({ block }: { block: HTMLElement }) {
   const [result, show] = useState<'copy' | 'done' | 'error'>('copy');
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const Icon = { copy: Copy, done: Check, error: X }[result];
   return (
     <button
       type="button"
       className="code-action"
+      data-result={result}
       aria-label={{ copy: '复制代码', done: '已复制', error: '复制失败，请手动复制' }[result]}
       onClick={async () => {
         try {
@@ -37,7 +37,7 @@ function CopyCode({ block }: { block: HTMLElement }) {
         timer.current = window.setTimeout(() => show('copy'), 1600);
       }}
     >
-      <Icon size={15} />
+      <CodeFeedback result={result} />
     </button>
   );
 }

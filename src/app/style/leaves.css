@@ -302,8 +302,9 @@
 .studio .post-outline li button > span {
   max-width: clamp(156px, calc(48vw - 375px), 242px);
 }
+.studio:has(.in-post .listening-cat) .post-outline { --outline-space: 306px; }
 .studio .post-outline li {
-  height: min(23px, calc((100svh - var(--top) - 235px) / var(--ticks))) !important;
+  height: min(23px, calc((100svh - var(--top) - var(--outline-space, 235px)) / var(--ticks))) !important;
 }
 .studio .folio :is(.reader, .resource-paper) .markdown-body.plain pre,
 .studio .folio .reference-source {
@@ -355,6 +356,37 @@
     background 0.18s,
     opacity 0.18s,
     scale 0.18s;
+}
+.studio .folio .code-action:not([data-result='copy']) { opacity: 1; }
+.code-feedback {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  line-height: 0;
+  pointer-events: none;
+}
+.code-feedback > svg {
+  grid-area: 1 / 1;
+  display: block;
+  transform-origin: center;
+  opacity: 0;
+}
+.code-feedback > svg[data-visible='true'] { opacity: 1; }
+.code-feedback [data-kubai='circle-check'] { color: var(--signal); }
+@media (prefers-reduced-motion: no-preference) {
+  .code-feedback > svg {
+    transform: scale(.68);
+    transition: opacity .12s ease-in, transform .15s ease-in;
+  }
+  .code-feedback > svg[data-visible='true'] {
+    transform: scale(1);
+    transition: opacity .15s ease-out .07s, transform .29s var(--arrive) .06s;
+  }
+  .code-feedback [data-kubai='circle-check'][data-visible='true'] {
+    transition-timing-function: ease-out, var(--jump);
+  }
 }
 .studio .folio .code-action:is(:hover, :focus-visible) {
   background: var(--surface);
