@@ -17,12 +17,12 @@ function Backup() {
         <strong>聊天记录</strong>
         <div>
           <i />
-          今天去看海了
+          嘎你去吃晚饭吗
         </div>
-        <div>有照片吗？</div>
+        <div>嘎睡醒后吃了中午饭</div>
         <div>
           <i />
-          还有一只小黑猫！
+          那嘎晚饭呢
         </div>
       </div>
       <div className="photo-print fibre">
