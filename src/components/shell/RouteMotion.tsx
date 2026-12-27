@@ -36,9 +36,15 @@ export function useRouteNavigation() {
           : music
             ? 'music'
             : 'page';
+      if (root.dataset.crossfade === 'page' && (back || destination === '/' || path.startsWith(destination + '/'))) {
+        root.dataset.returning = '';
+      } else {
+        delete root.dataset.returning;
+      }
       const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
+            if (id !== navigation) return resolve();
             const finish = () => {
               clearTimeout(timer);
               if (pending?.finish === finish) pending = undefined;
@@ -52,7 +58,9 @@ export function useRouteNavigation() {
           }),
       );
       const done = () => {
-        if (id === navigation) delete root.dataset.crossfade;
+        if (id !== navigation) return;
+        delete root.dataset.crossfade;
+        delete root.dataset.returning;
       };
       void transition.finished.then(done, done);
     };
@@ -64,9 +72,26 @@ export function RouteMotion({ path }: { path: string }) {
   useLayoutEffect(() => {
     const from = last.current;
     last.current = path;
-    const captured = !!pending;
-    pending?.finish();
-    if (from === path || reduced() || captured) return;
+    if (from === path) return;
+    if (pending) {
+      const { finish } = pending;
+      const main = document.querySelector('.studio > main');
+      // Don't capture a one-frame loading cat for a streaming route.
+      // The same deadline still releases the snapshot on a slow network.
+      if (main?.querySelector('.wake-up')) {
+        const observer = new MutationObserver(() => {
+          if (!main.querySelector('.wake-up')) {
+            observer.disconnect();
+            finish();
+          }
+        });
+        observer.observe(main, { childList: true, subtree: true });
+        return () => observer.disconnect();
+      }
+      finish();
+      return;
+    }
+    if (reduced()) return;
     if (isMusic(path) && isMusic(from)) return;
     if (isMusic(path) || isMusic(from)) {
       // Back/forward, programmatic navigation and browsers without snapshots.

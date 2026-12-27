@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Masthead, PageSwitch } from '@/components/shell/Masthead';
 import { RouteMotion } from './shell/RouteMotion';
@@ -10,9 +10,15 @@ export function LayoutClient({ children, footerContent }: { children: React.Reac
   useEffect(() => recordVisit(window.location.pathname + window.location.search), [path]);
   const wall = path === '/works';
   const index = path === '/';
+  // The shell lives across client navigations. Only a document that opens
+  // on Home gets the greeting, including when its posts stream in later.
+  const [greeting, setGreeting] = useState(index);
+  useEffect(() => {
+    if (!index) setGreeting(false);
+  }, [index]);
   const footer = !index && !['works', 'designs', 'music', 'about', 'search'].includes(path.split('/')[1]);
   return (
-    <div className="studio" data-page={path.split('/')[1] || 'index'}>
+    <div className="studio" data-greeting={greeting && index ? '' : undefined} data-page={path.split('/')[1] || 'index'}>
       <RouteMotion path={path} />
       {!wall && <Masthead />}
       <main className={wall ? 'wall-page' : 'folio'}>{children}</main>

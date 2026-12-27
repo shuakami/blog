@@ -233,6 +233,41 @@ body:has(.coast[open]) {
     display: grid;
     animation: wake 820ms var(--arrive) both;
   }
+  /* The greeting runs on first paint, independently of the route dissolve.
+     Keep the text on its baseline and let the cat alone break the silhouette. */
+  [data-greeting] .hello h1,
+  [data-greeting] .hello p,
+  [data-greeting] .bio > p,
+  [data-greeting] .desk-section,
+  [data-greeting] .desk-footer {
+    animation: type-in .52s var(--arrive) backwards;
+  }
+  [data-greeting] .hello h1 {
+    animation-name: name-focus;
+  }
+  [data-greeting] .hello p { animation-delay: .09s; }
+  [data-greeting] .bio > p { animation-delay: .17s; }
+  [data-greeting] .bio > p:nth-child(n+3) { animation-delay: .21s; }
+  [data-greeting] .bio > p:nth-child(n+5) { animation-delay: .25s; }
+  [data-greeting] .desk-section { animation-delay: .32s; }
+  [data-greeting] .desk-projects,
+  [data-greeting] .desk-footer { animation-delay: .38s; }
+  [data-greeting] .cat-landing {
+    clip-path: inset(-100% -25% 0);
+  }
+  [data-greeting] .cat-landing .ink-cat {
+    animation: peek .56s .14s backwards;
+  }
+  @keyframes name-focus {
+    from { opacity: 0; filter: blur(3px); }
+    to { opacity: 1; filter: blur(0); }
+  }
+  @keyframes peek {
+    0% { transform: translateY(100%); animation-timing-function: var(--arrive); }
+    54% { transform: translateY(-10%); animation-timing-function: ease-in; }
+    78% { transform: scale(1.035, .94); animation-timing-function: ease-out; }
+    100% { transform: none; }
+  }
   .landing .rig {
     animation: drop-in 1.07s 0.27s var(--arrive) backwards;
   }
@@ -252,6 +287,8 @@ body:has(.coast[open]) {
   }
   .play-link path {
     stroke-dasharray: 1;
+  }
+  [data-greeting] .play-link path {
     animation: pencil 0.46s 0.34s both;
   }
   .stage .desk-exhibit .exhibit,
@@ -472,15 +509,61 @@ body:has(.studio[data-page='music']) {
   background: #0b0b0e;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Fade one opaque snapshot over the next, without dimming shared UI. */
-  html[data-crossfade='page']::view-transition-old(root) {
-    mix-blend-mode: normal;
-    z-index: 1;
-    animation: scene-out .36s cubic-bezier(.32,.03,.24,1) both;
+  /* A single, pre-painted feather travels along the cut between the two
+     snapshots. The navigation stays above it. No full-page blur or moving masks. */
+  html[data-crossfade='page'] .mast .site-avatar { view-transition-name: site-avatar; }
+  html[data-crossfade='page'] .mast nav { view-transition-name: site-nav; }
+  html[data-crossfade='page'] .mast .utilities { view-transition-name: site-tools; }
+  html[data-crossfade='page'] .studio > .page-switch { view-transition-name: site-switch; }
+  html[data-crossfade='page'] .route-veil {
+    view-transition-name: feather;
+    background: transparent;
+    opacity: 1;
   }
+  html[data-crossfade='page']::view-transition {
+    --slant: calc(50dvh * tan(13deg));
+    --left: calc(-48vw - var(--slant));
+    --right: calc(148vw + var(--slant));
+    --start: var(--left);
+    --finish: var(--right);
+    --edge: calc(var(--right) + var(--slant));
+    --pass: .56s cubic-bezier(.32,0,.48,1) both;
+  }
+  html[data-crossfade='page'][data-returning]::view-transition {
+    --start: var(--right);
+    --finish: var(--left);
+    --edge: calc(var(--left) - var(--slant));
+  }
+  html[data-crossfade='page']::view-transition-old(root),
   html[data-crossfade='page']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: none;
+  }
+  html[data-crossfade='page']::view-transition-old(root) {
+    z-index: 1;
+    animation: turn-page var(--pass);
+  }
+  html[data-crossfade='page']::view-transition-group(feather) {
+    left: -48vw;
+    width: 96vw;
+    height: 100dvh;
+    z-index: 1;
+    background: linear-gradient(to right, transparent, var(--bg) 49%, var(--bg) 51%, transparent);
+    animation: move-feather var(--pass);
+  }
+  html[data-crossfade='page']::view-transition-group(site-avatar),
+  html[data-crossfade='page']::view-transition-group(site-nav),
+  html[data-crossfade='page']::view-transition-group(site-tools),
+  html[data-crossfade='page']::view-transition-group(site-switch) {
+    z-index: 2;
+  }
+  @keyframes turn-page {
+    from { clip-path: polygon(calc(var(--start) + var(--slant)) 0, var(--edge) 0, var(--edge) 100%, calc(var(--start) - var(--slant)) 100%); }
+    to { clip-path: polygon(calc(var(--finish) + var(--slant)) 0, var(--edge) 0, var(--edge) 100%, calc(var(--finish) - var(--slant)) 100%); }
+  }
+  @keyframes move-feather {
+    from { transform: translateX(var(--start)) skewX(-13deg); }
+    to { transform: translateX(var(--finish)) skewX(-13deg); }
   }
   html[data-crossfade='music']::view-transition-group(root) {
     animation-duration: 380ms;
