@@ -47,6 +47,13 @@ const notoSansSC = Noto_Sans_SC({
 
 const SITE_DESCRIPTION = 'Notes on code, craft, and the small hours. Written by Shuakami.';
 
+const SOCIAL_IMAGE = {
+  url: 'https://sdjz.wiki/shuakami-social.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Shuakami — a pixel cat riding a paper plane above the clouds',
+};
+
 export const metadata: Metadata = {
   title: {
     default: 'Shuakami',
@@ -63,12 +70,14 @@ export const metadata: Metadata = {
     title: 'Shuakami',
     description: SITE_DESCRIPTION,
     siteName: 'Shuakami',
+    images: [SOCIAL_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Shuakami',
     description: SITE_DESCRIPTION,
     creator: '@luoxiaohei_',
+    images: [SOCIAL_IMAGE],
   },
   icons: {
     icon: { url: '/shuakami-icon.png', sizes: '192x192', type: 'image/png' },
