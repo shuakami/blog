@@ -90,11 +90,11 @@ export function Masthead() {
 export function PageSwitch({ wall }: { wall: boolean }) {
   return (
     <GlassSwitch
-      label="切换视图"
+      label="Page switcher"
       active={wall ? 1 : 0}
       items={[
-        { href: '/', title: '首页' },
-        { href: '/works', title: '作品' },
+        { href: '/', title: 'Home' },
+        { href: '/works', title: 'Works' },
       ]}
     />
   );
