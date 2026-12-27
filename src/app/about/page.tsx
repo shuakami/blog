@@ -3,7 +3,8 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { ButtonLine } from '@/components/about/ButtonLine';
 import { Signature } from '@/components/about/Prints';
-import { ChevronRight } from '@/components/Kubai';
+import { FRIENDS } from '@/app/friends/data';
+import { ChevronRight, Gamepad2 } from '@/components/Kubai';
 import { getGitHubStats } from '@/lib/github';
 
 export const metadata: Metadata = {
@@ -56,6 +57,17 @@ async function Numbers() {
   );
 }
 
+function FriendLink({ id, children }: { id: string; children: string }) {
+  const friend = FRIENDS.find((person) => person.id === id);
+  if (!friend) return children;
+  return (
+    <Link className="intro-friend" href={`/friends/${friend.id}`}>
+      <img src={friend.avatar} alt="" width={22} height={22} draggable={false} />
+      {children}
+    </Link>
+  );
+}
+
 export default function AboutPage() {
   return (
     <div className="desk about-desk">
@@ -63,19 +75,33 @@ export default function AboutPage() {
         <div className="about-copy" lang="zh-CN">
           <header className="about-title">
             <h1>
-              嗨，我是 <span>Shuakami</span>
+              <span>Shuakami</span>
             </h1>
             <p>/ʃwɑːkɑːmiː/</p>
           </header>
           <section className="intro-copy">
             <ButtonLine />
             <p>
-              我很喜欢 Vercel 的 Geist。后来，我也做了一套自己的<a href="https://design.sdjz.wiki/">设计系统</a>
-              。这个博客是我试验新交互的地方，试试点一下<Link href="/">首页</Link>那只猫。
+              我很喜欢 Vercel 的 <a href="https://vercel.com/geist/introduction">Geist</a>，
+              <span className="keep-together">也很喜欢 Linear 的</span>{' '}
+              <a href="https://emilkowal.ski/">Emil Kowalski</a>！
+              <span className="keep-together">他们对我的设计</span>产生了深远的影响。
             </p>
             <p>
-              不写代码的时候，我会去《<Link href="/games">赛博朋克 2077</Link>》的夜之城兜风，或是打几局{' '}
-              <span style={{ whiteSpace: 'nowrap' }}>THE FINALS</span>。也喜欢《最后生还者》、王者荣耀和 PUBG Mobile。
+              我目前在 Axt team 参与 <Link href="/works/uapi">Uapi</Link> <span className="keep-together">项目的开发</span>和维护工作。
+            </p>
+            <p>
+              我最好的朋友是 <FriendLink id="xiaoyueyoqwq">Xiaoyueyoqwq</FriendLink> 和{' '}
+              <FriendLink id="darf">Darf</FriendLink>，他们帮助我渡过了许多难关，也在现实生活中常常帮助我。当然我也还有很多
+              <Link href="/friends">好朋友</Link>！他们都是很厉害的人。
+            </p>
+            <p>
+              我目前常玩{' '}
+              <Link className="intro-game" href="/games#the-finals">
+                <Gamepad2 size={20} />
+                THE FINALS
+              </Link>
+              、CS2 和 PUBG。
             </p>
           </section>
 
@@ -97,7 +123,6 @@ export default function AboutPage() {
             <Suspense fallback={<div className="stats-space" aria-busy="true" />}>
               <Numbers />
             </Suspense>
-            <p>手上的事多时，开源项目更新得会慢一些。大家提的 Issue 我都会看。</p>
           </section>
           <section className="tool-list">
             <h2>常用工具</h2>

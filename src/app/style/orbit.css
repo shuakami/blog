@@ -25,7 +25,7 @@
     font-size: 12.5px;
   }
 }
-/* Set a small mechanical key in the actual sentence. */
+/* About */
 .studio[data-page='about'] {
   --column-w: 600px;
 }
@@ -60,7 +60,10 @@
   line-height: 2.03;
   letter-spacing: 0.005em;
   color: var(--ink-body);
-  text-wrap: pretty;
+  line-break: strict;
+}
+.folio .about-copy .intro-copy p {
+  text-wrap: balance;
 }
 .folio .intro-copy p + p {
   margin-top: 17px;
@@ -76,11 +79,35 @@
   color: var(--ink);
   text-decoration-color: #ef732e;
 }
+.folio .intro-copy :is(a, .keep-together) {
+  white-space: nowrap;
+}
+.intro-friend img,
+.intro-game svg {
+  display: inline-block;
+  vertical-align: -0.28em;
+  margin-right: 0.28em;
+}
+.intro-friend img {
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: transform 0.32s var(--jump);
+}
+.intro-friend:is(:hover, :focus-visible) img {
+  transform: translateY(-2px) rotate(-6deg) scale(1.14);
+}
+.intro-game svg {
+  color: var(--ink);
+  vertical-align: -0.23em;
+}
 .sample-key {
   position: relative;
   display: inline-block;
   vertical-align: baseline;
-  margin: 0 5px;
+  margin: 0 1px 0 5px;
   line-height: 1.45;
   padding: 0;
   cursor: pointer;
@@ -121,7 +148,7 @@
   scale: 1.1 0.73;
 }
 .key-echo {
-  display: inline-block;
+  display: inline;
   position: relative;
   color: var(--ink);
   white-space: nowrap;
@@ -133,7 +160,7 @@
   position: absolute;
   left: -3%;
   width: 106%;
-  bottom: -2px;
+  bottom: -0.39em;
   color: #f27938;
   pointer-events: none;
 }
@@ -187,11 +214,6 @@
 .folio .about-copy .activity dt {
   font-size: 13px;
   letter-spacing: 0;
-}
-.folio .about-copy .activity p {
-  margin-top: 21px;
-  font-size: 14.5px;
-  color: var(--ink-2);
 }
 .folio .about-copy .tool-list dl > div {
   grid-template-columns: 92px 1fr;
@@ -274,11 +296,6 @@
     width: 66px;
   }
 }
-@media (min-width: 650px) {
-  .key-aside {
-    display: inline-block;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .work-wall .work-tile[data-flight='wall'] {
     animation: none;
@@ -314,10 +331,6 @@
   }
 }
 
-.spring-clause {
-  white-space: nowrap;
-  display: inline-block;
-}
 @media (prefers-reduced-motion: no-preference) {
   .folio .reference .reference-view {
     animation: none;
