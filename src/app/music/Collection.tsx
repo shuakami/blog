@@ -120,13 +120,23 @@ function tintSleeve(image: HTMLImageElement) {
     for (let i = 0; i < 32 * 4; i += 4) {
       upper += pixels[i] * 0.25 + pixels[i + 1] * 0.65 + pixels[i + 2] * 0.1;
     }
-    const light = base * 0.6 + (upper / 32) * 0.4 > 116;
-    cell.style.setProperty('--ink-stock', 'rgb(' + tone.join(' ') + ')');
-    cell.style.setProperty('--ink-print', light ? '#17191e' : '#fcfcfe');
+    let lower = 0;
+    for (let i = 32 * 4; i < pixels.length; i += 4) {
+      lower += pixels[i] * 0.25 + pixels[i + 1] * 0.65 + pixels[i + 2] * 0.1;
+    }
+    // Leave room for a moving highlight even on almost-white artwork.
+    // Scale all channels together so pale jackets keep their original hue.
+    const scale = 1 - Math.max(0, base - 168) ** 2 / 29000;
+    const stock = tone.map((channel) => Math.round(channel * scale));
+    const wash = base * scale * 0.6;
+    cell.style.setProperty('--ink-stock', 'rgb(' + stock.join(' ') + ')');
+    cell.style.setProperty('--ink-print', wash + upper / 80 > 116 ? '#17191e' : '#fcfcfe');
+    cell.toggleAttribute('data-light-caption', wash + lower / 80 > 132);
   } catch {
     // Cross-origin images can still supply the colour field without readback.
     cell.style.removeProperty('--ink-stock');
     cell.style.removeProperty('--ink-print');
+    cell.removeAttribute('data-light-caption');
   }
 }
 

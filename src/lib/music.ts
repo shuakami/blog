@@ -104,3 +104,27 @@ export function getLyric(id: number) {
 export function cachedTrack(id: string) {
   return { detail: details.read(id), lyric: lines.read(id), url: links.read(id + ':exhigh')?.url };
 }
+
+// Fill the same cache read on the first render of a track. Close neighbours
+// start first, and fast scrubbing cancels the remaining work without aborting
+// an in-flight request that the newly selected track may have joined.
+export function prefetchNearbyLyrics(playlist: UnifiedSong[], index: number, hasMore: boolean) {
+  const size = playlist.length;
+  if (size < 2 || !playlist[index]) return;
+  const seen = new Set([playlist[index].id]);
+  const timers: number[] = [];
+  for (const distance of [1, 2, 3]) {
+    for (const position of [index + distance, index - distance]) {
+      if (position >= size && hasMore) continue;
+      const track = playlist[((position % size) + size) % size];
+      if (seen.has(track.id)) continue;
+      seen.add(track.id);
+      const id = Number(track.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || track.lyrics?.original !== undefined || lines.read(track.id)) continue;
+      timers.push(window.setTimeout(() => {
+        void getLyric(id).catch(() => {});
+      }, 150 + (distance - 1) * 320));
+    }
+  }
+  return () => timers.forEach(timer => window.clearTimeout(timer));
+}

@@ -17,7 +17,7 @@ import { create } from "zustand"
 import { persist, createJSONStorage, StateStorage } from "zustand/middleware"
 import { useShallow } from "zustand/react/shallow"
 import { UnifiedSong } from "@/lib/types"
-import { getPlaylistSongs, getMusicUrl, getLyric, invalidateMusicUrl } from "@/lib/music"
+import { getPlaylistSongs, getMusicUrl, getLyric, invalidateMusicUrl, prefetchNearbyLyrics } from "@/lib/music"
 
 /* ========= 调优参数 ========= */
 const PROGRESS_SAVE_INTERVAL_MS = 3000
@@ -495,8 +495,6 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   }, [currentSongId, hasSongUrl])
 
   const hasLyrics = currentSong?.lyrics?.original !== undefined
-  const following = playlist[(currentSongIndex + 1) % playlist.length]
-  const nextLyric = following && !following.lyrics ? following.id : null
   useEffect(() => {
     if (!currentSongId || hasLyrics) return
     void getLyric(Number(currentSongId)).then(data => {
@@ -509,10 +507,9 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   }, [currentSongId, hasLyrics])
 
   useEffect(() => {
-    if (!nextLyric || nextLyric === currentSongId || !isPlaying) return
-    const timer = window.setTimeout(() => { void getLyric(Number(nextLyric)).catch(() => {}) }, 1200)
-    return () => clearTimeout(timer)
-  }, [currentSongId, nextLyric, isPlaying])
+    if (!isPlaying) return
+    return prefetchNearbyLyrics(playlist, currentSongIndex, hasMore)
+  }, [playlist, currentSongIndex, hasMore, isPlaying])
 
   // Keep one gain envelope per transport. A new intent cancels the pending
   // pause/source swap and picks up at the instantaneous gain, even mid-ramp.

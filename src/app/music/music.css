@@ -916,14 +916,27 @@
   inset: -50% 0;
   pointer-events: none;
   background: var(--spine-map) center / 100% 100% no-repeat;
-  mix-blend-mode: plus-lighter;
-  opacity: .91;
+  /* Screen only fills the available headroom in each colour channel. */
+  mix-blend-mode: screen;
+  opacity: .94;
 }
 .shelf-cell[data-open='true'] .spine-light { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .spine-light { transition: transform .34s cubic-bezier(.18,.64,.25,1), opacity .24s ease; }
 }
-.shelf-cell[data-open='true'] .specular { opacity: .62; }
+.shelf-cell[data-open='true'] .specular {
+  mix-blend-mode: screen;
+  opacity: .62;
+}
+.shelf-cell[data-light-caption] .sleeve-caption > span:first-child {
+  color: #17191e;
+  mix-blend-mode: normal;
+}
+.shelf-cell[data-light-caption] .sleeve-caption small { color: #17191ec9; }
+.shelf-cell[data-light-caption] .sleeve-caption .disc-action {
+  color: #17191e;
+  background: rgb(21 23 29 / .12);
+}
 .shelf-cell .sleeve-tint {
   transition: transform 0.48s var(--arrive);
   opacity: .40;

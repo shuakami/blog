@@ -1,8 +1,9 @@
 'use client';
 
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMusicPlayer } from '@/hooks/use-music-player';
+import { prefetchNearbyLyrics } from '@/lib/music';
 import { FollowingTrack, PlayerBar, usePlaybackTime } from './AlbumPlayer';
 
 // This control surface stays mounted through list, lyrics and loading states.
@@ -10,11 +11,20 @@ import { FollowingTrack, PlayerBar, usePlaybackTime } from './AlbumPlayer';
 export default function MusicLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { currentSong } = useMusicPlayer();
+  const { currentSong, currentSongIndex, playlist, hasMore, isPlaying } = useMusicPlayer();
   const [following, setFollowing] = useState<string | null>(null);
   const id = currentSong ? String(currentSong.id) : null;
   const detail = path !== '/music';
   const attached = detail && id && (path === '/music/' + id || following === path);
+  // The global player warms its queue during playback. Also cover paused
+  // browsing and a shared link that points at a different song in this list.
+  useEffect(() => {
+    const detached = detail && !attached;
+    if (isPlaying && !detached) return;
+    const index = detached ? playlist.findIndex(song => '/music/' + song.id === path) : currentSongIndex;
+    return prefetchNearbyLyrics(playlist, index, hasMore);
+  }, [playlist, currentSongIndex, hasMore, isPlaying, detail, attached, path]);
+
   useLayoutEffect(() => {
     if (!attached) {
       setFollowing(null);
