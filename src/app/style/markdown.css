@@ -224,10 +224,22 @@
   font-size: .91em;
   background: rgb(var(--ink-rgb), .045);
 }
-.reading-table th:first-child { border-radius: 9px 0 0 9px; }
-.reading-table th:last-child { border-radius: 0 9px 9px 0; }
+.reading-table :is(th,td):first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+.reading-table :is(th,td):last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
 .reading-table td:first-child { color: var(--ink); font-weight: 500; }
-.reading-table tbody tr + tr td { border-top: 1px solid var(--line-soft); }
+.reading-table tbody tr + tr td {
+  position: relative;
+}
+.reading-table tbody tr + tr td::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line-soft);
+  transition: opacity .16s;
+}
+.reading-table tbody td:first-child::before { left: 10px; }
+.reading-table tbody td:last-child::before { right: 10px; }
 .markdown-body .reading-table td[align=right],
 .markdown-body .reading-table th[align=right] { text-align: right; }
 .markdown-body .reading-table [align=center] { text-align: center; }
@@ -240,7 +252,9 @@
 }
 @media (hover: hover) {
   .reading-table td { transition: background-color .16s; }
-  .reading-table tr:hover td { background: rgb(var(--ink-rgb), .024); }
+  .reading-table tbody tr:hover td { background-color: rgb(var(--ink-rgb), .037); }
+  .reading-table tbody tr:hover td::before,
+  .reading-table tbody tr:hover + tr td::before { opacity: 0; }
 }
 @media (max-width: 600px) {
   .markdown-body .reading-table table { font-size: 13.5px; }

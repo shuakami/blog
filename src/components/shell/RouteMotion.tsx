@@ -10,18 +10,18 @@ let navigation = 0;
 
 // Let Next keep ownership of prefetch, history and scroll. Only intercept an
 // actual client navigation, never middle clicks, downloads or new tabs.
-export function useMusicNavigation() {
+export function useRouteNavigation() {
   const router = useRouter();
   const path = usePathname();
-  return (to: string) => {
-    if (!isMusic(to) && !isMusic(path)) return;
+  return (to: string, turn?: 'prev' | 'next') => {
+    if (!turn && !isMusic(to) && !isMusic(path)) return;
     return (event: { preventDefault: () => void }) => {
       if (location.pathname === to || reduced() || !document.startViewTransition) return;
       event.preventDefault();
       pending?.finish();
       const id = ++navigation;
       const root = document.documentElement;
-      root.dataset.crossfade = 'music';
+      root.dataset.crossfade = turn ? 'work-' + turn : isMusic(path) && isMusic(to) ? 'record' : 'music';
       const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
@@ -52,6 +52,7 @@ export function RouteMotion({ path }: { path: string }) {
     const captured = !!pending;
     pending?.finish();
     if (from === path || reduced()) return;
+    if (isMusic(path) && isMusic(from)) return;
     if (isMusic(path) || isMusic(from)) {
       if (captured) return;
       // Back/forward, programmatic navigation and browsers without snapshots.
@@ -63,6 +64,9 @@ export function RouteMotion({ path }: { path: string }) {
       );
       return () => fade.cancel();
     }
+    // The reader fades in once, when the article (not the loading route) mounts.
+    if (path.startsWith('/post/')) return;
+    if (from.startsWith('/works/') && path.startsWith('/works/')) return;
     // Works already moves the same object between the grid and its detail.
     if ((from === '/works' && path.startsWith('/works/')) || (path === '/works' && from.startsWith('/works/'))) return;
     const page = document.querySelector<HTMLElement>('.studio > main');

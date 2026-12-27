@@ -239,8 +239,6 @@ body:has(.coast[open]) {
   .landing .bio,
   .landing .desk-section,
   .shelf-heading,
-  .reader-heading,
-  .reader-copy,
   .about-copy > * {
     animation: type-in 0.68s var(--arrive) backwards;
   }
@@ -295,8 +293,12 @@ body:has(.coast[open]) {
     animation: type-in 0.56s var(--arrive) backwards;
     animation-delay: calc(var(--n) * 34ms);
   }
+  /* One exposure for the whole page, with every baseline already at rest. */
   .reader-copy {
-    animation-delay: 90ms;
+    animation: reader-in 260ms cubic-bezier(.22,.65,.32,1);
+  }
+  @keyframes reader-in {
+    from { opacity: .22; }
   }
   .coast[open] {
     animation: to-sea 0.76s cubic-bezier(0.63, 0, 0.15, 1) both;
@@ -468,14 +470,13 @@ body:has(.coast[open]) {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .intro-copy a,
-  .elsewhere a {
+  .intro-copy a {
     transition:
       translate 0.23s var(--arrive),
       color 0.23s;
   }
-  .elsewhere a:hover {
-    translate: 0 -2px;
+  .elsewhere a {
+    transition: text-decoration-color .18s ease, color .18s ease;
   }
   .activity > dl {
     animation: type-in 0.46s var(--arrive) backwards;
@@ -578,5 +579,47 @@ body:has(.studio[data-page='music']) {
     0%, 100% { transform: scaleY(.2); }
     40% { transform: scaleY(1); }
     72% { transform: scaleY(.36); }
+  }
+}
+
+/* The music room changes behind the same fixed transport. No zoom on the bar. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-crossfade='record']::view-transition-old(root),
+  html[data-crossfade^='work-']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    animation: scene-out .24s ease-in-out both;
+    z-index: 1;
+  }
+  html[data-crossfade='record']::view-transition-new(root),
+  html[data-crossfade^='work-']::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  @keyframes scene-out { to { opacity: 0; } }
+
+  /* The arrows and text column stay anchored. Only the two objects travel. */
+  html[data-crossfade^='work-'] .case-object {
+    view-transition-name: case-art;
+  }
+  html[data-crossfade='work-next'] { --turn: 1; }
+  html[data-crossfade='work-prev'] { --turn: -1; }
+  html[data-crossfade^='work-']::view-transition-group(case-art) {
+    animation-duration: .4s;
+    animation-timing-function: cubic-bezier(.22,.75,.25,1);
+  }
+  html[data-crossfade^='work-']::view-transition-old(case-art) {
+    mix-blend-mode: normal;
+    animation: case-out .25s cubic-bezier(.32,0,.48,1) both;
+  }
+  html[data-crossfade^='work-']::view-transition-new(case-art) {
+    mix-blend-mode: normal;
+    animation: case-in .42s cubic-bezier(.18,.76,.2,1) both;
+  }
+  @keyframes case-out {
+    to { opacity: 0; transform: translateX(calc(-16% * var(--turn))) rotate(calc(-3deg * var(--turn))) scale(.92); }
+  }
+  @keyframes case-in {
+    from { opacity: 0; transform: translateX(calc(21% * var(--turn))) rotate(calc(3deg * var(--turn))) scale(.94); }
+    62% { opacity: 1; }
   }
 }

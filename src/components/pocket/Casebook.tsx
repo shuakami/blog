@@ -1,7 +1,8 @@
 'use client';
 import { rememberWork, useWorkMotion } from './useWorkMotion';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
+import { useLayoutEffect, useState } from 'react';
 import { Globe, GitBranch, Search, ChevronLeft, ChevronRight, Link2 } from '@/components/Kubai';
 import { Artwork } from './Artwork';
 import { collection } from './Collection';
@@ -12,13 +13,14 @@ export function Casebook({ index }: { index: number }) {
   const [id, name, category] = collection[index];
   const info = works[id];
   useWorkMotion('detail', id);
+  const navigate = useRouteNavigation();
 
   const previous = collection[(index + collection.length - 1) % collection.length],
     next = collection[(index + 1) % collection.length];
   const [copied, set] = useState('');
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [id]);
   return (
     <div className="work-page" data-work={id}>
@@ -42,11 +44,19 @@ export function Casebook({ index }: { index: number }) {
           >
             {copied || <Link2 size={17} />}
           </button>
-          <Link href={`/works/${previous[0]}`} aria-label={'上一个项目 ' + previous[1]}>
+          <Link
+            href={`/works/${previous[0]}`}
+            onNavigate={navigate('/works/' + previous[0], 'prev')}
+            aria-label={'上一个项目 ' + previous[1]}
+          >
             <ChevronLeft size={18} />
           </Link>
 
-          <Link href={`/works/${next[0]}`} aria-label={'下一个项目 ' + next[1]}>
+          <Link
+            href={`/works/${next[0]}`}
+            onNavigate={navigate('/works/' + next[0], 'next')}
+            aria-label={'下一个项目 ' + next[1]}
+          >
             <ChevronRight size={18} />
           </Link>
         </div>
@@ -110,16 +120,24 @@ export function Casebook({ index }: { index: number }) {
         <dl className="case-details">
           <div>
             <dt>Stack</dt>
-            <dd>{info.tags.map((item) => <span key={item}>{item}</span>)}</dd>
+            <dd>
+              {info.tags.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </dd>
           </div>
           {info.highlights?.length ? (
             <div>
               <dt>Highlights</dt>
-              <dd>{info.highlights.map((item) => <span key={item}>{item}</span>)}</dd>
+              <dd>
+                {info.highlights.map((item) => (
+                  <span key={item}>{item}</span>
+                ))}
+              </dd>
             </div>
           ) : null}
         </dl>
-        <Link href={`/works/${next[0]}`} className="case-next">
+        <Link href={`/works/${next[0]}`} onNavigate={navigate('/works/' + next[0], 'next')} className="case-next">
           <span className="showpiece">
             <Artwork slug={next[0]} />
           </span>

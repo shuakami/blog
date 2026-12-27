@@ -99,11 +99,23 @@
 .game-visual > .paper-stage {
   z-index: 1;
 }
-.game-visual > [inert] {
-  opacity: 0;
-  visibility: hidden;
+/* Inert handles focus immediately. Keep both layers painted throughout a
+   reversal, including when the pointer moves off the rotating object. */
+.game-visual > [inert] { pointer-events: none; }
+.game-visual > .stills[inert],
+.game-visual .paper-stage[inert] > .souvenir { opacity: 0; }
+
+/* A fixed contact shadow sits under the moving shell. Refiltering every
+   clipped and tilted child used to stall the first frames of a return. */
+.game-room .souvenir .object { filter: none; }
+.game-visual .souvenir::before {
+  content: '';
+  position: absolute;
+  inset: 72% 11% 6%;
+  background: radial-gradient(ellipse closest-side, #1e162120, transparent);
   pointer-events: none;
 }
+.game-visual .paper-stage > .souvenir,
 .game-visual .souvenir .object {
   animation: none;
 }
@@ -114,24 +126,19 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .game-visual > .stills {
-    transition: opacity .32s ease, transform .5s var(--arrive), visibility 0s;
+    transition: opacity .36s ease .07s, transform .54s var(--arrive);
   }
   .game-visual[data-object='true'] > .stills {
-    transform: scale(1.065);
-    transition: opacity .36s ease, transform .54s var(--arrive), visibility 0s .36s;
-  }
-  .game-visual > .paper-stage {
-    transition: opacity .27s ease .065s, visibility 0s;
+    transform: scale(1.045);
+    transition: opacity .32s ease, transform .5s var(--arrive);
   }
   .game-visual .paper-stage > .souvenir {
-    transition: transform .56s cubic-bezier(.2,.83,.24,1.035);
-  }
-  .game-visual[data-object='false'] > .paper-stage {
-    transition: opacity .29s ease .085s, visibility 0s .38s;
+    transform: perspective(980px) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1);
+    transition: transform .55s cubic-bezier(.18,.78,.22,1), opacity .28s ease .06s;
   }
   .game-visual[data-object='false'] .paper-stage > .souvenir {
-    transform: perspective(900px) translateY(13%) rotateX(22deg) rotateZ(-7deg) scale(.74);
-    transition: transform .43s cubic-bezier(.37,.05,.3,1);
+    transform: perspective(980px) translateY(7%) rotateX(14deg) rotateZ(-5deg) scale(.68);
+    transition: transform .48s cubic-bezier(.28,.04,.28,1), opacity .32s cubic-bezier(.4,0,.45,1) .11s;
   }
   .game-object-toggle .tiny-souvenir.souvenir,
   .game-object-toggle .game-photo-thumb {

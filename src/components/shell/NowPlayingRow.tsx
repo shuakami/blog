@@ -1,6 +1,6 @@
 'use client';
 
-import { useMusicNavigation } from '@/components/shell/RouteMotion';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Pause, Play } from '@/components/Kubai';
@@ -9,7 +9,7 @@ import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 /* Compact transport for the rail. Cover, title, artist, one control. */
 export function NowPlayingRow() {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const { currentSong, isPlaying, handleTogglePlay, parsedLyrics, currentLyricIndex } = useMusicPlayer();
 
   if (!currentSong) return null;

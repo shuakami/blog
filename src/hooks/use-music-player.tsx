@@ -397,7 +397,7 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   const didInit = useRef(false)
   const retryCount = useRef(0)
   const hasRestoredProgress = useRef(false)
-  const lastRestoredSongId = useRef<string | number | null>(null)
+  const loadedSongId = useRef<string | number | null>(null)
 
   // WebAudio 图
   const acRef = useRef<AudioContext | null>(null)
@@ -545,19 +545,14 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
         gain.gain.linearRampToValueAtTime(useMusicPlayerStore.getState().volume, ac.currentTime + FADE_MS / 1000)
       }
       
-      // 恢复进度：仅在页面初始加载且 savedTime > 0 时恢复
-      // 切歌后 savedTime 被重置为 0，所以不会恢复到上一首的进度
-      if (!hasRestoredProgress.current && savedTime > 0 && !isNaN(savedTime)) {
-        audio.currentTime = savedTime
+      if (loadedSongId.current !== currentSongId) return
+      // Only the initial load may restore a saved position. Switching songs
+      // can also fire pause and timeupdate from the previous source.
+      if (!hasRestoredProgress.current) {
         hasRestoredProgress.current = true
-        lastRestoredSongId.current = currentSongId || null
+        if (savedTime > 0 && Number.isFinite(savedTime)) audio.currentTime = savedTime
       }
-      // 如果切换到新歌曲，允许下次恢复（但由于切歌时 savedTime 已重置为 0，实际不会恢复）
-      else if (lastRestoredSongId.current !== currentSongId) {
-        hasRestoredProgress.current = false
-        lastRestoredSongId.current = currentSongId || null
-      }
-      
+
       // 更新 Media Session 播放位置
       if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession) {
         try {
@@ -587,6 +582,7 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
         if (!audio.crossOrigin) audio.crossOrigin = "anonymous" // 必须先于 src 设置。
         audio.removeEventListener("canplay", onCanPlay)
         audio.preload = "auto"
+        loadedSongId.current = song.id
         audio.src = song.url
         audio.addEventListener("canplay", onCanPlay, { once: true })
         audio.load()
@@ -720,7 +716,15 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     let lastProgressStamp = 0
     let lastMediaSessionUpdateStamp = 0
 
+    const ownsProgress = () => {
+      const state = useMusicPlayerStore.getState()
+      return loadedSongId.current != null &&
+        loadedSongId.current === state.playlist[state.currentSongIndex]?.id &&
+        audio.readyState >= 1
+    }
+
     const onTime = () => {
+      if (!ownsProgress()) return
       const now = performance.now?.() ?? Date.now()
       const t = audio.currentTime
 
@@ -755,6 +759,7 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     }
 
     const flushProgress = () => {
+      if (!ownsProgress()) return
       useMusicPlayerStore.setState({ savedTime: audio.currentTime })
     }
 

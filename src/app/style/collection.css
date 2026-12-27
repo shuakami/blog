@@ -220,6 +220,9 @@
   isolation: isolate;
   animation: appear-paper 0.33s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.work-page .showpiece .exhibit {
+  animation: none;
+}
 @keyframes appear-paper {
   from {
     opacity: 0;

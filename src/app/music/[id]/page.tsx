@@ -1,15 +1,24 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MusicWait } from '../MusicWait';
-import { useMusicNavigation } from '@/components/shell/RouteMotion';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, RotateCcw } from '@/components/Kubai';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { cachedTrack, getLyric, getMusicUrl, getSongDetail, invalidateMusicUrl } from '@/lib/music';
 import type { LyricLine, UnifiedSong } from '@/lib/types';
-import { Artwork, CoverTitle, Fullscreen, Light, PlayerBar, usePlaybackTime } from '../AlbumPlayer';
+import {
+  FollowingTrack,
+  DiscAction,
+  Artwork,
+  CoverTitle,
+  Fullscreen,
+  Light,
+  PlayerBar,
+  usePlaybackTime,
+} from '../AlbumPlayer';
 
 function parseLyrics(lrc: string): LyricLine[] {
   const lyrics: LyricLine[] = [];
@@ -25,13 +34,14 @@ function parseLyrics(lrc: string): LyricLine[] {
 }
 
 export default function MusicSharePage() {
-  const { id } = useParams<{ id: string }>();
+  const params = useParams<{ id: string }>();
+  const id = useContext(FollowingTrack) ?? params.id;
   // Reset the standalone player when navigating directly between shared tracks.
   return <SharedTrack key={id} id={id} />;
 }
 
 function SharedTrack({ id }: { id: string }) {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const {
     playlist,
     currentSong,
@@ -49,7 +59,7 @@ function SharedTrack({ id }: { id: string }) {
   const [mediaError, setMediaError] = useState(false);
   const local = useRef<HTMLAudioElement>(null);
   const audioRef = shared ? player : local;
-  const activeLyric = useRef<HTMLButtonElement>(null);
+  const lyricPane = useRef<HTMLElement>(null);
   const { detail, lyric } = data;
   const url = shared ? currentSong?.url : data.url;
   const song: UnifiedSong | null = listed
@@ -67,7 +77,7 @@ function SharedTrack({ id }: { id: string }) {
       : null;
   const lrc = listed?.lyrics?.original ?? lyric?.lrc;
   const lyrics = useMemo(() => parseLyrics(lrc || ''), [lrc]);
-  const { elapsed, duration, playing, seek } = usePlaybackTime(audioRef, url);
+  const { elapsed, duration, seek } = usePlaybackTime(audioRef, url);
   const currentLine = lyrics.findLastIndex((line) => line.time <= elapsed);
   const canPlay = !!url && !mediaError;
 
@@ -120,14 +130,39 @@ function SharedTrack({ id }: { id: string }) {
     return () => local.current?.pause();
   }, [playlistPlaying]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const row = activeLyric.current;
-    const list = row?.parentElement?.parentElement;
-    if (!list || !row) return;
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    list.scrollTo({ top: row.offsetTop - list.clientHeight / 3, behavior });
-  }, [currentLine, playing]);
+  useLayoutEffect(() => {
+    const pane = lyricPane.current;
+    const line = pane?.querySelector<HTMLElement>('button[aria-current]');
+    if (!pane) return;
+    if (!line) {
+      pane.scrollTop = 0;
+      return;
+    }
+    // The section scrolls. Its nested list is as tall as all the lyrics.
+    function follow(instant: boolean) {
+      if (!pane || !line) return;
+      const top = line.offsetTop + line.offsetHeight / 2 - pane.clientHeight * 0.42;
+      const jump =
+        instant ||
+        Math.abs(top - pane.scrollTop) > pane.clientHeight ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pane.scrollTo({ top, behavior: jump ? 'instant' : 'smooth' });
+    }
+    follow(false);
+    let width = pane.clientWidth,
+      height = pane.clientHeight,
+      lineHeight = line.offsetHeight;
+    const resize = new ResizeObserver(() => {
+      if (width === pane.clientWidth && height === pane.clientHeight && lineHeight === line.offsetHeight) return;
+      width = pane.clientWidth;
+      height = pane.clientHeight;
+      lineHeight = line.offsetHeight;
+      follow(true);
+    });
+    resize.observe(pane);
+    resize.observe(line);
+    return () => resize.disconnect();
+  }, [currentLine, lyrics, !!song]);
 
   function start() {
     if (!canPlay || !audioRef.current) return;
@@ -172,18 +207,20 @@ function SharedTrack({ id }: { id: string }) {
       />
       {song ? (
         <>
-          <PlayerBar
-            shared
-            song={song}
-            audioRef={audioRef}
-            elapsed={elapsed}
-            duration={duration || song.duration}
-            playable={canPlay}
-            requested={shared ? playlistPlaying : requested}
-            seekable={duration > 0}
-            onSeek={seek}
-            onPlay={toggle}
-          />
+          {!shared && (
+            <PlayerBar
+              shared
+              song={song}
+              audioRef={audioRef}
+              elapsed={elapsed}
+              duration={duration || song.duration}
+              playable={canPlay}
+              requested={requested}
+              seekable={duration > 0}
+              onSeek={seek}
+              onPlay={toggle}
+            />
+          )}
           <div className="music-body">
             <div className="track-view" data-lyrics={lyrics.length > 0}>
               <div className="track-feature">
@@ -191,9 +228,10 @@ function SharedTrack({ id }: { id: string }) {
                   className="large-art"
                   disabled={!canPlay}
                   onClick={toggle}
-                  aria-label={requested ? '暂停' : '播放'}
+                  aria-label={(shared ? playlistPlaying : requested) ? '暂停' : '播放'}
                 >
                   <Artwork song={song} />
+                  <DiscAction playing={shared ? playlistPlaying : requested} />
                 </button>
                 <CoverTitle shared song={song}>
                   {song.album && song.title !== song.album && <small>{song.album}</small>}
@@ -211,14 +249,13 @@ function SharedTrack({ id }: { id: string }) {
                   </button>
                 )}
               </div>
-              <section className="single-lyrics" aria-label="歌词">
+              <section ref={lyricPane} className="single-lyrics" aria-label="歌词">
                 {lyrics.length ? (
                   <ul>
                     {lyrics.map((line, index) => (
                       <li key={line.time + '-' + index}>
                         <button
                           type="button"
-                          ref={index === currentLine ? activeLyric : undefined}
                           aria-current={index === currentLine || undefined}
                           disabled={!canPlay || !duration}
                           onClick={() => {

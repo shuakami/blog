@@ -27,15 +27,15 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
   const ox = (box.left - eyeX) / focal;
   const oy = (box.top - eyeY) / focal;
   const normals = new Float32Array(w);
-  const n = narrow ? 19 : 134;
+  // Closed spines share a nearly flat plane. Keep the lens roll-off on large artwork only.
   for (let i = 0; i < w; i++) {
     const u = (i + 0.5) / w;
-    normals[i] = (u - 0.5) * (narrow ? 0.077 : 0.025) + 0.34 * (u ** n - (1 - u) ** n);
+    normals[i] = narrow ? (u - 0.5) * .009 : (u - 0.5) * .025 + .34 * (u ** 134 - (1 - u) ** 134);
   }
   for (let j = 0; j < h; j++) {
     const v = (j + 0.5) / h;
     const y = oy + v * sy;
-    const ny = (v - 0.5) * 0.046 + 0.35 * (v ** 156 - (1 - v) ** 156);
+    const ny = (v - 0.5) * 0.046 + (narrow ? 0 : 0.35 * (v ** 156 - (1 - v) ** 156));
     for (let i = 0; i < w; i++) {
       const u = (i + 0.5) / w;
       const x = ox + u * sx;

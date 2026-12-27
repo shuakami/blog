@@ -3,9 +3,8 @@ import { memo, useLayoutEffect, useRef, useState, type PointerEvent } from 'reac
 import { useAlbumIntent } from './useAlbumIntent';
 import { useCoverFlow } from './useCoverFlow';
 import { useGlassSurfaces } from './useGlassSurfaces';
-import { Pause, Play } from '@/components/Kubai';
 import type { UnifiedSong } from '@/lib/types';
-import { Artwork, CoverTitle, formatTime } from './AlbumPlayer';
+import { DiscAction, Artwork, CoverTitle, formatTime } from './AlbumPlayer';
 
 type CollectionProps = {
   tracks: UnifiedSong[];
@@ -65,9 +64,7 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
               <span aria-hidden className="art-reflection">
                 <Artwork song={song} priority={priority} />
               </span>
-              {main && (
-                <span className="disc-action">{playing ? <Pause size={43} /> : <Play size={43} />}</span>
-              )}
+              {main && <DiscAction playing={playing} />}
             </button>
           );
         })}
@@ -82,26 +79,32 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
 function tintSleeve(image: HTMLImageElement) {
   const cell = image.closest('.shelf-cell');
   if (!cell) return;
+  // Give the blur a full margin of pigment. Transparent pixels outside a
+  // 16px canvas used to darken both sides of every spine like a raised bevel.
   const sample = document.createElement('canvas');
-  sample.width = sample.height = 16;
+  sample.width = sample.height = 48;
   const ctx = sample.getContext('2d');
   if (!ctx) return;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(image, 0, 0, 16, 16);
+  ctx.drawImage(image, 16, 16, 16, 16);
+  for (const x of [0, 32]) ctx.drawImage(sample, x ? 31 : 16, 16, 1, 16, x, 16, 16, 16);
+  for (const y of [0, 32]) ctx.drawImage(sample, 0, y ? 31 : 16, 48, 1, 0, y, 48, 16);
   const texture = document.createElement('canvas');
   texture.width = texture.height = 16;
   const brush = texture.getContext('2d');
   if (!brush) return;
-  const finish = 'blur(3.65px) saturate(1.68) contrast(1.12)';
-  const nativeFilter = 'filter' in brush;
-  if (nativeFilter) brush.filter = finish;
-  brush.drawImage(sample, 0, 0);
+  if ('filter' in brush) brush.filter = 'blur(5px) saturate(1.15)';
+  brush.drawImage(sample, -16, -16);
   for (const surface of cell.querySelectorAll<HTMLCanvasElement>('.sleeve-tint')) {
     const out = surface.getContext('2d');
     if (!out) continue;
     out.clearRect(0, 0, 16, 16);
     out.drawImage(texture, 0, 0);
-    if (!nativeFilter) surface.style.filter = finish;
+    if (!('filter' in brush)) {
+      surface.style.filter = 'blur(6px)';
+      surface.style.width = 'calc(100% + 32px)';
+      surface.style.height = 'calc(100% + 32px)';
+    }
   }
 }
 
@@ -235,7 +238,7 @@ export const Shelf = memo(function Shelf({
                       <strong>{song.title}</strong>
                       <small>{song.artist}</small>
                     </span>
-                    <span className="disc-action">{playing ? <Pause size={32} /> : <Play size={32} />}</span>
+                    <DiscAction playing={playing} />
                   </span>
                 )}
                 <canvas className="specular" aria-hidden />
@@ -301,7 +304,7 @@ export const Tracks = memo(function Tracks({
         >
           <Artwork song={current} />
           <canvas className="specular" aria-hidden />
-          <span className="disc-action">{playing ? <Pause size={43} /> : <Play size={43} />}</span>
+          <DiscAction playing={playing} />
         </button>
         <CoverTitle song={current}>
           {current.album && current.title !== current.album && <small>{current.album}</small>}

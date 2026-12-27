@@ -3,12 +3,12 @@
 import { useEffect, useState, useLayoutEffect, useCallback, useMemo, startTransition } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { MusicWait } from './MusicWait';
-import { useMusicNavigation } from '@/components/shell/RouteMotion';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { RotateCcw, Shuffle } from '@/components/Kubai';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
-import { Fullscreen, Light, PlayerBar, usePlaybackTime } from './AlbumPlayer';
+import { Fullscreen, Light, usePlaybackTime } from './AlbumPlayer';
 import { Covers, Shelf, Tracks } from './Collection';
 
 const views = { Covers, Shelf, Tracks };
@@ -16,7 +16,7 @@ type View = keyof typeof views;
 const names = Object.keys(views) as View[];
 const glide = { type: 'spring', stiffness: 365, damping: 26, mass: 0.84 } as const;
 export default function MusicPage() {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const {
     initializePlayer,
     playlist,
@@ -40,7 +40,7 @@ export default function MusicPage() {
   const tab = names.indexOf(view);
   const spring = reduced ? { duration: 0 } : glide;
   const song = mounted ? currentSong : null;
-  const { elapsed, duration, seek, playing } = usePlaybackTime(audioRef, song?.url);
+  const { playing } = usePlaybackTime(audioRef, song?.url);
   // Prepare the other layouts after the first fan-out. Keeping their image
   // nodes alive also preserves decoded artwork and each panel's scroll state.
   const available = !!song;
@@ -170,46 +170,32 @@ export default function MusicPage() {
         </div>
       </header>
       {song ? (
-        <>
-          <div className="music-body">
-            {names.map((name, i) => {
-              const Gallery = views[name];
-              const active = view === name;
-              if (!active && !ready) return null;
-              return (
-                <div
-                  key={name}
-                  className="music-panel"
-                  data-panel={name}
-                  inert={!active}
-                  data-side={Math.sign(i - tab)}
+        <div className="music-body">
+          {names.map((name, i) => {
+            const Gallery = views[name];
+            const active = view === name;
+            if (!active && !ready) return null;
+            return (
+              <div
+                key={name}
+                className="music-panel"
+                data-panel={name}
+                inert={!active}
+                data-side={Math.sign(i - tab)}
+              >
+                <Gallery
+                  tracks={playlist}
+                  index={currentSongIndex}
+                  playing={playing}
+                  choose={pick}
+                  active={active}
                 >
-                  <Gallery
-                    tracks={playlist}
-                    index={currentSongIndex}
-                    playing={playing}
-                    choose={pick}
-                    active={active}
-                  >
-                    {name === 'Tracks' && moreButton}
-                  </Gallery>
-                </div>
-              );
-            })}
-          </div>
-          <PlayerBar
-            song={song}
-            audioRef={audioRef}
-            elapsed={elapsed}
-            duration={duration || song.duration}
-            requested={isPlaying}
-            seekable={duration > 0}
-            onPlay={handleTogglePlay}
-            onPrev={handlePrevSong}
-            onNext={handleNextSong}
-            onSeek={seek}
-          />
-        </>
+                  {name === 'Tracks' && moreButton}
+                </Gallery>
+              </div>
+            );
+          })}
+        </div>
       ) : !mounted || isLoading ? (
         <MusicWait />
       ) : (

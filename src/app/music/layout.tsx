@@ -1,0 +1,57 @@
+'use client';
+
+import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useMusicPlayer } from '@/hooks/use-music-player';
+import { FollowingTrack, PlayerBar, usePlaybackTime } from './AlbumPlayer';
+
+// This control surface stays mounted through list, lyrics and loading states.
+// Direct links to a different recording still use that recording's local audio.
+export default function MusicLayout({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const router = useRouter();
+  const { currentSong } = useMusicPlayer();
+  const [following, setFollowing] = useState<string | null>(null);
+  const id = currentSong ? String(currentSong.id) : null;
+  const detail = path !== '/music';
+  const attached = detail && id && (path === '/music/' + id || following === path);
+  useLayoutEffect(() => {
+    if (!attached) {
+      setFollowing(null);
+      return;
+    }
+    setFollowing(path);
+    if (path !== '/music/' + id) router.replace(('/music/' + id) as never, { scroll: false });
+  }, [attached, id, path, router]);
+
+  return (
+    <FollowingTrack.Provider value={attached ? id : null}>
+      {children}
+      {(!detail || attached) && <PlaylistDock detail={detail} />}
+    </FollowingTrack.Provider>
+  );
+}
+
+function PlaylistDock({ detail }: { detail: boolean }) {
+  const { currentSong, audioRef, isPlaying, handleTogglePlay, handlePrevSong, handleNextSong } = useMusicPlayer();
+  const [mounted, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
+  const { elapsed, duration, seek } = usePlaybackTime(audioRef, currentSong?.url);
+  if (!mounted || !currentSong) return null;
+
+  return (
+    <PlayerBar
+      shared={detail}
+      song={currentSong}
+      audioRef={audioRef}
+      elapsed={elapsed}
+      duration={duration || currentSong.duration}
+      requested={isPlaying}
+      seekable={duration > 0}
+      onPlay={handleTogglePlay}
+      onPrev={handlePrevSong}
+      onNext={handleNextSong}
+      onSeek={seek}
+    />
+  );
+}

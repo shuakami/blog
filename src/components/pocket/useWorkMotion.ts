@@ -88,7 +88,10 @@ export function useWorkMotion(view: View, slug?: string) {
       const clear = () => {
         if (!opening) tile.style.removeProperty('z-index');
       };
-      animation.onfinish = clear;
+      animation.onfinish = () => {
+        clear();
+        if (opening) delete tile.dataset.flight;
+      };
       animation.oncancel = clear;
       return true;
     }

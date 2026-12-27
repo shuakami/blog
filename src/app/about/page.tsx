@@ -98,7 +98,7 @@ export default function AboutPage() {
             <a href="https://github.com/shuakami">GitHub</a>
             <a href="https://x.com/luoxiaohei_2333">Twitter</a>
             <a href="mailto:shuakami@sdjz.wiki">邮箱</a>
-            <a href="https://qm.qq.com/q/S3ZfnvvL2K">QQ 群</a>
+            <a href="https://qm.qq.com/q/S3ZfnvvL2K">QQ</a>
             <Signature />
           </nav>
           <section className="activity">

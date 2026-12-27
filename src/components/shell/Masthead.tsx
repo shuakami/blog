@@ -1,6 +1,6 @@
 'use client';
 
-import { useMusicNavigation } from '@/components/shell/RouteMotion';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -22,7 +22,7 @@ const menuIcons: Partial<Record<string, typeof Images>> = {
 };
 
 export function Masthead() {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const path = usePathname();
   const article = path.startsWith('/post/');
   return (

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  createContext,
   useEffect,
   useState,
   type CSSProperties,
@@ -20,7 +21,7 @@ import {
   X,
 } from '@/components/Kubai';
 import type { UnifiedSong } from '@/lib/types';
-import { useMusicNavigation } from '@/components/shell/RouteMotion';
+import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { coverSrc } from '@/lib/cover-src';
 import './music.css';
@@ -29,6 +30,9 @@ export function formatTime(seconds: number) {
   const time = Number.isFinite(seconds) ? Math.floor(Math.max(0, seconds)) : 0;
   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
 }
+
+// The current track can change before the lyrics route finishes replacing its URL.
+export const FollowingTrack = createContext<string | null>(null);
 
 export function usePlaybackTime(audioRef: RefObject<HTMLAudioElement | null>, source?: string) {
   const [position, setPosition] = useState({
@@ -42,11 +46,12 @@ export function usePlaybackTime(audioRef: RefObject<HTMLAudioElement | null>, so
     if (!audio) return;
     function update() {
       if (!audio) return;
-      const matches = source && audio.currentSrc === new URL(source, location.href).href;
+      const expected = source && new URL(source, location.href).href;
+      const matches = expected && (audio.currentSrc === expected || audio.src === expected);
       const duration = matches && Number.isFinite(audio.duration) ? audio.duration : 0;
       setPosition({
         source,
-        elapsed: duration > 0 ? Math.min(audio.currentTime, duration) : 0,
+        elapsed: matches ? Math.min(audio.currentTime, duration || Infinity) : 0,
         duration,
         playing: duration > 0 && !audio.paused && !audio.ended && audio.readyState >= 3,
       });
@@ -80,6 +85,15 @@ export function usePlaybackTime(audioRef: RefObject<HTMLAudioElement | null>, so
     ...(position.source === source ? position : { elapsed: 0, duration: 0, playing: false }),
     seek,
   };
+}
+
+export function DiscAction({ playing }: { playing: boolean }) {
+  return (
+    <span className="disc-action" data-playing={playing} aria-hidden>
+      <Play size={48} />
+      <Pause size={48} />
+    </span>
+  );
 }
 
 export function Artwork({
@@ -226,7 +240,7 @@ export function PlayerBar({
   onNext?: () => void;
   shared?: boolean;
 }) {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const identity = (
     <>
       <span className="bar-art">
@@ -312,7 +326,7 @@ export function CoverTitle({
   shared?: boolean;
   children?: ReactNode;
 }) {
-  const transition = useMusicNavigation();
+  const transition = useRouteNavigation();
   const Heading = shared ? 'h1' : 'h2';
   return (
     <div className="cover-title" key={song.id}>
