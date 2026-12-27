@@ -1,6 +1,7 @@
 'use client';
-import { useState, useRef } from 'react';
-import { X, Play, ChevronLeft, ChevronRight } from '@/components/Kubai';
+import { useState } from 'react';
+import { Play, ChevronLeft, ChevronRight } from '@/components/Kubai';
+import { GameViewer, Still, useSwipe } from './GameViewer';
 import { still } from './stills';
 import { Ticket } from '@/components/summer/Ticket';
 import { games } from './games';
@@ -20,22 +21,12 @@ export default function GamesPage() {
   );
 }
 function GameEntry({ index }: { index: number }) {
-  const start = useRef<[number, number] | null>(null);
-
   const [keepsake, display] = useState(false);
-  const [video, load] = useState(false);
-  const [error, fail] = useState(false);
-  const ref = useRef<HTMLDialogElement>(null);
-  const gallery = useRef<HTMLDialogElement>(null);
+  const [viewer, open] = useState<'stills' | 'trailer' | null>(null);
   const [shot, select] = useState(0);
   const move = (step: number) => select((n) => (n + step + 3) % 3);
-  const open = () => gallery.current?.showModal();
+  const swipe = useSwipe(move);
   const game = games[index];
-  function trailer() {
-    fail(false);
-    load(true);
-    ref.current?.showModal();
-  }
   const store = (
     <a href={game.steam || game.link?.url} target="_blank" rel="noreferrer">
       {game.steam ? <SteamMark /> : <XboxMark />}
@@ -68,20 +59,9 @@ function GameEntry({ index }: { index: number }) {
             </button>
           </div>
         ) : (
-          <div
-            className="stills"
-            onTouchStart={(e) => {
-              start.current = [e.touches[0].clientX, e.touches[0].clientY];
-            }}
-            onTouchEnd={(e) => {
-              if (!start.current) return;
-              const dx = e.changedTouches[0].clientX - start.current[0],
-                dy = e.changedTouches[0].clientY - start.current[1];
-              if (Math.abs(dx) > Math.max(32, Math.abs(dy))) move(dx < 0 ? 1 : -1);
-            }}
-          >
-            <button className="still-main" onClick={open} aria-label={game.title + ' 截图'}>
-              <img src={still(index, shot)} key={shot} alt={game.title} loading={index === 0 ? 'eager' : 'lazy'} />
+          <div className="stills" {...swipe}>
+            <button className="still-main" onClick={() => open('stills')} aria-label={game.title + ' 截图'}>
+              <Still index={index} shot={shot} />
             </button>
             <button className="still-prev" aria-label="上一张" onClick={() => move(-1)}>
               <ChevronLeft size={22} />
@@ -110,7 +90,7 @@ function GameEntry({ index }: { index: number }) {
               </span>
             )}
           </button>
-          <button onClick={trailer}>
+          <button onClick={() => open('trailer')}>
             <Play size={14} />
             预告片
           </button>
@@ -119,54 +99,16 @@ function GameEntry({ index }: { index: number }) {
         <p className="game-quote">{game.quote}</p>
         <p>{game.description}</p>
       </div>
-      <dialog
-        ref={gallery}
-        className="game-stills"
-        aria-label={game.title + '截图'}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) gallery.current?.close();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') move(-1);
-          if (e.key === 'ArrowRight') move(1);
-        }}
-      >
-        <img src={still(index, shot)} alt={game.title + ' 截图 ' + (shot + 1)} />
-        <footer>
-          <span>{game.title}</span>
-          <button aria-label="上一张" onClick={() => move(-1)}>
-            <ChevronLeft />
-          </button>
-
-          <button aria-label="下一张" onClick={() => move(1)}>
-            <ChevronRight />
-          </button>
-          <button aria-label="关闭" onClick={() => gallery.current?.close()}>
-            <X />
-          </button>
-        </footer>
-      </dialog>
-      <dialog className="film" ref={ref} onClose={() => load(false)}>
-        <button onClick={() => ref.current?.close()} aria-label="关闭">
-          <X size={20} />
-        </button>
-        {video &&
-          (error ? (
-            <div>暂时无法播放，可以前往 {store} 查看。</div>
-          ) : (
-            <video
-              src={game.video}
-              autoPlay
-              muted
-              playsInline
-              controls
-              onError={() => fail(true)}
-              onLoadedMetadata={(e) => {
-                e.currentTarget.currentTime = game.startTime || 0;
-              }}
-            />
-          ))}
-      </dialog>
+      {viewer && (
+        <GameViewer
+          index={index}
+          shot={shot}
+          select={select}
+          move={move}
+          startOn={viewer}
+          close={() => open(null)}
+        />
+      )}
     </article>
   );
 }

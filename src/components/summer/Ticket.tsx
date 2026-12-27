@@ -23,7 +23,7 @@ function Fern() {
             [-1, 1].map((d) => (
               <path
                 key={i + d * 100}
-                transform={`translate(${-Math.sin((i / 15) * Math.PI) * 6 - 2},${-48 - i * 12 + (d < 0 ? 4 : 0)}) scale(${d * (0.27 + 0.78 * Math.sin((i + 2) * 0.178))} ${0.9 - i * 0.025}) rotate(${-i * 2})`}
+                transform={`translate(${(-Math.sin((i / 15) * Math.PI) * 6 - 2).toFixed(4)},${-48 - i * 12 + (d < 0 ? 4 : 0)}) scale(${(d * (0.27 + 0.78 * Math.sin((i + 2) * 0.178))).toFixed(4)} ${0.9 - i * 0.025}) rotate(${-i * 2})`}
                 d="M0 0Q13 -14 23 -13L22 -11Q31 -16 39 -14L38 -12 50 -15Q40 -5 31 -4L32 -6Q22 1 15 -2L16 -4Z"
               />
             )),

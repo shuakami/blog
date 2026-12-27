@@ -339,7 +339,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .still-main img,
   .design-sheet > * {
     animation: develop 0.34s var(--arrive) both;
   }
