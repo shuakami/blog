@@ -1,7 +1,6 @@
 'use client';
 
-import { useRouteNavigation } from '@/components/shell/RouteMotion';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -22,7 +21,6 @@ const menuIcons: Partial<Record<string, typeof Images>> = {
 };
 
 export function Masthead() {
-  const transition = useRouteNavigation();
   const path = usePathname();
   const article = path.startsWith('/post/');
   return (
@@ -41,7 +39,6 @@ export function Masthead() {
                 : undefined
             }
             href={i.href as never}
-            onNavigate={transition(i.href)}
             {...(i.href === '/music' ? warm : {})}
           >
             {i.label}
@@ -60,7 +57,6 @@ export function Masthead() {
                     <Menu.Item key={item.href} asChild>
                       <Link
                         href={item.href as never}
-                        onNavigate={transition(item.href)}
                         {...(item.href === '/music' ? warm : {})}
                       >
                         {Icon && <Icon size={17} />}

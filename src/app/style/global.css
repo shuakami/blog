@@ -515,16 +515,7 @@ html.dark-scrollbar {
 }
 
 /* Reveal: staggered rise, driven by --i. The index page holds still. */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+@keyframes rise { from { opacity: 0; } }
 .rise {
   animation: rise 600ms var(--ease-out-quint) both;
   animation-delay: calc(var(--i, 0) * 45ms);

@@ -6,6 +6,7 @@ import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, RotateCcw } from '@/components/Kubai';
+import { musicOrigin } from '@/lib/nav-trail';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { cachedTrack, getLyric, getMusicUrl, getSongDetail, invalidateMusicUrl } from '@/lib/music';
 import type { LyricLine, UnifiedSong } from '@/lib/types';
@@ -42,6 +43,9 @@ export default function MusicSharePage() {
 
 function SharedTrack({ id }: { id: string }) {
   const transition = useRouteNavigation();
+  const [origin, setOrigin] = useState<ReturnType<typeof musicOrigin>>(null);
+  useLayoutEffect(() => setOrigin(musicOrigin()), []);
+  const back = origin?.href ?? '/music';
   const {
     playlist,
     currentSong,
@@ -215,9 +219,9 @@ function SharedTrack({ id }: { id: string }) {
     <div className="audio-room single-record">
       <Light song={song} />
       <header className="music-top">
-        <Link href="/music" onNavigate={transition('/music')}>
+        <Link className="track-return" href={back as never} onNavigate={transition(back, undefined, !!origin)}>
           <ChevronLeft size={16} />
-          Music
+          <span>{origin?.label ?? 'Music'}</span>
         </Link>
         <div className="music-tools">
           <Fullscreen />

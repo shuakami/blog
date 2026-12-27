@@ -99,7 +99,7 @@
 .design-focus a:hover {
   color: var(--ink);
 }
-.design-library > input {
+.design-index > input {
   display: block;
   width: 100%;
   background: transparent;
@@ -111,7 +111,7 @@
   outline: none;
   font-size: 16px;
 }
-.design-library > input:focus {
+.design-index > input:focus {
   border-bottom-color: var(--ink-3);
 }
 .design-grid {
@@ -323,19 +323,59 @@
     transform: translateX(3px);
   }
 }
+/* Keep the controls registered while the print moves independently. */
 @media (prefers-reduced-motion: no-preference) {
-  .design-sheet > * {
-    animation: develop 0.34s var(--arrive) both;
+  html[data-design-motion] {
+    --direction: 1;
+    --settle: cubic-bezier(.24,.06,.18,1);
   }
-  @keyframes develop {
-    from {
-      opacity: 0.38;
-      transform: scale(1.012);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  html:is([data-design-motion='prev'], [data-design-motion='front']) { --direction: -1; }
+  html[data-design-motion] :is(.design-sheet, .design-image[data-shared]) {
+    view-transition-name: design-art;
+  }
+  html[data-design-motion]::view-transition-old(root) {
+    mix-blend-mode: normal;
+    z-index: 1;
+    animation: scene-out .4s var(--settle) both;
+  }
+  html[data-design-motion]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html[data-design-motion]::view-transition-group(design-art) {
+    animation-duration: .54s;
+    animation-timing-function: var(--settle);
+    overflow: clip;
+    border-radius: 10px;
+  }
+  html[data-design-motion]::view-transition-image-pair(design-art) { isolation: isolate; }
+  html[data-design-motion]::view-transition-old(design-art),
+  html[data-design-motion]::view-transition-new(design-art) {
+    height: 100%;
+    object-fit: cover;
+    animation-duration: .5s;
+    animation-timing-function: var(--settle);
+  }
+  html:is([data-design-motion='next'],[data-design-motion='prev'])::view-transition-old(design-art) {
+    animation: print-out .4s cubic-bezier(.4,0,.35,1) both;
+  }
+  html:is([data-design-motion='next'],[data-design-motion='prev'])::view-transition-new(design-art) {
+    animation: print-in .53s var(--settle) both;
+  }
+  @keyframes print-out {
+    to { opacity: 0; transform: translateX(calc(-15% * var(--direction))); }
+  }
+  @keyframes print-in {
+    from { opacity: 0; transform: translateX(calc(19% * var(--direction))); }
+  }
+  html:is([data-design-motion='front'],[data-design-motion='notes'])::view-transition-old(design-art) {
+    animation: turn-print .31s cubic-bezier(.44,0,.8,.6) both;
+  }
+  html:is([data-design-motion='front'],[data-design-motion='notes'])::view-transition-new(design-art) {
+    animation: turn-print .34s .29s cubic-bezier(.44,0,.8,.6) reverse both;
+    --face: -1;
+  }
+  @keyframes turn-print {
+    0% { transform: perspective(1500px) rotateY(0); }
+    82% { opacity: 1; }
+    100% { opacity: 0; transform: perspective(1500px) rotateY(calc(-90deg * var(--direction) * var(--face, 1))); }
   }
 }
 .game-description {

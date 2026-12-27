@@ -26,7 +26,24 @@ export function friendOrigin() {
   return portraitOrigin;
 }
 
+// A shared URL opened in a new document should always lead back to Music.
+// Within one visit, track replacements keep the cat's original destination.
+let listeningOrigin: { href: string; label: string } | null = null;
+
+export function rememberListeningOrigin() {
+  const heading = document.querySelector('.reader-heading h1')?.textContent?.trim();
+  listeningOrigin = {
+    href: location.pathname + location.search + location.hash,
+    label: location.pathname === '/' ? 'Home' : heading || 'Article',
+  };
+}
+
+export function musicOrigin() {
+  return listeningOrigin;
+}
+
 function rememberOrigin(url: string) {
+  if (!url.startsWith('/music/')) listeningOrigin = null;
   if (!url.startsWith('/friends/') && url.startsWith('/') && !url.startsWith('//')) {
     portraitOrigin = url + window.location.hash;
   }

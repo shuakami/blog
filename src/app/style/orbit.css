@@ -316,18 +316,7 @@
   .work-page[data-flight='detail'] article > .case-stats {
     animation-delay: 0.19s;
   }
-  @keyframes work-caption {
-    from {
-      opacity: 0;
-      translate: 0 10px;
-      filter: blur(3px);
-    }
-    to {
-      opacity: 1;
-      translate: 0 0;
-      filter: none;
-    }
-  }
+  @keyframes work-caption { from { opacity: 0; } }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -340,14 +329,5 @@
   .folio .reference .mobile-page .reference-view {
     animation: shelf-in 0.21s var(--arrive) backwards;
   }
-  @keyframes shelf-in {
-    from {
-      opacity: 0;
-      translate: 0 6px;
-    }
-    to {
-      opacity: 1;
-      translate: 0;
-    }
-  }
+  @keyframes shelf-in { from { opacity: 0; } }
 }

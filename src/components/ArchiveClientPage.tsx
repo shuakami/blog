@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { CategoryMenu } from './CategoryMenu';
 import { ChevronRight, Search } from '@/components/Kubai';
 import { useSearchParams } from 'next/navigation';

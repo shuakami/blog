@@ -191,6 +191,10 @@
   display: flex;
   align-items: center;
 }
+.single-record .music-top { grid-template-columns: minmax(0, 1fr) auto auto; }
+.music-top .track-return { min-width: 0; max-width: min(72vw, 530px); }
+.track-return svg { flex-shrink: 0; }
+.track-return span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .music-top > a {
   gap: 12px;
   justify-self: start;
@@ -318,7 +322,6 @@
 @keyframes music-enter {
   from {
     opacity: 0.1;
-    transform: translateY(6px);
   }
 }
 .music-message {
@@ -445,30 +448,23 @@
   backdrop-filter: blur(16px) saturate(1.3);
   box-shadow: inset 0 1px 1px #ffffff38, inset 0 -1px 1px #ffffff12, 0 4px 18px -6px #08091140;
   pointer-events: none;
-  transition: opacity .18s ease, transform .27s var(--arrive), scale .2s var(--arrive);
+  transition: opacity .18s ease, transform .27s var(--arrive);
 }
 .disc-action svg {
   grid-area: 1 / 1;
   width: 92%;
   height: auto;
   opacity: 1;
-  transform: scale(1);
-  transform-origin: center;
-  transition: opacity .16s ease-out .055s, transform .28s var(--jump) .04s;
+  transition: opacity .16s ease-out .045s;
 }
 .disc-action[data-playing='true'] [data-kubai='play'],
 .disc-action[data-playing='false'] [data-kubai='pause'] {
   opacity: 0;
-  transform: scale(.68);
-  transition: opacity .12s ease-in, transform .15s ease-in;
+  transition: opacity .12s ease-in;
 }
 :is(.cover-slot, .large-art):focus-visible .disc-action {
   opacity: 1;
   transform: translate(-50%, -50%);
-}
-.album-sleeve:active .disc-action,
-:is(.cover-slot[data-preview], .large-art):active .disc-action {
-  scale: .93;
 }
 @media (hover: none) {
   .cover-slot[data-main='true'] .disc-action, .large-art .disc-action {
@@ -789,6 +785,7 @@
 .audio-shelf {
   --sheight: min(53svh, 510px, 51vw);
   --spine: 54px;
+  --extra: calc(var(--sheight) - 46px - var(--spine));
   padding: 0;
   min-width: 0;
   width: 100%;
@@ -815,9 +812,33 @@
 .shelf-scroll::-webkit-scrollbar {
   display: none;
 }
+/* Reserve one expanded jacket. The rest of the shelf only translates,
+   so opening a record doesn't reflow the row on every frame. */
 .shelf-cell {
-  flex: none;
+  flex: 0 0 var(--spine);
+  height: calc(var(--sheight) + 34px);
   position: relative;
+  contain: layout style;
+}
+.shelf-scroll::after { content: ""; flex: 0 0 var(--extra); margin-inline-start: -7px; }
+.shelf-cell[data-open='true'] ~ .shelf-cell { transform: translateX(var(--extra)); }
+.shelf-cell > button.album-sleeve {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  contain: layout paint;
+}
+.shelf-cell[data-open='true'] > button.album-sleeve { top: 0; }
+.shelf-cell > .shelf-mirror {
+  width: var(--spine);
+  transform: translateY(-17px);
+}
+.shelf-cell[data-open='true'] > .shelf-mirror {
+  width: calc(var(--sheight) - 46px);
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .music-panel:not([inert]) .shelf-cell { transition: transform .44s var(--arrive); }
 }
 /* Mirror the printed face about its contact line. Raising a record also
    moves its virtual image the same distance below the plane. */
@@ -831,7 +852,7 @@
   user-select: none;
   mask-image: linear-gradient(#000 0%, #0009 27%, #0002 64%, transparent);
   opacity: 0.39;
-  transition: opacity 0.32s;
+  transition: opacity .32s, transform .44s var(--arrive), width .44s var(--arrive);
 }
 .shelf-cell[data-open='true'] .shelf-mirror {
   opacity: 0.27;
@@ -864,8 +885,7 @@
   background: var(--ink-stock, #17171b);
   transition:
     background-color .32s ease, border-radius 0.35s var(--arrive),
-    width 0.48s var(--arrive),
-    height 0.48s var(--arrive),
+    width .44s var(--arrive), height .44s var(--arrive), top .44s var(--arrive),
     translate 0.3s var(--arrive);
 }
 /* Stretch only the cover’s vertical colour sample behind the lettering. */
@@ -891,7 +911,18 @@
 .shelf-cell[data-open='true'] .album-sleeve::before {
   background: linear-gradient(170deg, transparent, #14121c21 60%, #10101875);
 }
-.shelf-cell .specular { opacity: .88; }
+.spine-light {
+  position: absolute;
+  inset: -50% 0;
+  pointer-events: none;
+  background: var(--spine-map) center / 100% 100% no-repeat;
+  mix-blend-mode: plus-lighter;
+  opacity: .91;
+}
+.shelf-cell[data-open='true'] .spine-light { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .spine-light { transition: transform .34s cubic-bezier(.18,.64,.25,1), opacity .24s ease; }
+}
 .shelf-cell[data-open='true'] .specular { opacity: .62; }
 .shelf-cell .sleeve-tint {
   transition: transform 0.48s var(--arrive);
@@ -900,7 +931,7 @@
 .music-panel[inert] :is(.album-sleeve, .sleeve-tint, .sleeve-art, .sleeve-spine, .shelf-mirror) {
   transition: none;
 }
-.shelf-cell { contain: layout style; }
+
 .shelf-cell[data-open='true'] .sleeve-tint {
   transform: scale(1.06);
 }
@@ -952,9 +983,9 @@
   border-radius: 6px;
   overflow: hidden;
   transition:
-    bottom 0.48s var(--arrive),
-    left 0.48s var(--arrive),
-    width 0.48s var(--arrive),
+    bottom .44s var(--arrive),
+    left .44s var(--arrive),
+    width .44s var(--arrive),
     border-radius 0.34s var(--arrive);
 }
 .shelf-cell[data-open='true'] .album-sleeve {
@@ -1203,7 +1234,8 @@
     opacity: 1;
     transform: translate(-50%, -50%);
   }
-  .shelf-cell[data-preview] .specular { opacity: 1; }
+  .shelf-cell[data-preview] .spine-light { opacity: 1; }
+  .shelf-cell[data-open=true] .spine-light { opacity: 0; }
   .large-art:hover .specular {
     opacity: .58;
   }
@@ -1350,6 +1382,7 @@
     --sheight: min(65vw + 46px, 48svh);
     --spine: 40px;
   }
+  .shelf-scroll::after { margin-inline-start: -5px; }
   .shelf-scroll {
     gap: 5px;
   }
@@ -1559,13 +1592,12 @@
   @keyframes controls-arrive {
     from {
       opacity: 0;
-      translate: 0 -8px;
     }
   }
   @keyframes open-record {
     from {
       opacity: 0;
-      transform: translateY(16px) scale(0.945);
+      transform: scale(0.97);
     }
   }
   @keyframes fan-records {

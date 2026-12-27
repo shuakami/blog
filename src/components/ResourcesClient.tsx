@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { Atlas, isAtlas } from './resources/Atlas';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
 import type { Resource } from '@/utils/resources';

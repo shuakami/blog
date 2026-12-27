@@ -5,7 +5,7 @@ import { calculateReadingTime } from '@/utils/readingTime';
 import { extractHeadings, uniqueHeadingIds } from '@/utils/markdown';
 import { verifyPostPassword } from '@/utils/post-encryption';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import Image from 'next/image';
 import { formatFolioDate, toOldWords } from '@/lib/format';
 import { Clock3, ChevronLeft, ChevronDown } from '@/components/Kubai';

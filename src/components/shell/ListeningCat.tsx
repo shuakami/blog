@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { formatTime, usePlaybackTime } from '@/hooks/use-playback-time';
+import { rememberListeningOrigin } from '@/lib/nav-trail';
 import { coverSrc } from '@/lib/cover-src';
 import { Cat } from '../pocket/Cat';
 import { Pause, Play, SkipBack, SkipForward } from '../Kubai';
@@ -97,7 +98,15 @@ function MiniPlayer() {
         </svg>
         <Cat />
       </div>
-      <Link href={href as never} onNavigate={navigate(href)} className="cat-track" key={song.id}>
+      <Link
+        href={href as never}
+        onNavigate={(event) => {
+          rememberListeningOrigin();
+          navigate(href)?.(event);
+        }}
+        className="cat-track"
+        key={song.id}
+      >
         {art && <img src={art} alt="" />}
         <span>
           <strong>{song.title}</strong>

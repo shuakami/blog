@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronRight, Search, X, RotateCcw } from '@/components/Kubai';
 import { formatShortDate } from '@/lib/format';

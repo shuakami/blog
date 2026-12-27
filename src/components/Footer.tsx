@@ -19,8 +19,8 @@ export default async function Footer({ wide = false }: { wide?: boolean }) {
             <a
               key={link.label}
               href={link.href}
-              target={link.href.startsWith('http') ? '_blank' : undefined}
-              rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
               className="ink-link text-ink-2"
             >
               {link.label}

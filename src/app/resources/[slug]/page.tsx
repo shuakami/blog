@@ -1,7 +1,7 @@
 import { wrapReadingTables } from '@/utils/reading-tables';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { ChevronLeft, Download } from '@/components/Kubai';
 import { getResourceBySlug, getResources } from '@/utils/resources';
 import { CodeCopyButton } from '@/components/CodeCopyButton';

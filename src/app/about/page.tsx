@@ -2,7 +2,7 @@ import { cacheLife } from 'next/cache';
 import { uapi } from '@/lib/project-metrics';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { ButtonLine } from '@/components/about/ButtonLine';
 import { Signature } from '@/components/about/Prints';
 import { FRIENDS } from '@/app/friends/data';
@@ -71,9 +71,9 @@ export default function AboutPage() {
           <section className="intro-copy">
             <ButtonLine />
             <p>
-              我很喜欢 Vercel 的 <a href="https://vercel.com/geist/introduction">Geist</a>，
+              我很喜欢 Vercel 的 <a href="https://vercel.com/geist/introduction" target="_blank" rel="noopener noreferrer">Geist</a>，
               <span className="keep-together">也很喜欢 Linear 的</span>{' '}
-              <a href="https://emilkowal.ski/">Emil Kowalski</a>！
+              <a href="https://emilkowal.ski/" target="_blank" rel="noopener noreferrer">Emil Kowalski</a>！
               <span className="keep-together">他们对我的设计</span>产生了深远的影响。
             </p>
             <p>
@@ -95,9 +95,9 @@ export default function AboutPage() {
           </section>
 
           <nav className="elsewhere" aria-label="联系方式">
-            <a href="https://github.com/shuakami">GitHub</a>
-            <a href="https://x.com/luoxiaohei_2333">Twitter</a>
-            <a href="mailto:shuakami@sdjz.wiki">邮箱</a>
+            <a href="https://github.com/shuakami" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://x.com/luoxiaohei_2333" target="_blank" rel="noopener noreferrer">Twitter</a>
+            <a href="mailto:shuakami@sdjz.wiki" target="_blank" rel="noopener noreferrer">邮箱</a>
             <a href="https://qm.qq.com/q/S3ZfnvvL2K">QQ</a>
             <Signature />
           </nav>
@@ -129,8 +129,8 @@ export default function AboutPage() {
             </dl>
           </section>
           <footer>
-            <a href="mailto:shuakami@sdjz.wiki">shuakami@sdjz.wiki</a>
-            <a href="https://beian.miit.gov.cn/">桂ICP备2023016069号-2</a>
+            <a href="mailto:shuakami@sdjz.wiki" target="_blank" rel="noopener noreferrer">shuakami@sdjz.wiki</a>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">桂ICP备2023016069号-2</a>
           </footer>
         </div>
       </div>

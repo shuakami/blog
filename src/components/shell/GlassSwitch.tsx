@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouteNavigation } from './RouteMotion';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 
@@ -11,7 +11,7 @@ type Grip = { id: number; start: number; index: number; step: number; moved: boo
 const clamp = (n: number, end: number) => Math.max(0, Math.min(n, end));
 
 export function GlassSwitch({ items, label, active, onChange }: Props) {
-  const router = useRouter();
+  const navigate = useRouteNavigation();
   const reduced = useReducedMotion();
   const grip = useRef<Grip | null>(null);
   const skipClick = useRef(false);
@@ -61,7 +61,7 @@ export function GlassSwitch({ items, label, active, onChange }: Props) {
     settle(i);
     if (i === active) return;
     const href = items[i].href;
-    if (href) router.push(href);
+    if (href) navigate(href)();
     else onChange?.(i);
   }
   function down(e: PointerEvent<HTMLElement>, i: number) {
@@ -154,7 +154,7 @@ export function GlassSwitch({ items, label, active, onChange }: Props) {
           },
         };
         return href ? (
-          <Link key={title} href={href} aria-current={selected ? 'page' : undefined} {...events}>
+          <Link key={title} href={href} onNavigate={navigate(href)} aria-current={selected ? 'page' : undefined} {...events}>
             {content}
           </Link>
         ) : (

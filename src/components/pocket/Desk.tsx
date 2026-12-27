@@ -2,7 +2,7 @@
 
 import { uapi } from '@/lib/project-metrics';
 import { Cat } from './Cat';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { Artwork } from './Artwork';
 import { collection } from './Collection';
 import { Mail, Rss } from '@/components/Kubai';
@@ -147,19 +147,19 @@ export function Desk({ posts }: { posts: Writing[] }) {
           })}
         </section>
         <footer className="desk-footer">
-          <a href="https://github.com/shuakami" aria-label="GitHub">
+          <a href="https://github.com/shuakami" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
             GitHub
           </a>
-          <a href="https://x.com/luoxiaohei_2333" aria-label="X">
+          <a href="https://x.com/luoxiaohei_2333" target="_blank" rel="noopener noreferrer" aria-label="X">
             Twitter
           </a>
-          <a href="mailto:shuakami@sdjz.wiki" aria-label="邮件">
+          <a href="mailto:shuakami@sdjz.wiki" target="_blank" rel="noopener noreferrer" aria-label="邮件">
             <Mail />
           </a>
-          <a href="/rss" aria-label="RSS">
+          <a href="/rss" target="_blank" rel="noopener noreferrer" aria-label="RSS">
             <Rss />
           </a>
-          <a href="https://beian.miit.gov.cn/">桂ICP备2023016069号-2</a>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">桂ICP备2023016069号-2</a>
         </footer>
       </div>
     </div>

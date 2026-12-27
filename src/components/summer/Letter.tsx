@@ -2,7 +2,7 @@
 
 // Five portraits share the same baseline as the address list. The cat's
 // paws rest on the top rim of the selected portrait, including in close-up.
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { createContext, useContext, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { seat, usePortraitMotion } from './usePortraitMotion';

@@ -102,7 +102,7 @@ export default function PrivacyPage() {
           <div className="mt-6 p-6 rounded-xl bg-black/2 dark:bg-white/2 border border-black/6 dark:border-white/6">
             <p className="text-sm text-black/60 dark:text-white/60 mb-2">邮箱</p>
             <a
-              href="mailto:shuakami@sdjz.wiki"
+              href="mailto:shuakami@sdjz.wiki" target="_blank" rel="noopener noreferrer"
               className="text-lg font-medium text-black dark:text-white hover:text-black/60 dark:hover:text-white/60 transition-colors"
             >
               shuakami@sdjz.wiki

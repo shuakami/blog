@@ -203,7 +203,7 @@ export default function PricingPage() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <a
-            href="mailto:shuakami@sdjz.wiki"
+            href="mailto:shuakami@sdjz.wiki" target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center justify-center px-8 py-3 rounded-full bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-black/80 dark:hover:bg-white/80 transition-colors"
           >
             发送邮件

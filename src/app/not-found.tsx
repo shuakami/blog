@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/shell/PageLink';
 import { Dream, SummerPrint } from '@/components/summer/Dream';
 export default function NotFound() {
   return (

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouteNavigation } from './shell/RouteMotion';
 import { ChevronLeft as ArrowLeft } from '@/components/Kubai';
 import { cameFrom } from '@/lib/nav-trail';
 
@@ -26,7 +26,7 @@ function labelFor(url: string) {
 }
 
 export function PostBackLink() {
-  const router = useRouter();
+  const navigate = useRouteNavigation();
   const [from, setFrom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,11 +41,7 @@ export function PostBackLink() {
       href={href as never}
       className="pill"
       aria-label={`Back to ${label === 'Back' ? 'previous page' : label}`}
-      onClick={(e) => {
-        if (!from || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        router.back();
-      }}
+      onNavigate={navigate(href, undefined, !!from)}
     >
       <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
       <span>{label}</span>

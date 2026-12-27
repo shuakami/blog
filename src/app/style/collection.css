@@ -223,12 +223,7 @@
 .work-page .showpiece .exhibit {
   animation: none;
 }
-@keyframes appear-paper {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
+@keyframes appear-paper { from { opacity: 0; } }
 @media (max-width: 940px) {
   .shelf-view {
     position: relative;

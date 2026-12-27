@@ -2,7 +2,7 @@
 import { memo, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useAlbumIntent } from './useAlbumIntent';
 import { useCoverFlow } from './useCoverFlow';
-import { useGlassSurfaces } from './useGlassSurfaces';
+import { useGlassSurfaces, useShelfGlass } from './useGlassSurfaces';
 import type { UnifiedSong } from '@/lib/types';
 import { DiscAction, Artwork, ChangingArt, CoverTitle, formatTime } from './AlbumPlayer';
 
@@ -150,7 +150,7 @@ function useMoreWhenVisible<T extends HTMLElement>(visible: boolean, load: Colle
 
 export const Shelf = memo(function Shelf({ tracks, index, choose, playing, active: visible, onNearEnd }: CollectionProps) {
   const nearEnd = useMoreWhenVisible<HTMLButtonElement>(visible, onNearEnd, tracks.length);
-  const shelf = useGlassSurfaces(visible ? tracks.length : 0);
+  const shelf = useShelfGlass(visible ? tracks.length : 0, index);
   useAlbumIntent(shelf, visible, index);
   const active = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; start: number; left: number; moved: boolean } | null>(null);
@@ -284,7 +284,8 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
                     <DiscAction playing={playing} />
                   </span>
                 )}
-                <canvas className="specular" aria-hidden />
+                <span className="spine-light" aria-hidden />
+                {selected && <canvas className="specular" aria-hidden />}
               </button>
               <div className="shelf-mirror" aria-hidden>
                 <div className="album-sleeve">{sleeve}</div>

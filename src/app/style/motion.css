@@ -233,23 +233,6 @@ body:has(.coast[open]) {
     display: grid;
     animation: wake 820ms var(--arrive) both;
   }
-  .shelf-heading,
-  .about-copy > * {
-    animation: type-in 0.68s var(--arrive) backwards;
-  }
-  /* Use sibling groups, never animate both a heading and its parent. */
-  .landing :is(.hello, .bio, .desk-section),
-  .reader-copy > :not(.reader-tools),
-  .resource-paper > :not(nav) {
-    animation: greeting .44s cubic-bezier(.22,.74,.24,1) .06s backwards;
-  }
-  .landing :is(.bio, .desk-section),
-  .reader-copy > :not(.reader-tools, .reader-heading),
-  .resource-paper > :not(nav, header) {
-    animation-delay: .115s;
-  }
-  .landing .desk-section { animation-delay: .17s; }
-  .landing .desk-projects { animation-delay: .21s; }
   .landing .rig {
     animation: drop-in 1.07s 0.27s var(--arrive) backwards;
   }
@@ -341,8 +324,6 @@ body:has(.coast[open]) {
 @keyframes type-in {
   from {
     opacity: 0;
-    transform: translateY(20px);
-    filter: blur(6px);
   }
 }
 @keyframes drop-in {
@@ -390,12 +371,6 @@ body:has(.coast[open]) {
   }
   to {
     transform: scale(1);
-  }
-}
-@keyframes greeting {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
   }
 }
 /* Slow down at the tip, then flick back along the shorter second stroke. */
@@ -497,6 +472,16 @@ body:has(.studio[data-page='music']) {
   background: #0b0b0e;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Fade one opaque snapshot over the next, without dimming shared UI. */
+  html[data-crossfade='page']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    z-index: 1;
+    animation: scene-out .36s cubic-bezier(.32,.03,.24,1) both;
+  }
+  html[data-crossfade='page']::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
   html[data-crossfade='music']::view-transition-group(root) {
     animation-duration: 380ms;
   }
@@ -604,4 +589,18 @@ body:has(.studio[data-page='music']) {
     from { opacity: 0; transform: translateX(calc(21% * var(--turn))) rotate(calc(3deg * var(--turn))) scale(.94); }
     62% { opacity: 1; }
   }
+}
+
+/* Let the theme travel out from the sun or moon without moving the type. */
+html[data-sunrise]::view-transition-old(root),
+html[data-sunrise]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-sunrise]::view-transition-new(root) {
+  animation: theme-reveal .56s cubic-bezier(.32,.03,.18,1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--sun-center)); opacity: .72; }
+  to { clip-path: circle(var(--sun-radius) at var(--sun-center)); opacity: 1; }
 }

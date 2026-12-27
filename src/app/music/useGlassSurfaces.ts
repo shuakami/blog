@@ -21,7 +21,7 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
     pixels = ctx.createImageData(w, h);
     buffers.set(canvas, pixels);
   }
-  const focal = Math.max(innerWidth * 0.76, 700);
+  const focal = narrow ? 960 : Math.max(innerWidth * 0.76, 700);
   const sx = box.width / focal;
   const sy = box.height / focal;
   const ox = (box.left - eyeX) / focal;
@@ -55,13 +55,12 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
       const ry = (y + k * ny) / (k - 1);
       let light: number;
       if (narrow) {
-        // A broad overhead window seen through satin acetate. Integrate
-        // the reflection over a soft lobe instead of imaging each lamp.
-        const across = (rx + 0.72 * ry + 0.14) / 0.47;
-        const above = (ry + 0.18 - 0.1 * rx) / 0.29;
-        const window = 5.6 / (1 + across * across + above * above);
-        const room = 1.35 / (1 + fourth((ry + 0.34) / 0.24));
-        light = window + room;
+        // The crown bends a high studio window into a tapered reflection.
+        // Its airy top edge and long falloff keep the base pigment visible.
+        const tilt = ry + rx * 0.28 + 0.04;
+        const window = 7.7 / (1 + fourth(tilt / (tilt < 0 ? .066 : .13)));
+        const fill = 2.1 / (1 + fourth((ry + .24) / .27));
+        light = window / (1 + fourth((rx + .11) / .29)) + fill;
       } else {
         const s = rx + 0.54 * ry;
         const left = (s + 0.43) / 0.083;
@@ -82,7 +81,7 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
   ctx.putImageData(pixels, 0, 0);
 }
 
-// All visible sleeves share a camera and one on-demand animation loop.
+// Only a full-size cover needs a live reflection pass.
 export function useGlassSurfaces(count: number) {
   const stage = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -158,4 +157,70 @@ export function useGlassSurfaces(count: number) {
     };
   }, [count]);
   return stage;
+}
+
+
+// All narrow sleeves share the same curved cross section. Trace it once
+// into an oversize light map and move the texture, keeping glyphs untouched.
+let spineMap: string | undefined;
+export function useShelfGlass(count: number, index: number) {
+  const rack = useGlassSurfaces(count ? index + 1 : 0);
+  useLayoutEffect(() => {
+    const scene = rack.current;
+    if (!scene || !count) return;
+    if (!spineMap) {
+      const texture = document.createElement('canvas');
+      trace(texture, new DOMRect(-36, -420, 72, 840), 0, 0);
+      spineMap = 'url(' + texture.toDataURL() + ')';
+    }
+    scene.style.setProperty('--spine-map', spineMap);
+    const active = new Set<HTMLElement>();
+    const fine = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    let aim = 0.5;
+    let height = 0.38;
+    let frame = 0;
+    function project() {
+      frame = 0;
+      const width = innerWidth;
+      const cells = Array.from(active, (light) => [light, light.getBoundingClientRect().left / width] as const);
+      for (const [light, left] of cells) {
+        const offset = Math.min(24, Math.max(-24, (height - .5) * 15 + (aim - left) * 29));
+        light.style.transform = 'translateY(' + offset.toFixed(2) + '%)';
+      }
+    }
+    function refresh() {
+      if (!frame) frame = requestAnimationFrame(project);
+    }
+    function move(event: PointerEvent) {
+      if (!fine.matches || event.buttons || event.pointerType !== 'mouse') return;
+      aim = event.clientX / innerWidth;
+      height = event.clientY / innerHeight;
+      refresh();
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const light = (entry.target as HTMLElement).querySelector<HTMLElement>('.spine-light')!;
+        if (entry.isIntersecting) active.add(light);
+        else active.delete(light);
+      }
+      refresh();
+    }, { root: scene, rootMargin: '0px 80px' });
+    scene.querySelectorAll('.shelf-cell').forEach((node) => observer.observe(node));
+    const remeasure = (event: TransitionEvent) => {
+      if (event.propertyName === 'transform' && (event.target as Element).matches('.shelf-cell')) refresh();
+    };
+    scene.addEventListener('transitionend', remeasure);
+    scene.addEventListener('scroll', refresh, { passive: true });
+    window.addEventListener('resize', refresh);
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      scene.removeEventListener('transitionend', remeasure);
+      scene.removeEventListener('scroll', refresh);
+      window.removeEventListener('resize', refresh);
+      window.removeEventListener('pointermove', move);
+    };
+  }, [rack, count]);
+  return rack;
 }
