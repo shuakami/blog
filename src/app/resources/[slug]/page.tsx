@@ -3,15 +3,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from '@/components/shell/PageLink';
 import { ChevronLeft, Download } from '@/components/Kubai';
-import { getResourceBySlug, getResources } from '@/utils/resources';
+import { getResourceBySlug, resourceSlugs, previewCode } from '@/utils/resources';
 import { CodeCopyButton } from '@/components/CodeCopyButton';
 import { DesignPreview } from '@/components/DesignPreview';
 
 export async function generateStaticParams() {
-  const resources = await getResources();
-  return resources.map((resource) => ({
-    slug: resource.slug,
-  }));
+  return (await resourceSlugs()).map(slug => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -101,7 +98,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
       {resource.sample && (
         <section className="mt-10 md:mt-14">
           {resource.type === 'design' ? (
-            <DesignPreview code={resource.sample} title={resource.title} />
+            <DesignPreview code={previewCode(resource.sample)} title={resource.title} />
           ) : (
             <>
               <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: wrapReadingTables(resource.sample) }} />

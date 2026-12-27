@@ -4,7 +4,9 @@
   --arrive: cubic-bezier(0.18, 0.85, 0.23, 1);
   --jump: cubic-bezier(0.2, 0.84, 0.26, 1.16);
 }
-.wake-up {
+/* A single, persistent layer follows the Suspense marker. Keep its exit
+   interruptible and independent of the router's view-transition snapshot. */
+.loading-stage {
   position: fixed;
   inset: 0;
   display: grid;
@@ -13,6 +15,40 @@
   pointer-events: none;
   z-index: 105;
   color: var(--ink);
+  visibility: hidden;
+  opacity: 0;
+  --loader-play: paused;
+  --loader-scale: .84;
+}
+.music-stage {
+  background: transparent;
+  z-index: 4;
+}
+.loading-stage > * {
+  scale: var(--loader-scale);
+  transform-origin: 50% 85%;
+}
+/* Activity keeps previous routes mounted with display:none. Those signals
+   and streaming fragments still in hidden containers must stay inactive. */
+body:has(.wake-up:not([hidden] *, [style*="display: none"] *, [style*="display: none"])) > .loading-stage,
+main:has(.music-loading:not([hidden] *, [style*="display: none"] *, [style*="display: none"])) > .music-stage {
+  visibility: visible;
+  opacity: 1;
+  --loader-delay: 100ms;
+  --loader-play: running;
+  --loader-scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading-stage {
+    /* Quick client navigations finish before the loader becomes visible. */
+    transition: opacity 200ms ease-out var(--loader-delay, 0ms), visibility 0s var(--loader-delay, 200ms);
+  }
+  .loading-stage > * {
+    transition: scale 180ms var(--arrive);
+  }
+  .loading-stage :is(.ink-cat, .cat-tail, .cat-eyes, .tiny-sun, .cat-meter i) {
+    animation-play-state: var(--loader-play) !important;
+  }
 }
 .wake-sprite {
   position: relative;
@@ -86,9 +122,6 @@
   z-index: 4;
   width: fit-content;
   max-width: 100%;
-}
-.landing .wake-up {
-  display: none;
 }
 .stage .machine .panel {
   position: absolute;
@@ -229,10 +262,6 @@ body:has(.coast[open]) {
     transform-origin: 21px 20px;
     animation: tail-flick 1.42s ease-in-out infinite alternate;
   }
-  .landing .wake-up {
-    display: grid;
-    animation: wake 820ms var(--arrive) both;
-  }
   /* The greeting runs on first paint, independently of the route dissolve.
      Keep the text on its baseline and let the cat alone break the silhouette. */
   [data-greeting] .hello h1,
@@ -333,21 +362,6 @@ body:has(.coast[open]) {
   }
   94% {
     transform: scaleY(0.09);
-  }
-}
-@keyframes wake {
-  0%,
-  38% {
-    clip-path: circle(100vmax);
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    clip-path: circle(0);
-    visibility: hidden;
-    opacity: 0;
   }
 }
 @keyframes type-in {

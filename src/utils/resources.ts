@@ -1,3 +1,6 @@
+import { cache } from 'react';
+import { cacheLife, cacheTag } from 'next/cache';
+import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { getPostBySlug, publishedIndex } from './posts';
 import type { BlogPost } from '@/types/post';
 
@@ -16,29 +19,15 @@ export interface Resource {
   usage: string[];
 }
 
-export async function getResources(): Promise<Resource[]> {
-  const obsidianIndex = await publishedIndex();
-  
-  if (!obsidianIndex || obsidianIndex.posts.length === 0) {
-    return [];
-  }
-  
-  // 直接从索引过滤资源文章
-  const resourceIndexEntries = obsidianIndex.posts.filter(p => p.resource === true);
-  
-  // 获取完整文章数据
-  const postsWithResources = await Promise.all(
-    resourceIndexEntries.map(async (indexEntry) => {
-      const post = await getPostBySlug<BlogPost>(indexEntry.slug);
-      return post;
-    })
-  );
-  
-  // 筛选出成功获取的文章
-  const resourcePosts = postsWithResources.filter((post): post is BlogPost => post !== null);
-  
-  // 转换为资源格式
-  const resources = resourcePosts.map((post: BlogPost) => ({
+// Read the published index once. A detail page must never collect every
+// other resource's HTML just to resolve a URL or its metadata.
+export const resourceSlugs = cache(async () => {
+  const index = await publishedIndex();
+  return (index?.posts ?? []).filter(post => post.resource && post.slug).map(post => post.slug);
+});
+
+function asResource(post: BlogPost): Resource {
+  return {
     slug: post.slug,
     title: post.title,
     description: post.excerpt || post.content?.replace(/<[^>]*>/g, '').substring(0, 150) || '',
@@ -49,26 +38,53 @@ export async function getResources(): Promise<Resource[]> {
     downloadUrl: post.downloadUrl,
     lastUpdated: post.date ? new Date(post.date).toLocaleDateString('zh-CN') : undefined,
     details: post.resourceDetails || {},
-    sample: post.content, // 使用文章内容作为示例
+    sample: post.content,
     usage: post.usage || [],
-  }));
-  
-  return resources;
+  };
 }
 
-export async function getResourceBySlug(slug: string): Promise<Resource | null> {
-  const resources = await getResources();
-  console.log('[getResourceBySlug] Looking for slug:', slug);
-  console.log('[getResourceBySlug] Available slugs:', resources.map(r => r.slug));
-  
-  // 尝试多种匹配方式
-  const decodedSlug = decodeURIComponent(slug);
-  const found = resources.find(r => 
-    r.slug === slug || 
-    r.slug === decodedSlug ||
-    encodeURIComponent(r.slug) === slug
-  );
-  
-  console.log('[getResourceBySlug] Found:', found ? found.title : 'null');
-  return found || null;
+export const getResourceBySlug = cache(async (slug: string): Promise<Resource | null> => {
+  const slugs = await resourceSlugs();
+  let decoded = slug;
+  try { decoded = decodeURIComponent(slug); } catch { /* literal percent in a slug */ }
+  const key = slugs.find(item => item === slug || item === decoded);
+  if (!key) return null;
+  const post = await getPostBySlug<BlogPost>(key);
+  return post ? asResource(post) : null;
+});
+
+function textOf(node: DefaultTreeAdapterMap['node']): string {
+  if ('value' in node) return node.value;
+  return 'childNodes' in node ? node.childNodes.map(textOf).join('') : '';
+}
+
+// Match the old template.querySelector('pre') || querySelector('code').
+// Strip the syntax-highlighting spans once, before serialization to the client.
+export function previewCode(html: string) {
+  const stack = [...parseFragment(html).childNodes].reverse();
+  let inline: string | undefined;
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (!('tagName' in node)) continue;
+    if (node.tagName === 'pre') return textOf(node).trim();
+    if (node.tagName === 'code') inline ??= textOf(node).trim();
+    for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
+  }
+  return inline ?? '';
+}
+
+export type ResourceSummary = Omit<Resource, 'sample'> & { code?: string };
+
+export async function getResources(): Promise<ResourceSummary[]> {
+  'use cache';
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheTag('obsidian', 'posts', 'obsidian-index');
+  const slugs = await resourceSlugs();
+  const posts = await Promise.all(slugs.map(slug => getPostBySlug<BlogPost>(slug)));
+  return posts.flatMap(post => {
+    if (!post) return [];
+    const { sample, ...summary } = asResource(post);
+    const showCode = summary.type === 'command' || summary.type === 'design';
+    return [{ ...summary, code: showCode && sample ? previewCode(sample) : undefined }];
+  });
 }

@@ -10,3 +10,7 @@ export function MusicWait() {
     </span>
   );
 }
+
+export function MusicLoading() {
+  return <span className="music-loading sr-only" role="status">正在载入音乐</span>;
+}

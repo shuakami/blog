@@ -48,7 +48,9 @@ export default function ArchiveClientPage({ posts }: ArchiveClientPageProps) {
     const groups = new Map<string, ArchivePostLite[]>();
     for (const post of filtered) {
       const y = yearFormat.format(new Date(post.date));
-      groups.set(y, [...(groups.get(y) ?? []), post]);
+      const group = groups.get(y);
+      if (group) group.push(post);
+      else groups.set(y, [post]);
     }
     return [...groups.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
   }, [filtered]);

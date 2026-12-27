@@ -5,6 +5,7 @@
 
 import React, {
   useRef,
+  useState,
   useMemo,
   useEffect,
   useCallback,
@@ -248,6 +249,7 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
     }),
     {
       name: "music-player-v1",
+      skipHydration: true,
       version: 1,
       storage: createJSONStorage(() => idbStorage),
       merge: (saved, current) => {
@@ -270,14 +272,21 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
 )
 
 /* ========= 仅传递 <audio> 引用 ========= */
-type AudioContextType = { audioRef: React.RefObject<HTMLAudioElement | null> }
+type AudioContextType = {
+  audioRef: React.RefObject<HTMLAudioElement | null>
+  activate: () => void
+}
 const AudioCtx = createContext<AudioContextType | null>(null)
 
 /* ========= 公共 Hook ========= */
 // Resolve only the visible artwork on navigation intent. No audio is requested.
 export function warmMusicCovers() {
   const { playlist, currentSongIndex } = useMusicPlayerStore.getState()
-  if (!playlist.length || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
+  if (!playlist.length) {
+    void getPlaylistSongs().catch(() => {})
+    return
+  }
   for (const offset of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
     const cover = playlist[(currentSongIndex + offset % playlist.length + playlist.length) % playlist.length]?.coverUrl
     if (cover) preload(coverSrc(cover), { as: "image", fetchPriority: offset === 0 ? "high" : "low" })
@@ -330,6 +339,7 @@ export function useMusicPlayer() {
     currentSong,
     nextUpSongs,
     audioRef: audioCtx.audioRef,
+    activate: audioCtx.activate,
   }
 }
 
@@ -338,7 +348,20 @@ interface MusicPlayerProviderProps { children: React.ReactNode }
 
 export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
+  const [active, setActive] = useState(false)
+  const value = useMemo(() => ({ audioRef, activate: () => setActive(true) }), [])
 
+  // Keep playback alive across navigations, but a reading-only visit never
+  // opens IndexedDB, constructs an audio graph or starts a playlist request.
+  return (
+    <AudioCtx.Provider value={value}>
+      {children}
+      {active && <PlayerEngine audioRef={audioRef} />}
+    </AudioCtx.Provider>
+  )
+}
+
+function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
   const state = useMusicPlayerStore(
     useShallow((s) => ({
       playlist: s.playlist,
@@ -444,7 +467,8 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   useEffect(() => {
     if (didInit.current) return
     didInit.current = true
-    void initializePlayer()
+    // Wait for saved progress before the first persist write.
+    void Promise.resolve(useMusicPlayerStore.persist.rehydrate()).then(initializePlayer, initializePlayer)
   }, [initializePlayer])
 
   /* ---- 歌词解析 ---- */
@@ -473,7 +497,8 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
 
   useEffect(() => {
     const song = currentSong
-    if (song?.lyrics?.original) parseLyrics(song.lyrics)
+    if (!song) return
+    if (song.lyrics?.original) parseLyrics(song.lyrics)
     else {
       setParsedLyrics([])
       setCurrentLyricIndex(-1)
@@ -753,14 +778,14 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
 
     audio.addEventListener("timeupdate", onTime)
     audio.addEventListener("pause", flushProgress)
-    window.addEventListener("beforeunload", flushProgress)
+    window.addEventListener("pagehide", flushProgress)
     const saveIfHidden = () => { if (document.hidden) flushProgress() }
     document.addEventListener("visibilitychange", saveIfHidden)
 
     return () => {
       audio.removeEventListener("timeupdate", onTime)
       audio.removeEventListener("pause", flushProgress)
-      window.removeEventListener("beforeunload", flushProgress)
+      window.removeEventListener("pagehide", flushProgress)
       document.removeEventListener("visibilitychange", saveIfHidden)
     }
   }, [parsedLyrics])
@@ -783,7 +808,5 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     return () => { if (audio) audio.onerror = null }
   }, [onAudioError])
 
-  const ctxValue = useMemo(() => ({ audioRef }), [])
-
-  return <AudioCtx.Provider value={ctxValue}>{children}</AudioCtx.Provider>
+  return null
 }

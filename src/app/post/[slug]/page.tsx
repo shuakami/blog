@@ -1,12 +1,13 @@
 // src/app/post/[slug]/page.tsx
 import { openArticleLinks } from '@/utils/article-links';
 import { wrapReadingTables } from '@/utils/reading-tables';
-import { getBlogPosts, getPostBySlug } from '@/utils/posts';
+import { getAllBlogPosts, getPostBySlug } from '@/utils/posts';
 import { calculateReadingTime } from '@/utils/readingTime';
 import { extractHeadings, uniqueHeadingIds } from '@/utils/markdown';
 import { verifyPostPassword } from '@/utils/post-encryption';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
+import Link from '@/components/shell/PageLink';
 import { formatFolioDate, toOldWords } from '@/lib/format';
 import { Clock3, ChevronLeft, ChevronDown } from '@/components/Kubai';
 import { CodeCopyButton } from '@/components/CodeCopyButton';
@@ -128,9 +129,9 @@ export default async function PostPage({ params, searchParams }: PageProps) {
               {toOldWords(readingTime)} {readingTime === 1 ? 'minute' : 'minutes'} of reading
             </span>
             {post.category && (
-              <a href={`/archive?category=${encodeURIComponent(post.category)}`} target="_blank" rel="noopener noreferrer">
+              <Link href={`/archive?category=${encodeURIComponent(post.category)}`}>
                 {post.category}
-              </a>
+              </Link>
             )}
           </div>
         </header>
@@ -156,10 +157,10 @@ export default async function PostPage({ params, searchParams }: PageProps) {
         <CodeCopyButton />
         <p className="finis">Finis.</p>
         <footer className="reader-end">
-          <a href="/archive" target="_blank" rel="noopener noreferrer">
+          <Link href="/archive">
             <ChevronLeft size={15} />
             Archive
-          </a>
+          </Link>
           <CopyUrlButton label="Share" />
         </footer>
       </div>
@@ -171,7 +172,7 @@ export default async function PostPage({ params, searchParams }: PageProps) {
 
 export async function generateStaticParams() {
   try {
-    const { posts } = await getBlogPosts(1);
+    const posts = await getAllBlogPosts();
     return posts
       .filter((post) => post?.slug && typeof post.slug === 'string' && post.slug.trim().length > 0)
       .map((post) => ({

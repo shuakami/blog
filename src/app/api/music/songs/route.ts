@@ -38,9 +38,9 @@ export async function GET(request: NextRequest) {
       duration: Math.floor(song.dt / 1000),
     }))
 
-    return NextResponse.json({
-      success: true,
-      songs,
+    // Only public playlist metadata is shared. Never cache errors or media URLs.
+    return NextResponse.json({ success: true, songs }, {
+      headers: { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=120' },
     })
   } catch (error) {
     console.error('[!] 获取歌单失败:', error)

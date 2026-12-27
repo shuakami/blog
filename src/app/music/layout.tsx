@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMusicPlayer } from '@/hooks/use-music-player';
 import { prefetchNearbyLyrics } from '@/lib/music';
+import { MusicWait } from './MusicWait';
 import { FollowingTrack, PlayerBar, usePlaybackTime } from './AlbumPlayer';
 
 // This control surface stays mounted through list, lyrics and loading states.
@@ -11,7 +12,8 @@ import { FollowingTrack, PlayerBar, usePlaybackTime } from './AlbumPlayer';
 export default function MusicLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { currentSong, currentSongIndex, playlist, hasMore, isPlaying } = useMusicPlayer();
+  const { currentSong, currentSongIndex, playlist, hasMore, isPlaying, activate } = useMusicPlayer();
+  useEffect(activate, [activate]);
   const [following, setFollowing] = useState<string | null>(null);
   const id = currentSong ? String(currentSong.id) : null;
   const detail = path !== '/music';
@@ -36,6 +38,7 @@ export default function MusicLayout({ children }: { children: ReactNode }) {
 
   return (
     <FollowingTrack.Provider value={attached ? id : null}>
+      <div className="loading-stage music-stage" aria-hidden><MusicWait /></div>
       {children}
       {(!detail || attached) && <PlaylistDock detail={detail} />}
     </FollowingTrack.Provider>

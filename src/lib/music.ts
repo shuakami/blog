@@ -36,8 +36,10 @@ async function fetcher<T>(url: string): Promise<T> {
 
 export async function getPlaylistSongs(limit = 20, offset = 0): Promise<UnifiedSong[]> {
   const url = `/api/music/songs?limit=${limit}&offset=${offset}`;
-  const data = await fetcher<{ success: boolean; songs: UnifiedSong[] }>(url);
-  return data.songs || [];
+  const load = async () => (await fetcher<{ success: boolean; songs: UnifiedSong[] }>(url)).songs || [];
+  // Share the first metadata request between navigation intent and mount.
+  if (offset !== 0) return load();
+  return (await firstPage.load(url, load)) ?? [];
 }
 
 // A route change can happen while the music room is still loading. Share
@@ -71,6 +73,7 @@ function resource<T>(ttl: number) {
   return { load, read, forget: (key: string) => values.delete(key) };
 }
 
+const firstPage = resource<UnifiedSong[]>(60_000);
 const details = resource<SongDetail>(30 * 60_000);
 const lines = resource<Lyric>(30 * 60_000);
 const links = resource<MusicUrl>(5 * 60_000);

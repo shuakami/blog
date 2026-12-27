@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ArchivePage() {
-  const posts = await getAllBlogPosts();
+  const posts = (await getAllBlogPosts()).map(({ slug, title, date, wordCount, category, tags }) => ({
+    slug, title, date, wordCount, category: category || tags?.[0],
+  }));
 
   return (
     <Suspense fallback={null}>

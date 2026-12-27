@@ -1,7 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MusicWait } from '../MusicWait';
+import { MusicLoading } from '../MusicWait';
 import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -311,7 +311,7 @@ function SharedTrack({ id }: { id: string }) {
           </div>
         </>
       ) : loading ? (
-        <MusicWait />
+        <MusicLoading />
       ) : (
         <div className="music-message" role="status">
           <p>暂时无法打开这首歌</p>

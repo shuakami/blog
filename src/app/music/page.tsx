@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useState, useLayoutEffect, useCallback, useMemo, startTransition } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { MusicWait } from './MusicWait';
+import { MusicLoading, MusicWait } from './MusicWait';
 import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { RotateCcw, Shuffle } from '@/components/Kubai';
@@ -194,7 +194,7 @@ export default function MusicPage() {
           })}
         </div>
       ) : !mounted || isLoading ? (
-        <MusicWait />
+        <MusicLoading />
       ) : (
         <div className="music-message" role="status">
           <p>The band has not arrived. Check back later.</p>

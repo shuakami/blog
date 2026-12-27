@@ -2,28 +2,23 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
 import Link from '@/components/shell/PageLink';
 import { Atlas, isAtlas } from './resources/Atlas';
-import { LiveCodeRenderer } from './LiveCodeRenderer';
-import type { Resource } from '@/utils/resources';
+import dynamic from 'next/dynamic';
+import type { ResourceSummary as Resource } from '@/utils/resources';
 import { GlassSwitch } from './shell/GlassSwitch';
 import { CategoryMenu } from './CategoryMenu';
 import { CodeFeedback } from './CodeFeedback';
 import { Search, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
 import '../app/style/reference.css';
 
+const LiveCodeRenderer = dynamic(() => import('./LiveCodeRenderer').then(mod => mod.LiveCodeRenderer));
+
 const groups = ['Resources', 'Commands', 'Designs'];
 const keys = ['resources', 'commands', 'design'];
 const category = (r: Resource) => (r.type === 'command' ? 1 : r.type === 'design' ? 2 : 0);
-function source(r: Resource) {
-  if (!r.sample || !category(r) || typeof document === 'undefined') return '';
-  const el = document.createElement('template');
-  el.innerHTML = r.sample;
-  return (el.content.querySelector('pre code, pre') || el.content.querySelector('code'))?.textContent?.trim() || '';
-}
 function Detail({ item: r }: { item: Resource }) {
-  const [code, set] = useState(''),
-    [copied, copy] = useState('Copy'),
+  const code = r.code;
+  const [copied, copy] = useState('Copy'),
     [show, toggle] = useState(false);
-  useEffect(() => set(source(r)), [r]);
   const [lookup, setLookup] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const city = isAtlas(r),

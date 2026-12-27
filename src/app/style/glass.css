@@ -132,7 +132,7 @@
   }
 }
 /* Keep the navigation visible while the next route streams. */
-.studio:has(> .page-switch) .wake-up {
+body:has(.studio > .page-switch) > .loading-stage {
   z-index: 30;
 }
 .studio:has(> .page-switch) {

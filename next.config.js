@@ -25,6 +25,7 @@ const nextConfig = {
   // 优化静态生成
   output: 'standalone',
   cacheComponents: true,
+  partialPrefetching: true,
 
   // 类型路由
   typedRoutes: true,

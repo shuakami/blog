@@ -14,9 +14,15 @@ export function Cat() {
   );
 }
 
+// Suspense owns the signal. The sprite lives outside the boundary so it
+// can finish exiting even when the server streams in before hydration.
 export function WakeUp() {
+  return <span className="wake-up sr-only" role="status">正在加载</span>;
+}
+
+export function LoadingStage() {
   return (
-    <div className="wake-up" role="status" aria-label="正在加载">
+    <div className="loading-stage" aria-hidden>
       <div className="wake-sprite">
         <Cat />
         <svg className="tiny-sun" viewBox="0 0 16 16" aria-hidden>

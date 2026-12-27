@@ -1,68 +1,28 @@
 import { NextResponse } from 'next/server';
-import { getObsidianIndex } from '@/lib/redis';
+import { publishedIndex } from '@/utils/posts';
+import { cacheLife, cacheTag } from 'next/cache';
 
-// 搜索索引缓存
-let searchIndexCache: {
-  data: any[];
-  timestamp: number;
-} | null = null;
-
-const CACHE_DURATION = 5 * 60 * 1000; // 5分钟缓存（Redis 很快）
-
-// 构建搜索索引（从 Redis 获取 Obsidian 数据）
+// Share one derived index with the same invalidation tags as the posts.
+// Queries themselves are never stored in the shared cache.
 async function buildSearchIndex() {
-  // 检查缓存
-  if (searchIndexCache && Date.now() - searchIndexCache.timestamp < CACHE_DURATION) {
-    console.log('[Search] 使用缓存的搜索索引');
-    return searchIndexCache.data;
-  }
-
-  console.log('[Search] 开始构建搜索索引...');
-  const startTime = Date.now();
-
-  try {
-    const obsidianIndex = await getObsidianIndex();
-    
-    if (!obsidianIndex || !obsidianIndex.posts) {
-      console.warn('[Search] No Obsidian index found');
-      return [];
-    }
-    
-    // 处理 Obsidian 数据，过滤掉资源文章
-    const indexData = obsidianIndex.posts
-      .filter((post: any) => !post.resource)  // 排除资源文章
-      .map((post: any) => {
-        return {
-          slug: post.slug,
-          title: (post.title || '').toLowerCase(),
-          excerpt: (post.excerpt || '').toLowerCase(),
-          category: (post.category || '').toLowerCase(),
-          tags: [],
-          content: (post.excerpt || '').toLowerCase(),
-          date: post.date,
-          // 原始数据用于返回
-          original: {
-            title: post.title || 'Untitled',
-            excerpt: post.excerpt || '',
-            category: post.category || '未分类',
-            tags: [],
-            coverImage: null,
-          }
-        };
-      }).filter(Boolean);
-    
-    // 更新缓存
-    searchIndexCache = {
-      data: indexData,
-      timestamp: Date.now()
-    };
-
-    console.log(`[Search] 搜索索引构建完成，耗时 ${Date.now() - startTime}ms，索引了 ${indexData.length} 篇文章`);
-    return indexData;
-  } catch (error) {
-    console.error('[Search] 构建搜索索引失败:', error);
-    throw error;
-  }
+  'use cache';
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheTag('obsidian', 'posts', 'obsidian-index', 'posts-index');
+  const index = await publishedIndex();
+  return (index?.posts ?? []).filter(post => !post.resource).map(post => ({
+    slug: post.slug,
+    title: (post.title || '').toLowerCase(),
+    excerpt: (post.excerpt || '').toLowerCase(),
+    category: (post.category || '').toLowerCase(),
+    date: post.date,
+    original: {
+      title: post.title || 'Untitled',
+      excerpt: post.excerpt || '',
+      category: post.category || '未分类',
+      tags: [],
+      coverImage: null,
+    },
+  }));
 }
 
 // 计算字符串相似度
@@ -72,40 +32,30 @@ function similarity(str1: string, str2: string): number {
   
   if (longer.length === 0) return 1.0;
   
+  // No caller scores similarities at or below 0.5.
+  if (shorter.length * 2 <= longer.length) return 0;
   const editDistance = levenshteinDistance(longer, shorter);
   return (longer.length - editDistance) / longer.length;
 }
 
-function levenshteinDistance(str1: string, str2: string): number {
-  const matrix: number[][] = [];
-
-  for (let i = 0; i <= str2.length; i++) {
-    matrix[i] = [i];
-  }
-
-  for (let j = 0; j <= str1.length; j++) {
-    matrix[0][j] = j;
-  }
-
-  for (let i = 1; i <= str2.length; i++) {
-    for (let j = 1; j <= str1.length; j++) {
-      if (str2.charAt(i - 1) === str1.charAt(j - 1)) {
-        matrix[i][j] = matrix[i - 1][j - 1];
-      } else {
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j - 1] + 1,
-          matrix[i][j - 1] + 1,
-          matrix[i - 1][j] + 1
-        );
-      }
+function levenshteinDistance(a: string, b: string): number {
+  // Only the preceding row is needed, even for a long pasted search.
+  if (b.length > a.length) return levenshteinDistance(b, a);
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? diagonal : 1 + Math.min(diagonal, above, row[j - 1]);
+      diagonal = above;
     }
   }
-
-  return matrix[str2.length][str1.length];
+  return row[b.length];
 }
 
 // 智能模糊搜索算法
-function searchPosts(index: any[], query: string) {
+function searchPosts(index: Awaited<ReturnType<typeof buildSearchIndex>>, query: string) {
   const queryLower = query.toLowerCase().trim();
   const queryWords = queryLower.split(/\s+/).filter(w => w.length > 0);
   
@@ -209,11 +159,11 @@ function searchPosts(index: any[], query: string) {
     }
 
     // 4. 内容匹配（低权重）
-    if (post.content.includes(queryLower)) {
+    if (post.excerpt.includes(queryLower)) {
       score += 8;
     } else {
       queryWords.forEach(word => {
-        if (word.length > 1 && post.content.includes(word)) {
+        if (word.length > 1 && post.excerpt.includes(word)) {
           score += 3;
         }
       });
@@ -253,7 +203,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ 
       results,
       count: results.length,
-      cached: searchIndexCache !== null
+      cached: searchIndex.length > 0
     });
   } catch (error) {
     console.error('Search error:', error);
