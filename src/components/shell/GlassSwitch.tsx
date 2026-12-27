@@ -154,7 +154,14 @@ export function GlassSwitch({ items, label, active, onChange }: Props) {
           },
         };
         return href ? (
-          <Link key={title} href={href} onNavigate={navigate(href)} aria-current={selected ? 'page' : undefined} {...events}>
+          <Link
+            key={title}
+            href={href}
+            prefetch="navigation"
+            onNavigate={navigate(href)}
+            aria-current={selected ? 'page' : undefined}
+            {...events}
+          >
             {content}
           </Link>
         ) : (

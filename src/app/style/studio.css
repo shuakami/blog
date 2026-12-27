@@ -86,9 +86,11 @@ body {
   display: none;
 }
 .studio .mast nav a {
-  transition:
-    color 0.17s,
-    translate 0.25s var(--arrive);
+  transition: color .17s, opacity .17s, font-weight .2s var(--arrive);
+}
+.studio .mast nav a:active {
+  opacity: .68;
+  transition-duration: 60ms;
 }
 .studio .mast nav a[aria-current] {
   font-weight: 555;
@@ -125,9 +127,6 @@ body {
   }
   .studio .mast nav > a:is(:hover, [aria-current]) {
     color: var(--ink);
-  }
-  .mast nav a:hover {
-    translate: 3px 0;
   }
   .mast .menu-button,
   .mast.in-post nav {

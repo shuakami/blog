@@ -32,6 +32,7 @@ const nextConfig = {
   // 实验性功能
   experimental: {
     scrollRestoration: true,
+    dynamicOnHover: true,
     serverActions: {
       allowedOrigins: ['localhost:3000', 'sdjz.wiki'],
     },

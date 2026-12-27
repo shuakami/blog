@@ -31,25 +31,34 @@ export function useRouteNavigation() {
       pending?.finish();
       const id = ++navigation;
       const root = document.documentElement;
-      const music = isMusic(path) || isMusic(destination);
+      const started = performance.now();
+      const page = !turn && !isMusic(path) && !isMusic(destination);
       root.dataset.crossfade = turn
         ? 'work-' + turn
         : isMusic(path) && isMusic(destination)
           ? 'record'
-          : music
-            ? 'music'
-            : 'page';
+          : page
+            ? 'page'
+            : 'music';
       const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
             if (id !== navigation) return resolve();
             const finish = () => {
+              if (pending?.finish !== finish) return;
               clearTimeout(timer);
-              if (pending?.finish === finish) pending = undefined;
+              pending = undefined;
+              // Count the route wait toward the handoff. A slower response
+              // shouldn't be followed by another full-length animation.
+              if (page && id === navigation) {
+                const elapsed = performance.now() - started;
+                const duration = Math.round(Math.max(170, Math.min(270, 310 - elapsed)));
+                root.style.setProperty('--page-time', duration + 'ms');
+              }
               resolve();
             };
             // Never freeze a slow route or wait for the playlist network request.
-            const timer = setTimeout(finish, 340);
+            const timer = setTimeout(finish, page ? 220 : 340);
             pending = { finish };
             if (back) router.back();
             else router.push(to as never);
@@ -58,6 +67,7 @@ export function useRouteNavigation() {
       const done = () => {
         if (id !== navigation) return;
         delete root.dataset.crossfade;
+        root.style.removeProperty('--page-time');
       };
       void transition.finished.then(done, done);
     };
@@ -74,7 +84,11 @@ export function RouteMotion({ path }: { path: string }) {
       const { finish } = pending;
       const main = document.querySelector('.studio > main');
       function ready() {
-        if (document.documentElement.dataset.crossfade === 'page') {
+        if (pending?.finish !== finish) return;
+        if (
+          document.documentElement.dataset.crossfade === 'page' &&
+          /^\/(?:works|friends|about|resources|pricing|privacy)(?:\/|$)/.test(path)
+        ) {
           for (const animation of main?.getAnimations({ subtree: true }) ?? []) {
             if (animation instanceof CSSAnimation && entrances.has(animation.animationName)) animation.finish();
           }
@@ -115,7 +129,7 @@ export function RouteMotion({ path }: { path: string }) {
     const page = document.querySelector<HTMLElement>('.studio > main');
     if (!page || page.querySelector('.wake-up')) return;
     const enter = page.animate([{ opacity: 0.72 }, { opacity: 1 }], {
-      duration: 240,
+      duration: 180,
       easing: 'ease-out',
     });
     return () => enter.cancel();

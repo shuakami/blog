@@ -507,10 +507,33 @@ body:has(.studio[data-page='music']) {
   html[data-crossfade='page'] .mast nav { view-transition-name: site-nav; }
   html[data-crossfade='page'] .mast .utilities { view-transition-name: site-tools; }
   html[data-crossfade='page'] .studio > .page-switch { view-transition-name: site-switch; }
+  /* Shared controls are already animating in the live shell. Don't dissolve
+     a second copy of their labels or interrupt the switch's own spring. */
+  html[data-crossfade='page']::view-transition-group(*) {
+    animation-duration: var(--page-time, 270ms);
+  }
+  html[data-crossfade='page']::view-transition-old(site-nav),
+  html[data-crossfade='page']::view-transition-old(site-switch) {
+    animation: none;
+    opacity: 0;
+  }
+  html[data-crossfade='page']::view-transition-new(site-nav),
+  html[data-crossfade='page']::view-transition-new(site-switch) {
+    animation: none;
+  }
+  html[data-crossfade='page']::view-transition-old(site-nav):only-child,
+  html[data-crossfade='page']::view-transition-old(site-switch):only-child {
+    opacity: 1;
+    animation: scene-out .17s ease-out both;
+  }
+  html[data-crossfade='page']::view-transition-new(site-nav):only-child,
+  html[data-crossfade='page']::view-transition-new(site-switch):only-child {
+    animation: type-in .22s var(--arrive) both;
+  }
   html[data-crossfade='page']::view-transition-old(root) {
     mix-blend-mode: normal;
     z-index: 1;
-    animation: release-page .38s cubic-bezier(.32,0,.22,1) both;
+    animation: release-page var(--page-time, 270ms) cubic-bezier(.22,.4,.22,1) both;
   }
   html[data-crossfade='page']::view-transition-new(root) {
     mix-blend-mode: normal;
@@ -518,7 +541,7 @@ body:has(.studio[data-page='music']) {
   }
   @keyframes release-page {
     from { opacity: 1; filter: blur(0); }
-    to { opacity: 0; filter: blur(1.5px); }
+    to { opacity: 0; filter: blur(1px); }
   }
   html[data-crossfade='music']::view-transition-group(root) {
     animation-duration: 380ms;
