@@ -4,6 +4,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 const isMusic = (path: string) => /^\/music(?:\/|$)/.test(path);
+// These local entrances are useful on a direct load, but stacking them
+// beneath a route fade makes the next page nearly transparent at handoff.
+const entrances = new Set(['wall-arrival', 'friends-in', 'type-in', 'shelf-in', 'appear-paper']);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pending: { finish: () => void } | undefined;
 let navigation = 0;
@@ -36,11 +39,6 @@ export function useRouteNavigation() {
           : music
             ? 'music'
             : 'page';
-      if (root.dataset.crossfade === 'page' && (back || destination === '/' || path.startsWith(destination + '/'))) {
-        root.dataset.returning = '';
-      } else {
-        delete root.dataset.returning;
-      }
       const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
@@ -60,7 +58,6 @@ export function useRouteNavigation() {
       const done = () => {
         if (id !== navigation) return;
         delete root.dataset.crossfade;
-        delete root.dataset.returning;
       };
       void transition.finished.then(done, done);
     };
@@ -76,19 +73,27 @@ export function RouteMotion({ path }: { path: string }) {
     if (pending) {
       const { finish } = pending;
       const main = document.querySelector('.studio > main');
+      function ready() {
+        if (document.documentElement.dataset.crossfade === 'page') {
+          for (const animation of main?.getAnimations({ subtree: true }) ?? []) {
+            if (animation instanceof CSSAnimation && entrances.has(animation.animationName)) animation.finish();
+          }
+        }
+        finish();
+      }
       // Don't capture a one-frame loading cat for a streaming route.
       // The same deadline still releases the snapshot on a slow network.
       if (main?.querySelector('.wake-up')) {
         const observer = new MutationObserver(() => {
           if (!main.querySelector('.wake-up')) {
             observer.disconnect();
-            finish();
+            ready();
           }
         });
         observer.observe(main, { childList: true, subtree: true });
         return () => observer.disconnect();
       }
-      finish();
+      ready();
       return;
     }
     if (reduced()) return;
@@ -109,9 +114,9 @@ export function RouteMotion({ path }: { path: string }) {
       return;
     const page = document.querySelector<HTMLElement>('.studio > main');
     if (!page || page.querySelector('.wake-up')) return;
-    const enter = page.animate([{ opacity: 0.18 }, { opacity: 1 }], {
-      duration: 345,
-      easing: 'cubic-bezier(.26,.06,.22,1)',
+    const enter = page.animate([{ opacity: 0.72 }, { opacity: 1 }], {
+      duration: 240,
+      easing: 'ease-out',
     });
     return () => enter.cancel();
   }, [path]);

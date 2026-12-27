@@ -271,6 +271,7 @@
   cursor: zoom-in;
 }
 
+.reader .markdown-body a[href] img { cursor: pointer; }
 .markdown-body figure { margin: 2em 0; }
 .markdown-body figcaption {
   margin-top: -1.2em;

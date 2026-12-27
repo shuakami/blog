@@ -277,14 +277,6 @@ body:has(.coast[open]) {
   .landing .panel canvas {
     animation: power-on 0.65s 0.68s var(--arrive) backwards;
   }
-  .hello .play-link svg {
-    transform-origin: 15% 50%;
-    transition: color .24s, transform .38s var(--arrive);
-  }
-  .hello:has(h1:hover, .cat-landing:focus-visible, .play-link:hover) .play-link svg {
-    color: var(--ink-2);
-    transform: scaleX(1.045) translateY(1px);
-  }
   .play-link path {
     stroke-dasharray: 1;
   }
@@ -509,61 +501,24 @@ body:has(.studio[data-page='music']) {
   background: #0b0b0e;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* A single, pre-painted feather travels along the cut between the two
-     snapshots. The navigation stays above it. No full-page blur or moving masks. */
+  /* Keep the destination opaque throughout. Only the outgoing snapshot
+     loses focus, so neither text nor images pass through a blank frame. */
   html[data-crossfade='page'] .mast .site-avatar { view-transition-name: site-avatar; }
   html[data-crossfade='page'] .mast nav { view-transition-name: site-nav; }
   html[data-crossfade='page'] .mast .utilities { view-transition-name: site-tools; }
   html[data-crossfade='page'] .studio > .page-switch { view-transition-name: site-switch; }
-  html[data-crossfade='page'] .route-veil {
-    view-transition-name: feather;
-    background: transparent;
-    opacity: 1;
+  html[data-crossfade='page']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    z-index: 1;
+    animation: release-page .38s cubic-bezier(.32,0,.22,1) both;
   }
-  html[data-crossfade='page']::view-transition {
-    --slant: calc(50dvh * tan(13deg));
-    --left: calc(-48vw - var(--slant));
-    --right: calc(148vw + var(--slant));
-    --start: var(--left);
-    --finish: var(--right);
-    --edge: calc(var(--right) + var(--slant));
-    --pass: .56s cubic-bezier(.32,0,.48,1) both;
-  }
-  html[data-crossfade='page'][data-returning]::view-transition {
-    --start: var(--right);
-    --finish: var(--left);
-    --edge: calc(var(--left) - var(--slant));
-  }
-  html[data-crossfade='page']::view-transition-old(root),
   html[data-crossfade='page']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: none;
   }
-  html[data-crossfade='page']::view-transition-old(root) {
-    z-index: 1;
-    animation: turn-page var(--pass);
-  }
-  html[data-crossfade='page']::view-transition-group(feather) {
-    left: -48vw;
-    width: 96vw;
-    height: 100dvh;
-    z-index: 1;
-    background: linear-gradient(to right, transparent, var(--bg) 49%, var(--bg) 51%, transparent);
-    animation: move-feather var(--pass);
-  }
-  html[data-crossfade='page']::view-transition-group(site-avatar),
-  html[data-crossfade='page']::view-transition-group(site-nav),
-  html[data-crossfade='page']::view-transition-group(site-tools),
-  html[data-crossfade='page']::view-transition-group(site-switch) {
-    z-index: 2;
-  }
-  @keyframes turn-page {
-    from { clip-path: polygon(calc(var(--start) + var(--slant)) 0, var(--edge) 0, var(--edge) 100%, calc(var(--start) - var(--slant)) 100%); }
-    to { clip-path: polygon(calc(var(--finish) + var(--slant)) 0, var(--edge) 0, var(--edge) 100%, calc(var(--finish) - var(--slant)) 100%); }
-  }
-  @keyframes move-feather {
-    from { transform: translateX(var(--start)) skewX(-13deg); }
-    to { transform: translateX(var(--finish)) skewX(-13deg); }
+  @keyframes release-page {
+    from { opacity: 1; filter: blur(0); }
+    to { opacity: 0; filter: blur(1.5px); }
   }
   html[data-crossfade='music']::view-transition-group(root) {
     animation-duration: 380ms;

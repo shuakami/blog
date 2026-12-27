@@ -193,6 +193,7 @@ export function ImagePreview() {
     const onClick = (e: MouseEvent) => {
       const target = e.target;
       if (!(target instanceof HTMLImageElement) || !target.closest('.markdown-body')) return;
+      if (target.closest('.reader a[href]')) return;
       e.preventDefault();
       show(target);
     };

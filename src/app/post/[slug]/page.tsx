@@ -1,11 +1,11 @@
 // src/app/post/[slug]/page.tsx
+import { openArticleLinks } from '@/utils/article-links';
 import { wrapReadingTables } from '@/utils/reading-tables';
 import { getBlogPosts, getPostBySlug } from '@/utils/posts';
 import { calculateReadingTime } from '@/utils/readingTime';
 import { extractHeadings, uniqueHeadingIds } from '@/utils/markdown';
 import { verifyPostPassword } from '@/utils/post-encryption';
 import { notFound } from 'next/navigation';
-import Link from '@/components/shell/PageLink';
 import Image from 'next/image';
 import { formatFolioDate, toOldWords } from '@/lib/format';
 import { Clock3, ChevronLeft, ChevronDown } from '@/components/Kubai';
@@ -128,7 +128,9 @@ export default async function PostPage({ params, searchParams }: PageProps) {
               {toOldWords(readingTime)} {readingTime === 1 ? 'minute' : 'minutes'} of reading
             </span>
             {post.category && (
-              <Link href={`/archive?category=${encodeURIComponent(post.category)}` as never}>{post.category}</Link>
+              <a href={`/archive?category=${encodeURIComponent(post.category)}`} target="_blank" rel="noopener noreferrer">
+                {post.category}
+              </a>
             )}
           </div>
         </header>
@@ -149,15 +151,15 @@ export default async function PostPage({ params, searchParams }: PageProps) {
           </details>
         )}
         <LinkPreviewProvider>
-          <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: wrapReadingTables(content) }} />
+          <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: wrapReadingTables(openArticleLinks(content)) }} />
         </LinkPreviewProvider>
         <CodeCopyButton />
         <p className="finis">Finis.</p>
         <footer className="reader-end">
-          <Link href="/archive">
+          <a href="/archive" target="_blank" rel="noopener noreferrer">
             <ChevronLeft size={15} />
             Archive
-          </Link>
+          </a>
           <CopyUrlButton label="Share" />
         </footer>
       </div>
