@@ -42,8 +42,7 @@
   height: 39cqw;
   isolation: isolate;
 }
-.portrait-seat,
-.portrait-perch {
+.portrait-seat {
   position: absolute;
   left: var(--x);
   top: calc(47% + var(--y));
@@ -55,8 +54,8 @@
     top 0.37s var(--slide),
     width 0.38s var(--bounce),
     height 0.38s var(--bounce);
-}
-.portrait-seat {
+  user-select: none;
+  cursor: pointer;
   display: block;
   outline-offset: 6px;
   border-radius: 50%;
@@ -79,12 +78,10 @@
     0 0 0 1px rgb(42 38 39/0.043),
     0 2px 3px rgb(43 37 30/0.045),
     0 8px 16px -7px rgb(59 48 40/0.14);
-  rotate: var(--angle);
+  pointer-events: none;
   transition:
-    rotate 0.4s var(--bounce),
-    filter 0.28s,
-    scale 0.25s var(--bounce),
-    box-shadow 0.35s;
+    filter 0.16s,
+    scale 0.18s var(--bounce);
   font-size: 6cqw;
   font-weight: 550;
 }
@@ -97,12 +94,6 @@
   border-radius: 50%;
   object-fit: cover;
 }
-.portrait-seat[data-lit='true'] .portrait-print {
-  box-shadow:
-    0 0 0 1px rgb(42 38 39/0.04),
-    0 3px 5px rgb(43 37 30/0.04),
-    0 14px 22px -9px rgb(59 48 40/0.19);
-}
 .portrait-seat:active .portrait-print {
   scale: 0.95;
 }
@@ -110,17 +101,19 @@
 .gathering[data-close='true'] .portrait-seat[data-lit='false']:not([aria-current]) .portrait-print {
   filter: saturate(0.71);
 }
-.gathering[data-close='true'] .portrait-seat[aria-current] .portrait-print {
-  rotate: 0deg;
-}
 .portrait-perch {
+  position: absolute;
+  left: 0;
+  top: 47%;
+  width: 0;
+  height: 0;
   pointer-events: none;
-  z-index: 12 !important;
+  z-index: 12;
 }
 .portrait-perch > span {
   position: absolute;
-  bottom: calc(100% - 1px);
-  left: 50%;
+  bottom: -1px;
+  left: 0;
   translate: -43% 0;
   display: block;
   width: clamp(25px, 6.7cqw, 37px);
@@ -136,7 +129,7 @@
   pointer-events: none;
   display: flex;
   align-items: flex-start;
-  top: 88%;
+  top: 83%;
   left: 62%;
   color: var(--friend-ink);
   opacity: 0;
@@ -144,6 +137,9 @@
   transition:
     opacity 0.11s,
     transform 0.14s var(--slide);
+}
+.gathering[data-close='true'] .visitor {
+  top: 97.5%;
 }
 .visitor svg {
   height: clamp(20px, 5cqw, 26px);
