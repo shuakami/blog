@@ -166,7 +166,7 @@
   left: -3%;
   width: 107%;
   height: 8px;
-  color: #f36827;
+  color: var(--signal);
   clip-path: inset(0 100% 0 0);
   transition: clip-path 0.25s ease;
 }

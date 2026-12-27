@@ -41,11 +41,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.case-sketch .showpiece {
-  width: 88%;
-  margin: 24px auto;
-}
-.case-sketch > dl,
 .case-stats > div {
   display: grid;
   grid-template-columns: 100px 1fr;
@@ -53,7 +48,6 @@
   font-size: 14px;
   line-height: 1.7;
 }
-.case-sketch > dl > dt,
 .case-stats dt,
 .case-next span {
   color: var(--ink-3);
@@ -69,4 +63,46 @@
 }
 .case-next span {
   margin-right: auto;
+}
+
+/* Align each figure with its label and give the two lists a shared baseline. */
+.folio .work-page .case-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 36px;
+  column-gap: 18px;
+}
+.folio .work-page .case-stats[data-count='4'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.folio .work-page .case-stats > div { align-items: flex-start; justify-content: flex-end; gap: 5px; }
+.folio .work-page .case-stats dt,
+.case-details dt {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  font-weight: 450;
+}
+.folio .work-page .case-stats dd {
+  font-size: clamp(21px, 3.5vw, 29px);
+  font-weight: 530;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.043em;
+  overflow-wrap: anywhere;
+}
+.case-details {
+  margin-top: 38px;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 24px;
+  font-size: 15px;
+  line-height: 1.58;
+}
+.case-details dd { margin-top: 10px; display: grid; gap: 6px; }
+.case-details dd span { text-wrap: pretty; }
+@media (max-width: 550px) {
+  .folio .work-page .case-stats { gap: 22px 10px; margin-top: 29px; }
+  .folio .work-page .case-stats dt, .case-details dt { font-size: 11.5px; }
+  .case-details { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); font-size: 14px; margin-top: 29px; gap: 12px; }
+  .case-details dd { gap: 5px; }
 }

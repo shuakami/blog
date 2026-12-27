@@ -71,7 +71,7 @@
   position: absolute;
   inset: auto 0 -4px;
   height: 3px;
-  background: #ff7126;
+  background: var(--signal);
   border-radius: 95% 20%;
   rotate: -1.3deg;
 }

@@ -79,9 +79,9 @@
     0 2px 3px rgb(43 37 30/0.045),
     0 8px 16px -7px rgb(59 48 40/0.14);
   pointer-events: none;
-  transition:
-    filter 0.16s,
-    scale 0.18s var(--bounce);
+  transform: rotate(var(--tilt));
+  will-change: transform;
+  transition: scale 0.18s var(--bounce);
   font-size: 6cqw;
   font-weight: 550;
 }
@@ -97,8 +97,7 @@
 .portrait-seat:active .portrait-print {
   scale: 0.95;
 }
-.gathering[data-active='true'] .portrait-seat[data-lit='false']:not([aria-current]) .portrait-print,
-.gathering[data-close='true'] .portrait-seat[data-lit='false']:not([aria-current]) .portrait-print {
+.gathering[data-close='true'] .portrait-seat:not([aria-current]) .portrait-print {
   filter: saturate(0.71);
 }
 .portrait-perch {
@@ -109,6 +108,11 @@
   height: 0;
   pointer-events: none;
   z-index: 12;
+  will-change: transform;
+  transform: translate3d(50cqw, -10.4cqw, 0);
+}
+.gathering[data-close='true'] .portrait-perch {
+  transform: translate3d(50cqw, -13cqw, 0);
 }
 .portrait-perch > span {
   position: absolute;

@@ -41,7 +41,7 @@
   left: -4%;
   width: 112%;
   height: auto;
-  color: #fb6821;
+  color: var(--signal);
   overflow: visible;
 }
 .cat-landing {
@@ -73,12 +73,12 @@
   bottom: 0;
   width: 12px;
   aspect-ratio: 1;
-  background: #ffb021;
+  background: #85bcff;
   opacity: 0;
   clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
 }
 .cat-landing > i:nth-child(3n) {
-  background: #ff6924;
+  background: var(--signal);
   width: 17px;
 }
 .landing .hello {
@@ -249,20 +249,21 @@ body:has(.coast[open]) {
   .landing .mast {
     animation-delay: 0.32s;
   }
-  .landing .hello h1 {
-    animation-delay: 0.39s;
+  .landing .hello h1,
+  .landing .hello p {
+    animation: greeting 0.44s cubic-bezier(.22,.74,.24,1) 0.06s backwards;
   }
   .landing .hello p {
-    animation-delay: 0.48s;
+    animation-delay: 0.11s;
   }
   .landing .bio {
-    animation-delay: 0.57s;
+    animation-delay: 0.19s;
   }
   .landing .desk-section {
-    animation-delay: 0.65s;
+    animation-delay: 0.26s;
   }
   .landing .desk-projects {
-    animation-delay: 0.73s;
+    animation-delay: 0.32s;
   }
   .landing .rig {
     animation: drop-in 1.07s 0.27s var(--arrive) backwards;
@@ -274,7 +275,8 @@ body:has(.coast[open]) {
     animation: power-on 0.65s 0.68s var(--arrive) backwards;
   }
   .play-link path {
-    animation: pencil 0.58s 0.89s var(--arrive) backwards;
+    stroke-dasharray: 1;
+    animation: pencil 0.46s 0.34s both;
   }
   .stage .desk-exhibit .exhibit,
   .shelf-view .exhibit {
@@ -400,15 +402,25 @@ body:has(.coast[open]) {
     transform: scale(1);
   }
 }
-@keyframes pencil {
+@keyframes greeting {
   from {
-    stroke-dasharray: 1;
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* Slow down at the tip, then flick back along the shorter second stroke. */
+@keyframes pencil {
+  0% {
+    opacity: 0;
     stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(.4,0,.25,1);
   }
-  to {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
+  12% { opacity: 1; }
+  60% {
+    stroke-dashoffset: 0.39;
+    animation-timing-function: cubic-bezier(.32,.02,.18,1);
   }
+  100% { stroke-dashoffset: 0; }
 }
 @keyframes present {
   from {
@@ -470,7 +482,7 @@ body:has(.coast[open]) {
     position: absolute;
     inset: auto 0 6px;
     height: 1.5px;
-    background: #ff6829;
+    background: var(--signal);
     transform-origin: left;
     transform: scaleX(0);
     transition: transform 0.22s var(--arrive);

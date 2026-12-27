@@ -77,7 +77,7 @@
 }
 .folio .intro-copy a:hover {
   color: var(--ink);
-  text-decoration-color: #ef732e;
+  text-decoration-color: var(--signal);
 }
 .folio .intro-copy :is(a, .keep-together) {
   white-space: nowrap;
@@ -161,7 +161,7 @@
   left: -3%;
   width: 106%;
   bottom: -0.39em;
-  color: #f27938;
+  color: var(--signal);
   pointer-events: none;
 }
 .folio .about-copy .elsewhere {
@@ -190,7 +190,7 @@
   color: var(--ink);
 }
 .folio .about-copy .elsewhere .signature path:last-child {
-  stroke: #ed793b;
+  stroke: var(--signal);
 }
 .folio .about-copy :is(.activity, .tool-list) {
   margin-top: 52px;
@@ -300,7 +300,6 @@
   .work-wall .work-tile[data-flight='wall'] {
     animation: none;
     position: relative;
-    z-index: 4;
   }
   .work-tile[data-flight='wall'] .tile-caption {
     animation: work-caption 0.32s 0.21s var(--arrive) backwards;
@@ -311,11 +310,11 @@
   .work-page[data-flight='detail'] article > :not(.case-object) {
     animation: work-caption 0.32s 0.13s var(--arrive) backwards;
   }
-  .work-page[data-flight='detail'] article > .case-sketch {
-    animation-delay: 0.19s;
+  .work-page[data-flight='detail'] article > .case-details {
+    animation-delay: 0.24s;
   }
   .work-page[data-flight='detail'] article > .case-stats {
-    animation-delay: 0.24s;
+    animation-delay: 0.19s;
   }
   @keyframes work-caption {
     from {

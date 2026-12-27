@@ -11,7 +11,7 @@ const TAG_COLORS = {
   '经验分享': 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',
   '生活日志': 'bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400',
   '杂谈': 'bg-purple-50 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400',
-  '随笔': 'bg-orange-50 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400',
+  '随笔': 'bg-sky-50 text-sky-600 dark:bg-sky-900/20 dark:text-sky-400',
   '无标签': 'bg-gray-50 text-gray-600 dark:bg-gray-900/20 dark:text-gray-400',
 } as const;
 

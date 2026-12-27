@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { Cat } from '@/components/pocket/Cat';
 
-const colors = ['#e06e2d', '#ca5479', '#9364d2', '#3884cc', '#25927d'];
+const colors = ['var(--signal)', '#ca5479', '#9364d2', '#3884cc', '#25927d'];
 
 export function ButtonLine() {
   const line = useRef<HTMLParagraphElement>(null);

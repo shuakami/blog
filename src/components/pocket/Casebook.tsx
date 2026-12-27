@@ -97,24 +97,8 @@ export function Casebook({ index }: { index: number }) {
             )}
           </div>
         </header>
-        <div className="case-sketch">
-          <dl>
-            <dt>Stack</dt>
-            <dd className="case-stack">
-              {info.tags.map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </dd>
-            <dt>Highlights</dt>
-            <dd className="case-points">
-              {info.highlights?.map((point) => (
-                <span key={point}>{point}</span>
-              ))}
-            </dd>
-          </dl>
-        </div>
         {info.stats && ![2, 5, 6].includes(index) && (
-          <dl className="case-stats">
+          <dl className="case-stats" data-count={info.stats.length}>
             {info.stats.map(({ label, value }) => (
               <div key={label}>
                 <dt>{label}</dt>
@@ -123,6 +107,18 @@ export function Casebook({ index }: { index: number }) {
             ))}
           </dl>
         )}
+        <dl className="case-details">
+          <div>
+            <dt>Stack</dt>
+            <dd>{info.tags.map((item) => <span key={item}>{item}</span>)}</dd>
+          </div>
+          {info.highlights?.length ? (
+            <div>
+              <dt>Highlights</dt>
+              <dd>{info.highlights.map((item) => <span key={item}>{item}</span>)}</dd>
+            </div>
+          ) : null}
+        </dl>
         <Link href={`/works/${next[0]}`} className="case-next">
           <span className="showpiece">
             <Artwork slug={next[0]} />

@@ -33,7 +33,10 @@ export function useWorkMotion(view: View, slug?: string) {
     const tile = obj.closest<HTMLElement>('.work-tile,.work-page');
     if (!tile) return;
     const opening = view === 'detail';
+    // This is an entry mode, not an in-flight flag. Removing it after landing
+    // restarts appear-paper / wall-arrival from opacity zero.
     tile.dataset.flight = view;
+    if (!opening) tile.style.zIndex = '4';
     if (opening) window.scrollTo({ top: 0, behavior: 'instant' });
     else tile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const to = obj.getBoundingClientRect();
@@ -41,7 +44,9 @@ export function useWorkMotion(view: View, slug?: string) {
     const dx = from.x + from.width / 2 - to.x - to.width / 2;
     const dy = from.y + from.height / 2 - to.y - to.height / 2;
     const ratio = from.width / Math.max(to.width, 1);
-    const animation = obj.animate(
+    // Move the frame, leaving the artwork's own hover tilt uninterrupted.
+    const frame = opening ? obj.closest<HTMLElement>('.case-object') ?? obj : obj;
+    const animation = frame.animate(
       [
         { transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + ratio + ')', offset: 0 },
         {
@@ -59,10 +64,10 @@ export function useWorkMotion(view: View, slug?: string) {
         },
         { transform: 'none', offset: 1 },
       ],
-      { duration: opening ? 560 : 510, easing: 'cubic-bezier(.21,.82,.23,1)' },
+      { duration: opening ? 560 : 510, easing: 'cubic-bezier(.21,.82,.23,1)', composite: 'add' },
     );
     animation.onfinish = () => {
-      delete tile.dataset.flight;
+      if (!opening) tile.style.removeProperty('z-index');
     };
     animation.oncancel = animation.onfinish;
   }, [view, slug]);

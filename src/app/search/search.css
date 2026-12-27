@@ -83,7 +83,7 @@
   outline: none;
   box-shadow: none;
   color: var(--ink);
-  caret-color: #f37127;
+  caret-color: var(--signal);
   letter-spacing: -0.018em;
   appearance: none;
 }
@@ -192,7 +192,7 @@
   color: var(--ink-2);
 }
 .finder-hit mark {
-  background: linear-gradient(transparent 62%, #ff822933 62%);
+  background: linear-gradient(transparent 62%, var(--signal-soft) 62%);
   color: var(--ink);
   font-weight: 540;
 }

@@ -9,7 +9,7 @@ export function Cat() {
         <path d="M9 9h2v3H9zM17 9h2v3h-2z" />
       </g>
       <path d="M13 12h2v1h-2z" fill="#eca085" />
-      <path d="M9 15H21V17H9ZM9 16H4V18H1V20H6V18H9Z" fill="#ff5d1a" />
+      <path d="M9 15H21V17H9ZM9 16H4V18H1V20H6V18H9Z" fill="var(--signal)" />
     </svg>
   );
 }
@@ -20,7 +20,7 @@ export function WakeUp() {
       <div className="wake-sprite">
         <Cat />
         <svg className="tiny-sun" viewBox="0 0 16 16" aria-hidden>
-          <path fill="#ff9e11" d="M7 0H9V4H11V6H16V9H11V11H9V16H7V11H5V9H0V6H5V4H7Z" />
+          <path fill="var(--signal)" d="M7 0H9V4H11V6H16V9H11V11H9V16H7V11H5V9H0V6H5V4H7Z" />
         </svg>
       </div>
     </div>

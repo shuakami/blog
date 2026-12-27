@@ -63,6 +63,8 @@ export function RouteMotion({ path }: { path: string }) {
       );
       return () => fade.cancel();
     }
+    // Works already moves the same object between the grid and its detail.
+    if ((from === '/works' && path.startsWith('/works/')) || (path === '/works' && from.startsWith('/works/'))) return;
     const page = document.querySelector<HTMLElement>('.studio > main');
     if (!page || page.querySelector('.wake-up')) return;
     const enter = page.animate([{ opacity: 0.18 }, { opacity: 1 }], {

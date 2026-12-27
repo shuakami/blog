@@ -169,7 +169,7 @@ body:has(.daydream[open]) {
 }
 .other-desk button:focus-visible,
 .missed button:focus-visible {
-  outline: 2px solid #fb8243;
+  outline: 2px solid var(--signal);
   outline-offset: 6px;
 }
 .penpals a {
@@ -187,8 +187,8 @@ body:has(.daydream[open]) {
   position: relative;
   border-radius: 50%;
   overflow: hidden;
-  background: #fcdfb7;
-  color: #b34c1e;
+  background: var(--selection);
+  color: var(--note);
   font-size: 1.1em;
   font-weight: 640;
   flex-shrink: 0;
@@ -362,7 +362,7 @@ body:has(.daydream[open]) {
   display: inline-block;
   margin-top: 18px;
   color: var(--ink-2);
-  border-bottom: 1px solid #f98345;
+  border-bottom: 1px solid var(--signal);
 }
 .missed {
   max-width: 590px;
@@ -397,7 +397,7 @@ body:has(.daydream[open]) {
   display: inline-block;
   margin-top: 30px;
   font-size: 15px;
-  border-bottom: 2px solid #ff8043;
+  border-bottom: 2px solid var(--signal);
 }
 @media (prefers-reduced-motion: no-preference) {
   .paper-stage > button {
@@ -659,7 +659,7 @@ body:has(.daydream[open]) {
   width: 52em;
   height: 52em;
   border: 3em solid white;
-  background: #ff6733;
+  background: var(--signal);
   border-radius: 50%;
   box-shadow: 1em 2em 3em #93450033;
 }
@@ -828,7 +828,7 @@ body:has(.daydream[open]) {
 .quiet button {
   margin-top: 25px;
   font-size: 14px;
-  border-bottom: 2px solid #ff783d;
+  border-bottom: 2px solid var(--signal);
   padding-bottom: 2px;
 }
 .now-song,
@@ -848,7 +848,7 @@ body:has(.daydream[open]) {
 }
 .playback input {
   display: block;
-  accent-color: #f86925;
+  accent-color: var(--signal);
   width: 100%;
   height: 4px;
   margin: 30px 0 16px;
@@ -964,7 +964,7 @@ body:has(.daydream[open]) {
   font-weight: 590;
 }
 .ticket-index button[aria-pressed='true'] span {
-  color: #f86c27;
+  color: var(--note);
 }
 .ticket-index button[aria-pressed='true'] strong:after {
   content: '';
@@ -973,7 +973,7 @@ body:has(.daydream[open]) {
   right: 0;
   bottom: -5px;
   height: 3px;
-  background: #ff7134;
+  background: var(--signal);
   rotate: -2deg;
   border-radius: 100% 10%;
 }
@@ -1007,40 +1007,6 @@ body:has(.daydream[open]) {
 }
 .game-notes div > *:hover {
   color: var(--note);
-}
-.film {
-  width: min(90vw, 1020px);
-  aspect-ratio: 16/9;
-  background: #151523;
-  color: white;
-  overflow: visible;
-  margin: auto;
-  border-radius: 17px;
-}
-.film::backdrop {
-  background: #161322ba;
-  backdrop-filter: blur(14px);
-}
-.film video,
-.film > div {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: contain;
-}
-.film button {
-  position: absolute;
-  right: 0;
-  top: -44px;
-  padding: 7px;
-}
-.film > div {
-  display: grid;
-  place-content: center;
-  text-align: center;
-}
-.film a {
-  color: #ffb750;
 }
 .arcade-stub {
   rotate: -9deg;
@@ -1225,7 +1191,7 @@ body:has(.daydream[open]) {
   width: 62px;
   height: 3px;
   border-radius: 90% 10%;
-  background: #ff7a32;
+  background: var(--signal);
   rotate: -1deg;
 }
 .info-sheet h2 {
@@ -1383,7 +1349,7 @@ body:has(.daydream[open]) {
   color: white;
 }
 .gallery-caption .enter-art {
-  border-bottom: 2px solid #ff9d53;
+  border-bottom: 2px solid var(--signal);
 }
 .lightbox-room button[aria-label],
 .lightbox-room button.tracking-\[0\.02em\] {
@@ -1405,14 +1371,3 @@ body:has(.daydream[open]) {
     justify-content: center;
   }
 }
-
-.game-stills{margin:auto;width:min(92vw,126vh,1280px);max-width:none;background:none;color:white;border:0;padding:0}
-.game-stills::backdrop{background:#0a0c11f2}
-.game-stills img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
-.game-stills footer{display:flex;align-items:center;gap:8px;padding-top:12px;font-size:15px}
-.game-stills footer span{margin-right:auto}
-.game-stills button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
-.game-stills button:hover{background:#ffffff20}
-.game-stills button svg{width:20px}
-.game-stills small{font:13px monospace}
-@media(max-width:540px){.game-stills footer{gap:2px;font-size:13px}}

@@ -13,8 +13,10 @@
   --ink-input: #58585c;
   --line: rgba(var(--ink-rgb), 0.1);
   --line-soft: rgba(var(--ink-rgb), 0.05);
-  --selection: #ffe3be;
-  --note: #bb4a0c;
+  --signal: #427ff0;
+  --signal-soft: #427ff02b;
+  --selection: #d5e6ff;
+  --note: #245ec7;
   --column-w: 680px;
 }
 .dark {
@@ -27,8 +29,10 @@
   --ink-2: #acacb4;
   --ink-3: #919199;
   --ink-input: #c9c9ce;
-  --selection: #774428;
-  --note: #ffab71;
+  --signal: #82afff;
+  --signal-soft: #6a9fff42;
+  --selection: #294778;
+  --note: #94bcff;
 }
 html {
   font-size: 16px;

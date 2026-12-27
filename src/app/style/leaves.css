@@ -155,7 +155,7 @@
   font-weight: 450;
   line-height: 1.6;
   letter-spacing: -0.02em;
-  caret-color: #eb7639;
+  caret-color: var(--signal);
 }
 .folio .search-notes > label input::placeholder {
   font-weight: 415;
@@ -193,7 +193,7 @@
   line-height: 1.65;
 }
 .folio .search-notes li mark {
-  background: linear-gradient(to bottom, transparent 58%, #f582362e 58%);
+  background: linear-gradient(to bottom, transparent 58%, var(--signal-soft) 58%);
   color: var(--ink);
   padding: 0;
 }
@@ -297,7 +297,7 @@
   color: var(--ink-3);
 }
 .studio .post-outline [aria-current='true'] > span {
-  background: #ea773b !important;
+  background: var(--signal) !important;
 }
 .studio .post-outline li button > span {
   max-width: clamp(156px, calc(48vw - 375px), 242px);
@@ -443,23 +443,6 @@
 .folio .case-links a:hover {
   color: var(--ink-2);
 }
-.folio .case-sketch {
-  margin-top: 43px;
-}
-.folio .case-sketch dl {
-  display: grid;
-  font-size: 14px;
-  line-height: 1.8;
-  gap: 16px 20px;
-  grid-template-columns: 95px 1fr;
-}
-.folio .case-sketch dt {
-  color: var(--ink-2);
-}
-.case-points {
-  display: grid;
-  gap: 4px;
-}
 .folio .case-stats {
   gap: 25px 14px;
   margin-top: 44px;
@@ -484,22 +467,11 @@
   .folio .case-title time {
     font-size: 12px;
   }
-  .folio .case-sketch dl {
-    grid-template-columns: 76px 1fr;
-    gap: 13px 12px;
-    font-size: 13.5px;
-  }
   .folio .case-stats dd {
     font-size: 19px;
   }
   .folio .case-stats dt {
     font-size: 11px;
-  }
-  .folio .case-sketch {
-    margin-top: 32px;
-  }
-  .folio .case-stack {
-    gap: 2px 12px;
   }
 }
 /* About and address pages. Text, numbers and contact links share the left edge. */
@@ -1035,7 +1007,7 @@
   justify-content: center;
 }
 .playing-meter i {
-  background: #eb7538;
+  background: var(--signal);
   width: 2px;
   height: 13px;
   transform-origin: bottom;
