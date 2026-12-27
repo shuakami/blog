@@ -149,7 +149,6 @@ function Amy() {
           <i />
         </div>
       </div>
-      <div className="reply-note">记得你呀，Shuakami</div>
     </div>
   );
 }

@@ -416,7 +416,6 @@
 .folio .case-object .showpiece {
   width: 100%;
   margin: 0;
-  cursor: default;
   transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
   transition: transform 0.45s var(--arrive);
 }

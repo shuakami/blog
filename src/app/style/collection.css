@@ -201,7 +201,15 @@
   container-type: inline-size;
   display: block;
   position: relative;
-  cursor: zoom-in;
+}
+:is(.desk-project, .work-tile, .showpiece, .case-next, .case-object, .design-item, .souvenir) {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+:is(.showpiece, .design-item, .souvenir) img {
+  -webkit-user-drag: none;
 }
 .showpiece .exhibit {
   position: absolute;

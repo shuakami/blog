@@ -480,21 +480,6 @@
 .pet-keys i:nth-child(2) {
   transform: translateY(13em);
 }
-.reply-note {
-  position: absolute;
-  top: 5.65em;
-  left: 19.85em;
-  padding: 0.8em 1.2em;
-  color: #583123;
-  background: #fffefa;
-  border-radius: 1.6em 1.6em 1.6em 0.25em;
-  transform: rotate(15deg);
-  font-size: 18em;
-  font-weight: 540;
-  box-shadow:
-    0 0 0 1px #2720180a,
-    0 0.2em 0.8em #46170010;
-}
 .credentials {
   transform: rotate(10deg);
 }
@@ -786,8 +771,7 @@
 @media (hover: hover) {
   .heart,
   .ruby,
-  .credentials .pass-face .wave-lines,
-  .reply-note {
+  .credentials .pass-face .wave-lines {
     transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   .heart {
@@ -802,9 +786,6 @@
   }
   .showpiece:hover .pass-face .wave-lines {
     transform: rotate(-27deg);
-  }
-  .showpiece:hover .reply-note {
-    transform: translateY(-0.3em) rotate(12deg);
   }
 }
 
@@ -826,10 +807,6 @@
   position: absolute;
   inset: 18em auto 18em 1em;
   border-left: 1.4em dashed #ffffff80;
-}
-.reply-note {
-  top: 5.3em;
-  left: 19.7em;
 }
 .pixel-face:after {
   content: '';
