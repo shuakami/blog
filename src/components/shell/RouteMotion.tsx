@@ -15,7 +15,7 @@ let navigation = 0;
 // actual client navigation, never middle clicks, downloads or new tabs.
 export function useRouteNavigation() {
   const router = useRouter();
-  return (to: string, turn?: 'prev' | 'next', back = false) => {
+  return (to: string, back = false) => {
     return (event?: { preventDefault: () => void }) => {
       const path = location.pathname;
       const destination = to.split(/[?#]/)[0];
@@ -32,14 +32,8 @@ export function useRouteNavigation() {
       const id = ++navigation;
       const root = document.documentElement;
       const started = performance.now();
-      const page = !turn && !isMusic(path) && !isMusic(destination);
-      root.dataset.crossfade = turn
-        ? 'work-' + turn
-        : isMusic(path) && isMusic(destination)
-          ? 'record'
-          : page
-            ? 'page'
-            : 'music';
+      const page = !isMusic(path) && !isMusic(destination);
+      root.dataset.crossfade = isMusic(path) && isMusic(destination) ? 'record' : page ? 'page' : 'music';
       const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {

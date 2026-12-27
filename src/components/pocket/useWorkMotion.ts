@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 type View = 'detail' | 'wall';
 type Flight = { id: string; to: View; rect: DOMRect; time: number };
@@ -12,7 +12,7 @@ function findObject(id: string, view: View) {
   const selector =
     view === 'wall'
       ? '.work-wall [data-art="' + CSS.escape(id) + '"] .exhibit'
-      : '.work-page[data-work="' + CSS.escape(id) + '"] .case-object .exhibit';
+      : '.work-page[data-work="' + CSS.escape(id) + '"] .case-object .case-layer:not([inert]) .exhibit';
   return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
     (node) => node.getClientRects().length,
   );
@@ -26,7 +26,9 @@ export function rememberWork(id: string, to: View) {
 }
 
 export function useWorkMotion(view: View, slug?: string) {
+  const current = useRef(slug);
   useLayoutEffect(() => {
+    current.current = slug;
     if (!slug) return;
     function back() {
       if (slug && location.pathname === '/works') rememberWork(slug, 'wall');
@@ -45,6 +47,9 @@ export function useWorkMotion(view: View, slug?: string) {
   }, [slug]);
 
   useLayoutEffect(() => {
+    // The frame is shared by all detail pages. A turn during the opening
+    // flight replaces its contents without snapping the frame to its seat.
+    const slug = current.current;
     const flight = leaving;
     if (!flight || flight.to !== view || (slug && flight.id !== slug)) return;
     if (reduce() || performance.now() - flight.time > 2400) return;
@@ -88,11 +93,10 @@ export function useWorkMotion(view: View, slug?: string) {
       const clear = () => {
         if (!opening) tile.style.removeProperty('z-index');
       };
-      animation.onfinish = () => {
+      animation.onfinish = animation.oncancel = () => {
         clear();
         if (opening) delete tile.dataset.flight;
       };
-      animation.oncancel = clear;
       return true;
     }
     if (!start(flight)) retry = requestAnimationFrame(() => start(flight));
@@ -100,5 +104,5 @@ export function useWorkMotion(view: View, slug?: string) {
       cancelAnimationFrame(retry);
       animation?.cancel();
     };
-  }, [view, slug]);
+  }, [view]);
 }

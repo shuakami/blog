@@ -6,6 +6,8 @@ import { useTheme } from 'next-themes';
 import { Moon, Sun } from '@/components/KubaiCore';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
+let reveal: ViewTransition | undefined;
+
 export function ThemeToggle({ className = '' }: { className?: string }) {
   const [mounted, setMounted] = useState(false);
   const { resolvedTheme, setTheme } = useTheme();
@@ -35,17 +37,33 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         const box = event.currentTarget.getBoundingClientRect();
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
-        const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
-        root.style.setProperty('--sun-center', x + 'px ' + y + 'px');
-        root.style.setProperty('--sun-radius', radius + 'px');
-        const stamp = String(event.timeStamp);
-        root.dataset.sunrise = stamp;
+        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        const radial = typeof KeyframeEffect !== 'undefined' && 'pseudoElement' in KeyframeEffect.prototype;
+        reveal?.skipTransition();
+        root.dataset.sunrise = radial ? 'radial' : 'fade';
         const change = document.startViewTransition(() => flushSync(() => setTheme(next)));
+        reveal = change;
+
+        // Keep the clip on the snapshot alone. Its edge clears the farthest
+        // corner before the browser releases the unmasked live page.
+        if (radial) {
+          void change.ready.then(() => {
+            if (reveal !== change) return;
+            const circle = (r: number) => `circle(${r}px at ${x}px ${y}px)`;
+            root.animate(
+              { clipPath: [circle(0), circle(Math.ceil(radius * 1.055) + 2)] },
+              {
+                pseudoElement: '::view-transition-new(root)',
+                duration: 410,
+                easing: 'cubic-bezier(.28,.08,.24,1)',
+              },
+            );
+          }).catch(() => change.skipTransition());
+        }
         const clear = () => {
-          if (root.dataset.sunrise !== stamp) return;
+          if (reveal !== change) return;
+          reveal = undefined;
           delete root.dataset.sunrise;
-          root.style.removeProperty('--sun-center');
-          root.style.removeProperty('--sun-radius');
         };
         void change.finished.then(clear, clear);
       }}

@@ -106,3 +106,45 @@
   .case-details { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); font-size: 14px; margin-top: 29px; gap: 12px; }
   .case-details dd { gap: 5px; }
 }
+
+/* The stage keeps its height and tilt. Only the jackets travel, so the
+   controls never move, lose focus or sit underneath a route snapshot. */
+html:has(.studio[data-page='works'] .work-page) {
+  scrollbar-gutter: stable;
+}
+.case-object {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.case-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.case-layer[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+.case-layer:not([inert]) {
+  z-index: 1;
+}
+.case-turn a {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .case-layer {
+    transition: transform .38s cubic-bezier(.18,.76,.2,1), opacity .2s ease-out;
+  }
+  .case-layer[inert] {
+    transition: transform .22s cubic-bezier(.32,0,.48,1), opacity .18s ease-in;
+  }
+  .case-layer[data-exit='-1'] { transform: translateX(-16%) rotate(-3deg) scale(.92); }
+  .case-layer[data-exit='1'] { transform: translateX(16%) rotate(3deg) scale(.92); }
+  @starting-style {
+    .case-layer[data-enter='1'] { opacity: 0; transform: translateX(21%) rotate(3deg) scale(.94); }
+    .case-layer[data-enter='-1'] { opacity: 0; transform: translateX(-21%) rotate(-3deg) scale(.94); }
+  }
+  .work-page header .case-title { animation: case-copy .18s ease-out; }
+  @keyframes case-copy { from { opacity: .65; } }
+}

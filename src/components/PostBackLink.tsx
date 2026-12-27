@@ -41,7 +41,7 @@ export function PostBackLink() {
       href={href as never}
       className="pill"
       aria-label={`Back to ${label === 'Back' ? 'previous page' : label}`}
-      onNavigate={navigate(href, undefined, !!from)}
+      onNavigate={navigate(href, !!from)}
     >
       <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
       <span>{label}</span>

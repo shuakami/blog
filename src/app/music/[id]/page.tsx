@@ -219,7 +219,7 @@ function SharedTrack({ id }: { id: string }) {
     <div className="audio-room single-record">
       <Light song={song} />
       <header className="music-top">
-        <Link className="track-return" href={back as never} onNavigate={transition(back, undefined, !!origin)}>
+        <Link className="track-return" href={back as never} onNavigate={transition(back, !!origin)}>
           <ChevronLeft size={16} />
           <span>{origin?.label ?? 'Music'}</span>
         </Link>
