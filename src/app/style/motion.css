@@ -262,34 +262,29 @@ body:has(.coast[open]) {
     transform-origin: 21px 20px;
     animation: tail-flick 1.42s ease-in-out infinite alternate;
   }
-  /* The greeting runs on first paint, independently of the route dissolve.
-     Keep the text on its baseline and let the cat alone break the silhouette. */
+  /* Focus the landing page in reading order, without moving the baseline.
+     Keep this separate from type-in, which is shared by route transitions. */
   [data-greeting] .hello h1,
   [data-greeting] .hello p,
-  [data-greeting] .bio > p,
+  [data-greeting] .bio,
   [data-greeting] .desk-section,
   [data-greeting] .desk-footer {
-    animation: type-in .52s var(--arrive) backwards;
-  }
-  [data-greeting] .hello h1 {
-    animation-name: name-focus;
+    animation: home-focus .68s var(--arrive) backwards;
   }
   [data-greeting] .hello p { animation-delay: .09s; }
-  [data-greeting] .bio > p { animation-delay: .17s; }
-  [data-greeting] .bio > p:nth-child(n+3) { animation-delay: .21s; }
-  [data-greeting] .bio > p:nth-child(n+5) { animation-delay: .25s; }
-  [data-greeting] .desk-section { animation-delay: .32s; }
+  [data-greeting] .bio { animation-delay: .18s; }
+  [data-greeting] .desk-section { animation-delay: .26s; }
   [data-greeting] .desk-projects,
-  [data-greeting] .desk-footer { animation-delay: .38s; }
+  [data-greeting] .desk-footer { animation-delay: .34s; }
   [data-greeting] .cat-landing {
     clip-path: inset(-100% -25% 0);
   }
   [data-greeting] .cat-landing .ink-cat {
     animation: peek .56s .14s backwards;
   }
-  @keyframes name-focus {
-    from { opacity: 0; filter: blur(3px); }
-    to { opacity: 1; filter: blur(0); }
+  @keyframes home-focus {
+    from { opacity: 0; filter: blur(6px); }
+    to { opacity: 1; filter: none; }
   }
   @keyframes peek {
     0% { transform: translateY(100%); animation-timing-function: var(--arrive); }
