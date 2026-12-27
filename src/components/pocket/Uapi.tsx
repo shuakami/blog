@@ -54,7 +54,7 @@ export function ApiPreview() {
         viewBox="0 0 76 68"
         className="api-rays"
         fill="none"
-        stroke="#ffb332"
+        stroke="currentColor"
         strokeWidth="8"
         strokeLinecap="round"
       >
