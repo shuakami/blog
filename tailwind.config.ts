@@ -203,7 +203,7 @@ export default {
   		fontFamily: {
   			sans: [
   				'var(--font-inter)',
-  				'var(--font-noto-sans-sc)',
+  				'var(--font-song)',
   				'ui-sans-serif',
   				'system-ui',
   				'-apple-system',

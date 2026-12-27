@@ -1,0 +1,1217 @@
+/* Shared text measures for the inner pages. The two landing views keep their own type and spacing. */
+.studio:is(
+  [data-page='search'],
+  [data-page='archive'],
+  [data-page='resources'],
+  [data-page='about'],
+  [data-page='privacy'],
+  [data-page='pricing']
+) {
+  --column-w: 630px;
+}
+.studio[data-page='post'] {
+  --column-w: 660px;
+}
+.studio[data-page='works']:has(.work-page) {
+  --column-w: 585px;
+}
+.folio
+  :is(.site-column, .reference, .info-sheet, .about-copy, .sounds, .resource-paper, .work-page)
+  h1:not(.sr-only) {
+  font-size: clamp(22px, 2vw, 26px);
+  font-weight: 570;
+  letter-spacing: -0.036em;
+  line-height: 1.3;
+}
+.folio :is(.index-title, .case-turn, .file-heading, .contact-notes) a {
+  transition: color 0.2s;
+}
+.folio :is(.index-title, .case-turn, .file-heading, .contact-notes) a:hover {
+  color: var(--ink);
+}
+/* One date per group. Keep the full date attached to each link for assistive tech. */
+.folio .archive-list .index-title {
+  column-gap: 18px;
+}
+.folio .archive-list .index-title > span {
+  color: var(--ink-3);
+}
+.folio .archive-list .years {
+  margin-top: 38px;
+  gap: 52px;
+}
+.folio .archive-list .years section {
+  display: block;
+}
+.folio .archive-list .years h2 {
+  position: static;
+  font-size: 17px;
+  padding: 0;
+  margin-bottom: 15px;
+  font-weight: 555;
+  letter-spacing: -0.025em;
+}
+.archive-list [data-new-month='true'] {
+  margin-top: 20px;
+}
+.folio .archive-list .post-row {
+  display: grid;
+  grid-template-columns: 69px minmax(0, 1fr) 16px;
+  gap: 14px;
+  align-items: baseline;
+  padding: 8px 0;
+  position: relative;
+  isolation: isolate;
+}
+.folio .archive-list .post-row .post-title {
+  font-size: 16px;
+  line-height: 1.72;
+  letter-spacing: 0;
+  font-weight: 435;
+}
+.folio .archive-list .post-row .post-date {
+  min-width: 0;
+  font:
+    440 13px/1.6 var(--font-inter),
+    sans-serif;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.folio .archive-list .post-row svg {
+  opacity: 0;
+  translate: -5px 0;
+  align-self: center;
+  transition:
+    opacity 0.2s,
+    translate 0.24s var(--arrive);
+}
+.folio .archive-list .post-row:hover .post-title {
+  text-decoration: none;
+  color: var(--ink);
+}
+.folio .archive-list .post-row:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  translate: 0;
+}
+.folio .archive-list .post-row::before,
+.folio .contact-notes a::before {
+  content: '';
+  position: absolute;
+  inset: 0 -13px;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--line-soft);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.folio .archive-list .post-row:is(:hover, :focus-visible)::before,
+.folio .contact-notes a:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  .folio .archive-list .post-row {
+    grid-template-columns: 53px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .folio .archive-list .post-row .post-title {
+    font-size: 15px;
+  }
+  .folio .archive-list .post-row svg {
+    display: none;
+  }
+  .folio .archive-list .post-row .post-date {
+    font-size: 12px;
+  }
+  .folio .archive-list .years h2 {
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .folio .archive-list .years {
+    margin-top: 32px;
+  }
+  .archive-list [data-new-month='true'] {
+    margin-top: 14px;
+  }
+}
+.folio .search-notes > label {
+  position: relative;
+  margin: 34px 0 0;
+  padding: 12px 0 15px;
+  gap: 14px;
+}
+.folio .search-notes > label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--line);
+  transition: background 0.3s;
+}
+.folio .search-notes > label:focus-within::after {
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.folio .search-notes > label input {
+  font-size: clamp(19px, 1.65vw, 23px);
+  font-weight: 450;
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+  caret-color: #eb7639;
+}
+.folio .search-notes > label input::placeholder {
+  font-weight: 415;
+  color: var(--ink-3);
+}
+.folio .search-notes > label button {
+  background: none;
+  width: 30px;
+  height: 30px;
+}
+.folio .search-notes .desk-section {
+  margin-top: 46px;
+}
+.folio .search-notes .writing {
+  min-height: 47px;
+  align-items: baseline;
+}
+.folio .search-notes :is(.writing, li a):focus-visible {
+  outline: none;
+  background: var(--line-soft);
+  border-radius: 8px;
+}
+.folio .search-notes ul li > a {
+  margin: 0 -12px;
+  padding: 14px 12px;
+  gap: 7px;
+}
+.folio .search-notes li time {
+  font-style: normal;
+  font-size: 13px;
+}
+.folio .search-notes li .font-semibold {
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.65;
+}
+.folio .search-notes li mark {
+  background: linear-gradient(to bottom, transparent 58%, #f582362e 58%);
+  color: var(--ink);
+  padding: 0;
+}
+.folio .search-notes [aria-live] {
+  font-style: normal;
+  font-size: 13px;
+}
+.folio .search-notes [aria-live] + ul {
+  margin-top: 15px;
+}
+/* Long form. */
+.studio .folio .reader .reader-heading h1:not(.sr-only) {
+  font-size: clamp(24px, 2.02vw, 27px);
+  line-height: 1.48;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.folio .reader .byline {
+  gap: 7px 19px;
+  align-items: center;
+  margin-top: 21px;
+  letter-spacing: 0;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.folio .reader .byline :is(.read-duration, time) {
+  margin: 0;
+  white-space: nowrap;
+}
+.folio .signature-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.folio .signature-line span:first-child {
+  color: var(--ink-3);
+  font-weight: 415;
+}
+.folio .signature-line span:last-child {
+  color: var(--ink);
+  font-weight: 520;
+}
+.folio .reader .reader-heading {
+  margin-bottom: 54px;
+}
+.folio .reader .markdown-body.plain {
+  font-size: 17px;
+  line-height: 2;
+  font-weight: 425;
+  letter-spacing: 0.003em;
+  text-wrap: pretty;
+}
+.folio .reader .markdown-body.plain p {
+  margin-bottom: 22px;
+}
+.folio .reader .markdown-body.plain blockquote {
+  border: 0;
+  padding: 0 0 0 19px;
+  margin: 26px 0;
+  position: relative;
+  color: var(--ink-2);
+  font-size: 0.94em;
+  line-height: 1.9;
+}
+.folio .reader .markdown-body.plain blockquote::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 17%, transparent);
+}
+.folio .reader .markdown-body.plain blockquote p:last-child {
+  margin: 0;
+}
+.folio .reader .markdown-body.plain :is(h1, h2) {
+  font-size: 21px;
+  font-weight: 610;
+  margin: 50px 0 17px;
+  letter-spacing: -0.01em;
+}
+.folio .reader .markdown-body.plain :is(h3, h4) {
+  margin: 31px 0 14px;
+  font-weight: 570;
+  font-size: 18px;
+}
+.folio .reader .markdown-body.plain p:has(+ hr) {
+  margin-bottom: 0;
+}
+.folio .reader .markdown-body.plain hr {
+  display: none;
+}
+.folio .reader .finis {
+  margin-top: 59px;
+  font:
+    italic 16px/1.5 Georgia,
+    serif;
+  text-align: center;
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+.studio .post-outline [aria-current='true'] > span {
+  background: #ea773b !important;
+}
+.studio .post-outline li button > span {
+  max-width: clamp(156px, calc(48vw - 375px), 242px);
+}
+.studio .post-outline li {
+  height: min(23px, calc((100svh - var(--top) - 235px) / var(--ticks))) !important;
+}
+.studio .folio :is(.reader, .resource-paper) .markdown-body.plain pre,
+.studio .folio .reference-source {
+  position: relative;
+  background: color-mix(in srgb, var(--ink) 3.35%, var(--bg));
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 11px;
+  margin: 22px 0 31px;
+  font:
+    420 13.2px/1.8 var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-wrap: nowrap;
+}
+.studio .folio :is(.reader, .resource-paper) .markdown-body.plain pre > code,
+.studio .folio .reference-source code {
+  padding: 20px 22px;
+  display: block;
+  overflow: auto;
+  white-space: pre;
+  margin: 0;
+  tab-size: 2;
+}
+.studio .folio .markdown-body.plain pre[data-syntax]:before {
+  content: attr(data-syntax);
+  display: block;
+  padding: 14px 20px 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 480;
+}
+.studio .folio :is(.reader, .resource-paper) .markdown-body.plain pre[data-syntax] > code {
+  padding-top: 10px;
+}
+.studio .folio .markdown-body pre:not([data-syntax]) > code {
+  margin-right: 40px;
+  padding-right: 6px;
+}
+.studio .folio .code-action {
+  top: 8px;
+  right: 9px;
+  background: none;
+  opacity: 0.58;
+  transition:
+    background 0.18s,
+    opacity 0.18s,
+    scale 0.18s;
+}
+.studio .folio .code-action:is(:hover, :focus-visible) {
+  background: var(--surface);
+  opacity: 1;
+}
+@media (max-width: 700px) {
+  .folio .reader .byline {
+    font-size: 12px;
+    gap: 7px 12px;
+  }
+  .folio .reader .byline .signature-line {
+    flex-basis: 100%;
+  }
+  .folio .reader .reader-heading {
+    margin-bottom: 24px;
+  }
+  .folio .reader .chapter-list {
+    font-size: 13px;
+    margin: 0 0 33px;
+  }
+  .folio .reader .markdown-body.plain {
+    font-size: 16px;
+    line-height: 1.96;
+  }
+  .folio .reader .markdown-body.plain :is(h1, h2) {
+    font-size: 19px;
+    margin-top: 38px;
+  }
+  .studio .folio :is(.reader, .resource-paper) .markdown-body.plain pre > code,
+  .studio .folio .reference-source code {
+    font-size: 12.5px;
+    padding: 16px 14px;
+  }
+  .studio .folio .markdown-body.plain pre[data-syntax]:before {
+    padding-left: 14px;
+  }
+}
+/* Work detail */
+.folio .work-page .case-turn {
+  gap: 12px;
+  margin-bottom: 0;
+}
+.folio .work-page .case-turn a:not(:first-child),
+.case-turn button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+}
+.folio .case-turn button {
+  margin-right: 8px;
+  font-size: 12px;
+}
+.folio .case-object {
+  perspective: 1100px;
+  width: min(100%, 466px, 57svh);
+  margin: 16px auto 36px;
+}
+.folio .case-object .showpiece {
+  width: 100%;
+  margin: 0;
+  cursor: default;
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+  transition: transform 0.45s var(--arrive);
+}
+.folio .case-title {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.folio .work-page header p {
+  font-size: 16px;
+  letter-spacing: -0.008em;
+  line-height: 1.84;
+  max-width: 59ch;
+  margin: 14px 0 18px;
+  text-wrap: pretty;
+}
+.folio .work-page .case-links {
+  font-size: 14px;
+  font-weight: 490;
+  gap: 24px;
+}
+.folio .work-page .case-links a {
+  gap: 7px;
+  text-decoration: none;
+}
+.folio .case-links a:hover {
+  color: var(--ink-2);
+}
+.folio .case-sketch {
+  margin-top: 43px;
+}
+.folio .case-sketch dl {
+  display: grid;
+  font-size: 14px;
+  line-height: 1.8;
+  gap: 16px 20px;
+  grid-template-columns: 95px 1fr;
+}
+.folio .case-sketch dt {
+  color: var(--ink-2);
+}
+.case-points {
+  display: grid;
+  gap: 4px;
+}
+.folio .case-stats {
+  gap: 25px 14px;
+  margin-top: 44px;
+}
+.folio .case-stats dd {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.folio .case-next {
+  margin-top: 52px;
+}
+@media (max-width: 550px) {
+  .folio .work-page .case-turn {
+    gap: 8px;
+  }
+  .folio .case-object {
+    margin: 13px auto 24px;
+  }
+  .folio .work-page header p {
+    font-size: 15px;
+  }
+  .folio .case-title time {
+    font-size: 12px;
+  }
+  .folio .case-sketch dl {
+    grid-template-columns: 76px 1fr;
+    gap: 13px 12px;
+    font-size: 13.5px;
+  }
+  .folio .case-stats dd {
+    font-size: 19px;
+  }
+  .folio .case-stats dt {
+    font-size: 11px;
+  }
+  .folio .case-sketch {
+    margin-top: 32px;
+  }
+  .folio .case-stack {
+    gap: 2px 12px;
+  }
+}
+/* About and address pages. Text, numbers and contact links share the left edge. */
+.folio .about-copy h2 {
+  font-size: 16px;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+  font-weight: 540;
+  margin-bottom: 20px;
+}
+.folio .about-copy :is(.activity, .tool-list, .contact-notes) {
+  margin-top: 55px;
+}
+.folio .about-copy .activity dl {
+  gap: 22px 14px;
+  align-items: baseline;
+}
+.folio .about-copy .activity dl > div {
+  gap: 7px;
+}
+.folio .about-copy .activity dd {
+  font-size: clamp(24px, 2.1vw, 30px);
+  font-weight: 470;
+  letter-spacing: -0.046em;
+  line-height: 1.12;
+}
+.folio .about-copy .activity dt {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.folio .about-copy .tool-list dl {
+  gap: 15px;
+}
+.folio .about-copy .tool-list dl > div {
+  align-items: baseline;
+  grid-template-columns: 112px 1fr;
+}
+.folio .about-copy .tool-list dd {
+  gap: 4px 20px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.folio .contact-notes a {
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.folio .contact-notes h2 {
+  margin-bottom: 9px;
+}
+.folio .contact-notes small {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.folio .contact-notes svg {
+  opacity: 0.5;
+  transition:
+    opacity 0.18s,
+    transform 0.25s var(--arrive);
+}
+.folio .contact-notes a:hover svg {
+  opacity: 1;
+  transform: translateX(2px);
+}
+.folio .about-copy footer {
+  margin-top: 62px;
+  font-size: 13px;
+}
+.folio .friend-detail .friend-address {
+  grid-template-columns: 76px 1fr auto;
+  gap: 4px 21px;
+}
+.folio .friend-detail .friend-address .correspondent {
+  width: 76px;
+}
+.folio .friend-detail .friend-address a:first-child {
+  margin-bottom: 55px;
+}
+.folio .friend-detail .friend-address a:last-child {
+  color: var(--ink);
+  padding: 6px 0;
+}
+.folio .friend-detail .friend-address a:last-child:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--ink-3);
+}
+@media (max-width: 650px) {
+  .folio .about-copy :is(.activity, .tool-list, .contact-notes) {
+    margin-top: 40px;
+  }
+  .folio .about-copy .activity dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .folio .about-copy .activity dl > div {
+    align-self: start;
+  }
+  .folio .about-copy .tool-list dl > div {
+    grid-template-columns: 67px 1fr;
+  }
+  .folio .about-copy .tool-list dd {
+    font-size: 14px;
+    gap: 4px 13px;
+  }
+  .folio .contact-notes small {
+    font-size: 12px;
+  }
+  .folio .contact-notes a {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .folio .friend-detail .friend-address {
+    grid-template-columns: 65px 1fr;
+    gap: 5px 16px;
+  }
+  .folio .friend-detail .friend-address .correspondent {
+    width: 65px;
+    grid-row: 2/5;
+  }
+  .folio .friend-detail .friend-address a:last-child {
+    grid-area: 4/2;
+  }
+}
+/* Files and live samples */
+.folio .reference .shelf-heading {
+  margin-bottom: 17px;
+}
+.folio .reference .reference-filter {
+  margin-top: -16px;
+  margin-bottom: 20px;
+}
+.folio .reference .reference-filter input {
+  font-size: 15px;
+}
+.folio .reference-filter [data-kubai] {
+  opacity: 0.8;
+}
+.folio .reference .file-entry .file-heading h2 {
+  font-size: 19px;
+  font-weight: 580;
+  letter-spacing: -0.014em;
+}
+.folio .file-heading a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+}
+.folio .file-heading span {
+  font:
+    445 12px/1.6 var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.folio .file-entry .reference-notes p {
+  font-size: 15.5px;
+  line-height: 1.98;
+  margin: 13px 0 22px;
+  color: var(--ink-body);
+}
+.folio .file-entry .reference-notes dl {
+  margin: 23px 0 27px;
+}
+.folio .file-entry .reference-notes dt {
+  font-size: 12px;
+  font-weight: 435;
+  margin-bottom: 7px;
+}
+.folio .file-entry .reference-notes dd {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+.folio .reference-links {
+  gap: 6px 24px;
+  color: var(--ink-2);
+}
+.folio .reference .reference-links > * {
+  font-size: 13.5px;
+  line-height: 1.55;
+  min-height: 34px;
+  gap: 6px;
+}
+.folio .reference .reference-links > a[href^='/resources/'] {
+  margin-left: auto;
+  gap: 4px;
+}
+.folio .reference-links :is(button, a):hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+}
+.folio .file-entry + .file-entry {
+  margin-top: 66px;
+}
+.folio .reference .reference-index > div > button {
+  min-height: 49px;
+  font-size: 15px;
+  gap: 15px;
+}
+.folio .reference-index > div > button svg {
+  transition: transform 0.25s var(--arrive);
+  opacity: 0.6;
+}
+.folio .reference-index > div > button[aria-expanded='true'] svg {
+  transform: rotate(-180deg);
+  opacity: 1;
+}
+.folio .reference-index > div > button[aria-expanded='true'] > span:after {
+  display: none;
+}
+.folio .reference-index > div > button:not([aria-expanded='true']) > span {
+  color: var(--ink-2);
+  font-weight: 420;
+}
+.folio .reference-index > div > button:hover > span {
+  color: var(--ink);
+}
+.folio .reference .mobile-page .reading-desk {
+  padding: 4px 0 28px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.folio .reference .mobile-page .reference-source {
+  margin: 0 0 14px;
+}
+.folio .reference .mobile-page .reference-source code {
+  max-height: 380px;
+  overflow: auto;
+}
+.folio .reference .mobile-page .reference-notes p {
+  margin: 12px 0 10px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.folio .reference .live-piece {
+  border: 0;
+  min-height: 140px;
+  display: grid;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  border-radius: 10px;
+  background: var(--line-soft);
+  padding: 24px 12px;
+}
+.folio .resource-paper > header {
+  margin: 38px 0 36px;
+}
+.folio .resource-paper > header dl,
+.folio .resource-paper > dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 15px;
+}
+.folio .resource-paper > header dl {
+  margin-top: 24px;
+}
+.folio .resource-paper > header dl > div,
+.folio .resource-paper > dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.folio .resource-paper > header dl dt,
+.folio .resource-paper > dl > div dt {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.folio .resource-paper > dl {
+  margin: 0;
+}
+.folio .resource-paper > section {
+  margin-top: 45px;
+}
+.folio .resource-paper .markdown-body.plain {
+  font-size: 16px;
+  line-height: 1.97;
+  color: var(--ink-body);
+}
+.folio .resource-paper .markdown-body.plain p {
+  margin-bottom: 21px;
+}
+.folio .resource-paper .markdown-body.plain :is(h2, h3) {
+  margin: 39px 0 15px;
+  color: var(--ink);
+  font-size: 18px;
+}
+.folio .resource-paper .markdown-body.plain :is(h2, h3) a:only-child:empty {
+  display: none;
+}
+@media (max-width: 550px) {
+  .folio .reference .reference-links {
+    gap: 4px 15px;
+  }
+  .folio .reference .reference-links > * {
+    font-size: 13px;
+  }
+  .folio .file-entry .reference-notes p {
+    font-size: 15px;
+  }
+  .folio .file-entry .reference-notes dd {
+    font-size: 16px;
+  }
+  .folio .file-entry + .file-entry {
+    margin-top: 46px;
+  }
+  .folio .resource-paper > header dl,
+  .folio .resource-paper > dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .folio .resource-paper > header {
+    margin: 31px 0 16px;
+  }
+  .folio .reference .reference-filter input {
+    font-size: 16px;
+  }
+}
+/* Consulting and policy pages */
+.folio .info-sheet > header p {
+  max-width: 60ch;
+  margin-top: 16px;
+  font-size: 16px;
+  color: var(--ink-body);
+  line-height: 1.94;
+  text-wrap: pretty;
+}
+.folio .info-sheet section {
+  margin: 51px 0 0;
+}
+.folio .info-sheet section h2 {
+  font-size: 19px;
+  font-weight: 575;
+  letter-spacing: -0.014em;
+  margin: 0 0 17px;
+}
+.folio .pricing-sheet section:first-of-type .grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 50px;
+}
+.folio .pricing-sheet section:first-of-type .grid h3 {
+  margin-bottom: 6px;
+}
+.folio .pricing-sheet section:first-of-type .grid p {
+  font-size: 14px;
+  line-height: 1.84;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.folio .pricing-sheet section:nth-of-type(2) .space-y-6 > div {
+  margin: 0;
+  padding: 13px 0;
+  border: none;
+}
+.folio .pricing-sheet section:nth-of-type(2) .space-y-6 > div > .flex {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: baseline;
+}
+.folio .pricing-sheet section:nth-of-type(2) .text-left {
+  text-align: right;
+}
+.folio .pricing-sheet section:nth-of-type(2) h3 {
+  margin: 0;
+  font-weight: 515;
+}
+.folio .pricing-sheet section:nth-of-type(2) p {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.7;
+  margin: 4px 0 0;
+  text-wrap: pretty;
+}
+.folio .pricing-sheet section:nth-of-type(2) .text-left p:first-child {
+  font:
+    530 17px/1.35 var(--font-inter),
+    var(--font-song),
+    serif;
+  color: var(--ink);
+  margin: 0;
+}
+.folio .pricing-sheet section:last-child > .flex {
+  flex-flow: row wrap;
+  gap: 25px;
+}
+.folio .pricing-sheet section:last-child a {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--ink-3);
+  border-radius: 0;
+}
+.folio .privacy-sheet > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px 22px;
+  flex-wrap: wrap;
+  margin-bottom: 38px;
+}
+.folio .privacy-sheet > header p {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0;
+}
+.folio .privacy-sheet section {
+  display: block;
+  max-width: none;
+  margin: 40px 0 0;
+}
+.folio .privacy-sheet section h2 {
+  margin-bottom: 12px;
+}
+.folio .privacy-sheet :is(p, section p) {
+  font-size: 16px;
+  line-height: 1.98;
+  text-wrap: pretty;
+}
+@media (max-width: 590px) {
+  .folio .pricing-sheet section:first-of-type .grid {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+  .folio .pricing-sheet section:first-of-type .grid > div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .folio .pricing-sheet section:nth-of-type(2) .space-y-6 > div > .flex {
+    gap: 13px;
+  }
+  .folio .pricing-sheet section:nth-of-type(2) .text-left p:first-child {
+    font-size: 15px;
+  }
+  .folio .privacy-sheet > header {
+    flex-direction: column;
+    gap: 11px;
+    margin-bottom: 28px;
+  }
+}
+/* In the record room the sleeve opens just enough to show the disc. */
+.folio .sounds .paper-stage {
+  height: clamp(286px, 42vw, 420px);
+  margin: 6px auto 20px;
+}
+.folio .sounds .paper-stage > .pressing {
+  font-size: min(0.129cqw, 0.148cqh);
+  rotate: -5deg;
+}
+.folio .pressing .vinyl {
+  translate: 26em 0;
+}
+.folio .pressing .jacket {
+  translate: -14em 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .folio .pressing:is(:hover, :focus-visible) .vinyl {
+    translate: 77em -4em;
+    rotate: 42deg;
+  }
+  .folio .pressing:is(:hover, :focus-visible) .jacket {
+    translate: -51em 5em;
+    rotate: 3deg;
+  }
+}
+.sounds .desk-left .quiet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  margin: 0 auto;
+  width: 100%;
+}
+.sounds .quiet h2 {
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 435;
+  line-height: 1.75;
+}
+.sounds .quiet button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+.sounds .quiet button:hover svg {
+  rotate: -36deg;
+}
+.sounds .quiet button svg {
+  transition: rotate 0.25s var(--arrive);
+}
+.sounds .playback {
+  margin: 0 auto;
+  width: min(100%, 500px);
+}
+.sounds .now-song img {
+  border-radius: 8px;
+  box-shadow: 0 4px 12px #2629370c;
+}
+.sounds .tracks small {
+  flex: none;
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+}
+.sounds .tracks button:is(:hover, [aria-pressed='true']) small {
+  opacity: 1;
+}
+.sounds .tracks .playing-meter {
+  width: 14px;
+  height: 16px;
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  justify-content: center;
+}
+.playing-meter i {
+  background: #eb7538;
+  width: 2px;
+  height: 13px;
+  transform-origin: bottom;
+  border-radius: 1px;
+}
+.playing-meter i:nth-child(2) {
+  animation-delay: -0.48s;
+}
+.playing-meter i:nth-child(3) {
+  animation-delay: -0.27s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playing-meter i {
+    animation: meter-rise 0.68s ease-in-out alternate infinite;
+  }
+  @keyframes meter-rise {
+    from {
+      scale: 1 0.22;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+}
+.folio .song-spread .song-poster {
+  max-width: 315px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+.folio .song-spread > div.relative > .grid {
+  gap: 42px;
+}
+.folio .song-spread .order-2 > div:first-child {
+  text-align: center;
+}
+.folio .song-spread .order-2 h1 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.folio .missed {
+  padding-top: 5svh;
+}
+.folio .missed .lost-print {
+  width: min(87%, 414px);
+  rotate: -3deg;
+  transform: none;
+  margin-bottom: 54px;
+  box-shadow:
+    0 2px 5px #423b3310,
+    0 14px 28px -14px #423b3324;
+  transition:
+    rotate 0.45s var(--arrive),
+    translate 0.45s var(--arrive);
+}
+.folio .missed .lost-print:hover {
+  rotate: 0deg;
+  translate: 0 -4px;
+}
+.folio .missed h1 {
+  font-size: clamp(20px, 1.65vw, 23px);
+  line-height: 1.5;
+  text-wrap: balance;
+  letter-spacing: -0.026em;
+  font-weight: 545;
+}
+.folio .missed p {
+  line-height: 1.78;
+  text-wrap: balance;
+}
+.folio .missed :is(a, .lost-back) {
+  font-size: 14px;
+  line-height: 1.6;
+  border: none;
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+.folio .missed :is(a, .lost-back):hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.folio .design-focus header {
+  margin-bottom: 24px;
+}
+.folio .design-focus header button:nth-child(2) {
+  margin-right: 12px;
+}
+.folio .design-focus .design-sheet {
+  outline-offset: 5px;
+}
+.folio .design-focus .design-notes {
+  padding: clamp(22px, 6vw, 66px);
+  gap: 20px;
+  line-height: 1.95;
+  font-size: 16px;
+  color: var(--ink-body);
+  text-wrap: pretty;
+  background: transparent;
+}
+.folio .design-focus .design-notes strong {
+  font-weight: 555;
+  font-size: 20px;
+}
+.folio .design-focus .design-notes span:last-child {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.folio .design-focus .design-credit {
+  margin-top: 18px;
+  font-size: 14px;
+  gap: 8px;
+}
+@media (max-width: 540px) {
+  .folio .sounds .paper-stage {
+    height: min(80vw, 332px);
+    margin: 0 auto 14px;
+  }
+  .folio .missed {
+    padding-top: 3svh;
+  }
+  .folio .design-focus .design-notes {
+    padding: 15px 0;
+    gap: 14px;
+    font-size: 15px;
+    min-height: 44svh;
+  }
+}
+
+.folio .resource-paper .markdown-body h2:before,
+.folio .resource-paper .markdown-body hr {
+  display: none;
+}
+.folio .reference-index[data-shelf='commands'] .mobile-page .reference-source code,
+.folio .resource-paper.command-paper .markdown-body.plain pre > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.folio .reference-index > div > button[aria-expanded='true'] > span {
+  font-weight: 560;
+}
+.folio .resource-paper .example-stage {
+  display: grid;
+  place-items: center;
+  min-height: 195px;
+  background: var(--line-soft);
+  padding: 26px 18px;
+  border-radius: 11px;
+  isolation: isolate;
+  overflow: auto;
+}
+.folio .resource-paper .example-code {
+  margin-top: 31px;
+}
+.folio .resource-paper .example-code header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.folio .resource-paper .example-code header button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.folio .resource-paper .example-code .reference-source {
+  margin: 0;
+}
+.folio .resource-paper .example-code code {
+  max-height: min(52svh, 530px);
+  overflow: auto;
+}

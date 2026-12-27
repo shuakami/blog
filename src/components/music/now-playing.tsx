@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
-import { Music, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Volume1, X } from "lucide-react"
+import { Music, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Volume1, X } from '@/components/Kubai';
 import { useMusicPlayer } from "@/hooks/use-music-player"
 import { AnimatePresence, motion } from "framer-motion"
 import * as DialogPrimitive from "@radix-ui/react-dialog"

@@ -1,0 +1,424 @@
+.reference button {
+  cursor: pointer;
+}
+.reference-filter,
+.reference-filter label,
+.reference-index button,
+.reference-links,
+.reference-links > * {
+  display: flex;
+  align-items: center;
+}
+.reference-filter {
+  border-bottom: 1px solid var(--line);
+  gap: 11px;
+  height: 45px;
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+}
+.reference-filter input {
+  min-width: 0;
+  flex: 1;
+  outline: 0;
+  color: var(--ink);
+  background: none;
+}
+.reference-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.reference-filter label {
+  position: relative;
+  gap: 7px;
+  font-size: 13px;
+}
+.reference-filter select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.reference-index > div > button {
+  width: 100%;
+  gap: 18px;
+  min-height: 54px;
+  text-align: left;
+  font-size: 15.5px;
+  letter-spacing: -0.018em;
+}
+.reference-index small,
+.reference-index time,
+.reference-index > p {
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.reference-index time {
+  margin-left: auto;
+  font:
+    12.5px var(--font-geist-mono),
+    monospace;
+}
+.reference-index span {
+  font-weight: 510;
+}
+.reference-index [aria-pressed='true'] > span {
+  position: relative;
+}
+.reference-index [aria-pressed='true'] > span:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 3px;
+  background: #ff7126;
+  border-radius: 95% 20%;
+  rotate: -1.3deg;
+}
+.reference-index > div > button:hover {
+  color: var(--note);
+}
+.mobile-page {
+  display: none;
+}
+.reading-desk {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 50px 0;
+}
+.reference-view {
+  width: min(74%, 472px);
+}
+.reference-notes h2 {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  font-weight: 580;
+  line-height: 1.4;
+}
+.reference-notes p {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ink-2);
+  margin: 12px 0 22px;
+}
+.reference-notes dl {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 20px 0 26px;
+}
+.reference-notes dt {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.reference-notes dd {
+  font-weight: 540;
+  letter-spacing: -0.02em;
+  font-size: 17px;
+}
+.reference-links {
+  gap: 25px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.reference-links > * {
+  gap: 7px;
+}
+.reference-links svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.65;
+}
+.reference-links > *:hover {
+  color: var(--note);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reference-view,
+  .reference-index {
+    animation: type-in 0.46s var(--arrive) backwards;
+  }
+}
+@media (max-width: 940px) {
+  .reference {
+    padding-bottom: 54px;
+  }
+  .wide-page {
+    display: none;
+  }
+  .mobile-page {
+    display: block;
+  }
+  .reading-desk {
+    position: relative;
+    min-height: 0;
+    padding: 0 0 32px;
+  }
+  .reference-view {
+    width: 100%;
+  }
+  .reference-index > div > button {
+    font-size: 14px;
+    min-height: 50px;
+    gap: 10px;
+  }
+  .reference-index > div > button > small {
+    display: none;
+  }
+  .reference-notes h2 {
+    font-size: 20px;
+  }
+  .reference-notes p {
+    font-size: 14px;
+  }
+  .reference-notes dd {
+    font-size: 15px;
+  }
+  .live-piece {
+    min-height: 180px;
+    margin: 15px 0 20px;
+  }
+}
+.reference-view:has(.city-lookup) {
+  width: min(80%, 566px);
+}
+.reference-view:has(.city-lookup) .reference-notes {
+  display: none;
+}
+.city-lookup header,
+.city-lookup header button,
+.city-lookup label,
+.city-lookup footer,
+.city-lookup footer span {
+  display: flex;
+  align-items: center;
+}
+.city-lookup header,
+.city-lookup footer {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.city-lookup header button {
+  gap: 5px;
+  color: var(--ink-2);
+}
+.city-lookup label {
+  gap: 15px;
+  margin: 27px 0 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 17px;
+}
+.city-lookup input {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  font-weight: 540;
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+  background: none;
+}
+.city-lookup input::placeholder {
+  font-size: 19px;
+  color: var(--ink-3);
+}
+.city-lookup input::-webkit-search-cancel-button {
+  display: none;
+}
+.city-lookup label > button {
+  background: var(--line-soft);
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+}
+.city-scroll {
+  max-height: min(58svh, 560px);
+  height: min(58svh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin: 0 -12px;
+}
+.city-scroll button {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto 16px;
+  gap: 18px;
+  text-align: left;
+  min-height: 67px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--ink-3);
+}
+.city-scroll button[data-active='true'],
+.city-scroll button:focus-visible {
+  background: var(--line-soft);
+}
+.city-scroll button[data-active='true'] svg {
+  color: var(--ink);
+}
+.city-scroll .city-cn {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 530;
+  line-height: 1.45;
+}
+.city-scroll small,
+.city-region {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 420;
+  margin-top: 2px;
+}
+.city-scroll code {
+  font:
+    13px var(--font-geist-mono),
+    monospace;
+  color: var(--ink-body);
+}
+.city-scroll p {
+  font-size: 15px;
+  margin: 27px 12px;
+  color: var(--ink-2);
+}
+.city-lookup footer {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 0;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.city-lookup footer span {
+  gap: 6px;
+}
+.city-lookup kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  font: 12px var(--font-inter);
+  border: 1px solid var(--line);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+@media (max-width: 940px) {
+  .reference-view:has(.city-lookup) {
+    width: 100%;
+  }
+
+  .city-scroll {
+    height: min(48svh, 440px);
+  }
+  .city-scroll button {
+    gap: 9px;
+    min-height: 62px;
+  }
+  .city-scroll code,
+  .city-scroll small,
+  .city-region {
+    font-size: 12px;
+  }
+  .city-lookup footer span {
+    display: none;
+  }
+  .city-lookup label {
+    margin: 18px 0 5px;
+    padding-bottom: 12px;
+  }
+  .city-lookup input {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .city-lookup {
+    animation: appear-paper 0.32s var(--arrive);
+  }
+}
+.reading-desk {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reference-view,
+.city-lookup,
+.city-region,
+.city-scroll .city-cn {
+  min-width: 0;
+}
+.city-scroll small,
+.city-scroll .city-cn,
+.city-region {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.city-lookup input {
+  width: 0;
+}
+.city-lookup label > button {
+  align-items: center;
+  justify-content: center;
+}
+
+.folio .reference .file-entry {
+  padding: 0;
+  display: block;
+  scroll-margin: 70px;
+}
+.file-entry + .file-entry {
+  margin-top: 54px;
+}
+.file-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+}
+.file-heading span {
+  font:
+    12px var(--font-geist-mono),
+    monospace;
+  color: var(--ink-3);
+}
+.folio .file-entry .reference-notes p {
+  margin: 10px 0 15px;
+  text-wrap: pretty;
+}
+.file-entry .reference-links {
+  gap: 6px 24px;
+}
+.file-entry .reference-links > * {
+  min-height: 32px;
+  font-size: 14px;
+}
+.file-entry .reference-notes dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.file-entry .reference-notes dd {
+  font-size: 14px;
+  font-weight: 460;
+  word-break: break-word;
+}
+.file-entry .reference-view:has(.city-lookup) {
+  width: 100%;
+}
+.reference-index:has(.city-lookup) .file-entry:not(:has(.city-lookup)) {
+  display: none;
+}
+@media (max-width: 540px) {
+  .file-entry .reference-notes dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .file-entry .reference-links {
+    gap: 5px 16px;
+  }
+}

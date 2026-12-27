@@ -1,0 +1,482 @@
+@font-face {
+  font-family: Poster;
+  src: url('/print/anton.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: ScriptPrint;
+  src: url('/print/caveat.ttf');
+  font-display: swap;
+}
+.souvenir .object,
+.object > span,
+.souvenir-photo,
+.object b,
+.object small,
+.object i,
+.object em,
+.object svg,
+.object .bars {
+  position: absolute;
+  display: block;
+}
+.souvenir .object {
+  inset: 0;
+  filter: drop-shadow(0 2em 1em #22172b12) drop-shadow(2em 13em 14em #36244816);
+  line-height: 1;
+  isolation: isolate;
+}
+.object img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.object .bars {
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2em,
+    transparent 2em 5em,
+    currentColor 5em 6em,
+    transparent 6em 8em,
+    currentColor 8em 12em,
+    transparent 12em 13em,
+    currentColor 13em 14em,
+    transparent 14em 17em
+  );
+}
+/* Chipped casing, contacts behind the bevel */
+.shard {
+  rotate: -9deg;
+  color: #161416;
+}
+.shard .chip-case {
+  inset: 77em 10em 85em;
+  background: linear-gradient(119deg, #ffef13, #ffda05);
+  clip-path: polygon(
+    0 29%,
+    5% 22%,
+    5% 7%,
+    10% 0,
+    69% 0,
+    71% 3%,
+    85% 3%,
+    87% 0,
+    96% 0,
+    100% 6%,
+    100% 83%,
+    96% 89%,
+    96% 96%,
+    93% 100%,
+    30% 100%,
+    27% 96%,
+    11% 96%,
+    8% 100%,
+    3% 100%,
+    0 96%
+  );
+  box-shadow: inset 0 -4em #d69200;
+}
+.chip-case .souvenir-photo {
+  inset: 46em 12em;
+  width: 516em;
+  height: 276em;
+  clip-path: polygon(0 24%, 5% 14%, 5% 0, 94% 0, 100% 11%, 100% 83%, 95% 92%, 95% 100%, 0 100%);
+}
+.chip-gold {
+  inset: 170em 16em 65em 50em;
+  background: #202024;
+  border-radius: 9em;
+  rotate: 1deg;
+}
+.chip-gold:after {
+  position: absolute;
+  content: '';
+  inset: auto 26em 0 221em;
+  height: 27em;
+  background: repeating-linear-gradient(90deg, #e0a739 0 8em, transparent 8em 13em);
+}
+.chip-case b {
+  font: italic 78em/0.98 Poster;
+  bottom: 1.18em;
+  left: 0.37em;
+  color: #ffed11;
+  letter-spacing: -0.04em;
+  text-shadow: 0.04em 0.03em #05cfee;
+  transform: skew(-6deg);
+}
+.chip-case small {
+  font: 700 17em monospace;
+  left: 3.4em;
+  top: 0.78em;
+  letter-spacing: 0.04em;
+}
+.chip-case i {
+  right: 0.9em;
+  bottom: 0.5em;
+  font: italic 29em Poster;
+}
+.chip-case .bars {
+  height: 22em;
+  width: 196em;
+  bottom: 28em;
+  left: 28em;
+}
+.chip-dots {
+  position: absolute;
+  right: 2.2em;
+  top: 0.46em;
+  font: 800 19em monospace;
+}
+.chip-warn {
+  position: absolute;
+  left: 226em;
+  top: 17em;
+  width: 115em;
+  height: 15em;
+  background: repeating-linear-gradient(118deg, #1f202a 0 7em, transparent 7em 11em);
+}
+.game-memory {
+  rotate: -8deg;
+}
+.old-print,
+.instax {
+  inset: 76em 14em 77em 42em;
+  background: #fffaf0;
+  padding: 17em 17em 76em;
+  box-shadow:
+    0 0 2em #63483640,
+    0 4em 9em #21170d12;
+}
+.old-print {
+  rotate: 18deg;
+  translate: -21em -22em;
+  background: #e7dfc8;
+}
+.instax {
+  background: linear-gradient(145deg, #fffcf2, #f0ebdb);
+  rotate: 1deg;
+}
+.instax .souvenir-photo {
+  position: relative;
+  filter: sepia(0.15);
+}
+.instax b,
+.instax small {
+  font: 41em ScriptPrint;
+  left: 2.8em;
+  bottom: 0.28em;
+  rotate: -1deg;
+  color: #383738;
+}
+.instax small {
+  font-size: 26em;
+  left: auto;
+  right: 1.3em;
+  bottom: 0.86em;
+  rotate: 5deg;
+}
+.game-memory .pressed {
+  width: 177em;
+  left: -31em;
+  bottom: 51em;
+  rotate: -6deg;
+  filter: drop-shadow(2em 3em 1em #24230536);
+}
+.game-memory .tape {
+  background: #e8d6a5ad;
+  width: 110em;
+  height: 31em;
+  bottom: 116em;
+  left: 18em;
+  rotate: -16deg;
+  box-shadow: inset 0 0 2em #b5a67a40;
+}
+.sleeve {
+  rotate: 6deg;
+}
+.record-side {
+  width: 384em;
+  height: 384em;
+  right: -14em;
+  top: 77em;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #0000 0 2em, #d7d9ee26 2.5em 3em),
+    conic-gradient(#221f21, #515054 14%, #1e1c1f 23%, #121111 28%, #56585b 43%, #252628 49%, #19191a 75%, #323331);
+  box-shadow: inset 0 0 0 6em #18191a;
+}
+.record-side span {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  background: radial-gradient(#ddd 4%, #b86949 5% 48%, #d5b184 49%);
+  border: 3em solid #242527;
+}
+.game-jacket {
+  inset: 60em 153em 68em -19em;
+  overflow: hidden;
+  color: #fffdf2;
+  background: #192229;
+  border-radius: 3em;
+  box-shadow:
+    inset 2em 0 5em #ffffff3d,
+    4em 2em 8em #0c0e1640;
+}
+.game-jacket img {
+  object-position: 64% center;
+}
+.game-jacket:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(20deg, #071114be, transparent 65%),
+    linear-gradient(90deg, #ddd5, transparent 1%, #16161d22 2%, transparent 3%);
+}
+.game-jacket b,
+.groove-mark {
+  z-index: 2;
+  bottom: 0.55em;
+  left: 0.35em;
+  font: 72em/0.98 Poster;
+  letter-spacing: -0.03em;
+}
+.game-jacket em {
+  display: inline;
+  position: static;
+  color: #dabc9e;
+  font-style: normal;
+}
+.groove-mark {
+  position: absolute;
+  bottom: 1.3em;
+  left: 2.3em;
+  font: 12em monospace;
+  letter-spacing: 0.06em;
+}
+.souvenir .arena {
+  rotate: -10deg;
+  color: white;
+}
+.souvenir .lanyard {
+  width: 58em;
+  left: 246em;
+  top: 0;
+  height: 100em;
+  rotate: 12deg;
+  background: repeating-linear-gradient(120deg, #bb0c2a 0 20em, #ffced8 20em 23em, #d5153a 23em 32em);
+  border-inline: 5em solid #b61329;
+}
+.event-pass {
+  inset: 49em 103em -4em;
+  background: linear-gradient(127deg, #f52948, #d70532 70%);
+  border-radius: 19em;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 2em #8d0c25,
+    0 3em #b51125;
+  mask: radial-gradient(ellipse 36em 6em at 50% 22em, transparent 93%, black 100%);
+}
+.event-pass b {
+  font: 70em/0.98 Poster;
+  letter-spacing: -0.045em;
+  top: 0.74em;
+  left: 0.3em;
+  transform: skew(-9deg);
+}
+.event-pass img {
+  top: 131em;
+  height: 242em;
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+}
+.event-pass strong {
+  position: absolute;
+  font: italic 52em Poster;
+  left: 0.33em;
+  bottom: 1.47em;
+  rotate: -6deg;
+  color: #fff68d;
+}
+.event-pass small {
+  bottom: 1.4em;
+  left: 1.42em;
+  font: 700 17em monospace;
+}
+.event-pass .bars {
+  right: 22em;
+  bottom: 20em;
+  width: 127em;
+  height: 39em;
+}
+.event-pass i {
+  inset: 0;
+  background: repeating-linear-gradient(118deg, transparent 0 55em, #ff768526 55em 78em);
+}
+.explore {
+  rotate: 9deg;
+}
+.binding {
+  inset: 14em 90em 21em;
+  background: linear-gradient(90deg, #0b635c, #379581 3%, #0c6762 5%, #168978 7%, #096d69);
+  border-radius: 14em 28em 28em 14em;
+  color: #f9e7ae;
+  box-shadow:
+    0 2em #efe7cf,
+    1em 4em #b6b4a0,
+    1em 8em #fff6da,
+    1em 12em #165454;
+}
+.binding b {
+  font: 79em ScriptPrint;
+  top: 0.52em;
+  left: 0.68em;
+  rotate: -6deg;
+}
+.binding em,
+.binding small {
+  font: 13em monospace;
+  top: 2.3em;
+  left: 3.7em;
+  letter-spacing: 0.16em;
+}
+.binding small {
+  top: auto;
+  bottom: 2.6em;
+  left: 6em;
+}
+.snap-print {
+  inset: 153em 33em 96em 16em;
+  rotate: -18deg;
+  background: #fffdf1;
+  padding: 12em;
+  box-shadow: 0 4em 13em #19141633;
+}
+.snap-print img {
+  position: relative;
+}
+.elastic {
+  right: 123em;
+  top: 14em;
+  bottom: 12em;
+  width: 20em;
+  background: repeating-linear-gradient(90deg, #f2aa36 0 1em, #ffc453 1em 2em);
+  box-shadow: 0 1em 4em #4e342244;
+}
+.explorer-pin {
+  width: 107em;
+  bottom: 24em;
+  left: 47em;
+  rotate: -20deg;
+  filter: drop-shadow(1em 2em 3em #32374830);
+}
+.android {
+  rotate: -6deg;
+}
+.identity,
+.glasswing {
+  inset: 91em 6em;
+  background: #f5faff;
+  clip-path: polygon(11% 0, 100% 0, 100% 82%, 89% 100%, 0 100%, 0 18%);
+}
+.glasswing {
+  rotate: 17deg;
+  background: linear-gradient(130deg, #eafcff, #49c5f0, #1245a4);
+}
+.identity {
+  box-shadow: inset 0 0 0 1em #25669026;
+}
+.identity img {
+  height: 268em;
+  clip-path: polygon(0 0, 100% 0, 100% 87%, 39% 87%, 34% 100%, 0 100%);
+}
+.android-lit {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, transparent 52%, #43c9ff91 52%, #163ce114 70%, #ddd0 70%),
+    linear-gradient(60deg, #2489ff15, transparent 55%);
+}
+.identity b {
+  bottom: 1em;
+  left: 0.55em;
+  font:
+    600 47em var(--font-inter),
+    sans-serif;
+  letter-spacing: 0.07em;
+  color: #13264c;
+}
+.identity em {
+  font:
+    500 13.5em var(--font-inter),
+    sans-serif;
+  letter-spacing: 0.41em;
+  left: 2.17em;
+  bottom: 2em;
+  color: #0770a9;
+}
+.identity svg {
+  right: 60em;
+  bottom: 36em;
+  width: 85em;
+}
+.identity small {
+  right: 1.7em;
+  top: 1.45em;
+  font: 700 18em monospace;
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .souvenir .object {
+    animation: collect 0.55s var(--arrive) backwards;
+    transition: transform 0.5s var(--jump);
+  }
+  .souvenir:hover .object {
+    transform: translateY(-7em) rotate(3deg);
+  }
+  @keyframes collect {
+    from {
+      opacity: 0;
+      transform: translateY(44em) scale(0.89) rotate(-14deg);
+    }
+  }
+  .object > span,
+  .object .pressed,
+  .object .explorer-pin {
+    transition: transform 0.62s var(--jump);
+  }
+  .souvenir:hover .record-side {
+    transform: translateX(24em) rotate(68deg);
+  }
+  .souvenir:hover .old-print {
+    transform: rotate(7deg) translateY(-24em);
+  }
+  .souvenir:hover .pressed {
+    transform: rotate(-6deg);
+  }
+  .souvenir:hover .chip-gold {
+    transform: translateY(12em);
+  }
+  .souvenir:hover .glasswing {
+    transform: rotate(9deg);
+  }
+  .souvenir:hover .event-pass {
+    transform: rotate(6deg);
+    transform-origin: 50% 0;
+  }
+  .souvenir:hover .explorer-pin {
+    transform: rotate(24deg);
+  }
+}
+@media (max-width: 940px) {
+  .game-room .souvenir {
+    font-size: min(0.144cqw, 0.15cqh);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .game-room .souvenir:hover .object {
+    transform: perspective(1150em) rotateX(var(--tiltX, 0deg)) rotateY(var(--tiltY, 0deg)) translateY(-6em)
+      rotate(2deg);
+    transition: transform 0.24s var(--arrive);
+  }
+}

@@ -1,32 +1,35 @@
 // src/app/post/[slug]/page.tsx
 import { getBlogPosts, getPostBySlug } from '@/utils/posts';
 import { calculateReadingTime } from '@/utils/readingTime';
-import { extractHeadings } from '@/utils/markdown';
+import { extractHeadings, uniqueHeadingIds } from '@/utils/markdown';
 import { verifyPostPassword } from '@/utils/post-encryption';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import { formatFolioDate, toOldWords } from '@/lib/format';
+import { Clock3, ChevronLeft, ChevronDown } from '@/components/Kubai';
 import { CodeCopyButton } from '@/components/CodeCopyButton';
 import { CopyUrlButton } from '@/components/CopyUrlButton';
+import { LinkPreviewProvider } from '@/components/LinkPreviewProvider';
 import PostNavigator from '@/components/PostNavigator';
 import { PostBackLink } from '@/components/PostBackLink';
 import { ImagePreview } from '@/components/ImagePreview';
-import { LinkPreviewProvider } from '@/components/LinkPreviewProvider';
 import { resolveAuthorProfile } from '@/utils/author-profile';
-import { formatFolioDate, toOldWords } from '@/lib/format';
 import type { Metadata } from 'next';
 import type { Viewport } from 'next';
 
 export const revalidate = 30;
 
 interface PageProps {
-  params: Promise<{
-    slug: string;
-  }> | {
-    slug: string;
-  };
-  searchParams?: Promise<Record<string, string | string[] | undefined>> | Record<string, string | string[] | undefined>;
+  params:
+    | Promise<{
+        slug: string;
+      }>
+    | {
+        slug: string;
+      };
+  searchParams?:
+    Promise<Record<string, string | string[] | undefined>> | Record<string, string | string[] | undefined>;
 }
 
 function extractEncryptParam(value?: string | string[]): string {
@@ -70,8 +73,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
-    { media: '(prefers-color-scheme: dark)', color: '#181210' },
+    { media: '(prefers-color-scheme: light)', color: '#fcfcfc' },
+    { media: '(prefers-color-scheme: dark)', color: '#161619' },
   ],
 };
 
@@ -101,62 +104,76 @@ export default async function PostPage({ params, searchParams }: PageProps) {
   }
 
   const readingTime = calculateReadingTime(post.content);
-  const headings = extractHeadings(post.content);
+  const content = uniqueHeadingIds(post.content);
+  const headings = extractHeadings(content);
   const authorProfile = resolveAuthorProfile(post.author, post.authorAvatar);
 
   return (
-    <article className="mx-auto w-full max-w-(--column-w) px-6 pb-8 pt-8 md:px-0 md:pt-14">
-      <nav className="flex items-center justify-between">
-        <PostBackLink />
-        <CopyUrlButton />
-      </nav>
-
-      <header className="mt-20 flex flex-col items-center text-center md:mt-28">
-        <span className="hedera text-[1.375rem] md:text-[1.75rem] text-ink-3" aria-hidden />
-        <h1 className="display mt-8 text-[clamp(1.625rem,2.4vw,2.625rem)] leading-[1.18]">{post.title}</h1>
-        <p className="mt-10 flex items-center gap-2.5 text-[1.0625rem] text-ink-2">
-          <span className="italic">Writ by</span>
-          <Image src={authorProfile.avatar} alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
-          <span className="font-semibold text-ink">{authorProfile.name}</span>
-        </p>
-        <div className="caps mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-          <time dateTime={post.date}>{formatFolioDate(post.date)}</time>
-          <span className="lozenge" aria-hidden />
-          <span>
-            {toOldWords(readingTime)} {readingTime === 1 ? 'minute' : 'minutes'} of reading
-          </span>
-          {post.category && (
-            <>
-              <span className="lozenge" aria-hidden />
-              <Link href={`/archive?category=${encodeURIComponent(post.category)}` as never} className="ink-link text-ink-2">
-                {post.category}
-              </Link>
-            </>
-          )}
+    <article className="reader" lang="zh-CN">
+      <div className="reader-copy">
+        <div className="reader-tools">
+          <PostBackLink />
+          <CopyUrlButton label="Copy link" />
         </div>
-      </header>
+        <header className="reader-heading">
+          <h1>{post.title}</h1>
+          <div className="byline">
+            <span className="signature-line">
+              <span>Writ by</span>
+              <Image
+                src={
+                  authorProfile.name.toLowerCase() === 'shuakami'
+                    ? '/friends/assets/avatars/shuakami.jpg'
+                    : authorProfile.avatar
+                }
+                alt={authorProfile.name}
+                width={22}
+                height={22}
+                className="rounded-full"
+              />
+              <span>{authorProfile.name}</span>
+            </span>
 
-      <LinkPreviewProvider>
-        <div className="markdown-body mt-20 md:mt-24" dangerouslySetInnerHTML={{ __html: post.content }} />
+            <time dateTime={post.date}>{formatFolioDate(post.date)}</time>
+
+            <span className="read-duration">
+              <Clock3 size={14} />
+              {toOldWords(readingTime)} {readingTime === 1 ? 'minute' : 'minutes'} of reading
+            </span>
+            {post.category && (
+              <Link href={`/archive?category=${encodeURIComponent(post.category)}` as never}>{post.category}</Link>
+            )}
+          </div>
+        </header>
+
+        {headings.length > 1 && (
+          <details className="chapter-list">
+            <summary>
+              Contents
+              <ChevronDown size={14} />
+            </summary>
+            <nav aria-label="Contents">
+              {headings.map((h) => (
+                <a href={'#' + h.id} key={h.id} style={{ paddingLeft: h.level > 2 ? 14 : 0 }}>
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
+        <LinkPreviewProvider>
+          <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: content }} />
+        </LinkPreviewProvider>
         <CodeCopyButton />
-      </LinkPreviewProvider>
-
-      <footer className="mt-16 md:mt-28 flex flex-col items-center gap-4 text-center">
-        <span className="flex items-center gap-3 text-ink-3" aria-hidden>
-          <span className="hedera hedera-flip" />
-          <span className="hedera" />
-        </span>
-        <p className="text-[1.625rem] md:text-[2rem] font-semibold italic tracking-[-0.03em] text-ink">Finis.</p>
-      </footer>
-
-      <div className="mt-16 flex items-center justify-between">
-        <Link href="/archive" className="pill">
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-          <span>Archive</span>
-        </Link>
-        <CopyUrlButton label="Share" />
+        <p className="finis">Finis.</p>
+        <footer className="reader-end">
+          <Link href="/archive">
+            <ChevronLeft size={15} />
+            Archive
+          </Link>
+          <CopyUrlButton label="Share" />
+        </footer>
       </div>
-
       <PostNavigator headings={headings} />
       <ImagePreview />
     </article>

@@ -1,0 +1,661 @@
+/* Shared reading measure. The homepage, work wall and bottom switch keep their own layout. */
+.studio[data-page='post'] {
+  --column-w: 615px;
+}
+.studio[data-page='archive'] {
+  --column-w: 598px;
+}
+.folio
+  :is(
+    .other-desk,
+    .study,
+    .archive-list,
+    .info-sheet,
+    .resource-paper,
+    .reader,
+    .search-notes,
+    .work-page,
+    .friend-detail,
+    .reference,
+    .about-copy
+  )
+  h1:not(.sr-only) {
+  font-size: clamp(21px, 2vw, 24px);
+  line-height: 1.44;
+  font-weight: 590;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.folio :is(.other-desk, .study) .side-title p {
+  margin-top: 7px;
+  font-size: 14px;
+}
+.folio .archive-list .index-title,
+.folio .search-notes .index-title,
+.case-title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.folio .index-title :is(span, a, label),
+.case-title :is(time, span) {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-weight: 420;
+  letter-spacing: 0;
+}
+.index-title h1 {
+  margin-right: auto !important;
+}
+.index-title a {
+  align-self: center;
+}
+.index-title label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.index-title select {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.index-title label:focus-within {
+  outline: 1px solid var(--ink-3);
+  outline-offset: 4px;
+}
+.folio .archive-list .years {
+  margin-top: 46px;
+  gap: 46px;
+  display: grid;
+}
+.archive-list .years section {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: start;
+}
+.archive-list .years h2 {
+  position: sticky;
+  top: 42px;
+  font-size: 15px;
+  letter-spacing: -0.018em;
+  font-weight: 530;
+  padding: 7px 0;
+  color: var(--ink);
+}
+.folio .archive-list .post-row {
+  padding: 6px 0;
+  gap: 19px;
+  min-height: 39px;
+  line-height: 1.7;
+}
+.folio .archive-list .post-title {
+  font-size: 15.5px;
+  font-weight: 445;
+  text-wrap: pretty;
+}
+.folio .archive-list .post-date {
+  white-space: nowrap;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.archive-list .post-row:hover .post-title,
+.study-list button:hover span:first-of-type,
+.friends-index .post-office a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: #f28347;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.search-notes > label {
+  margin: 38px 0 0;
+  min-height: 44px;
+}
+.folio .search-notes > label input {
+  font-size: 18px;
+  letter-spacing: 0;
+  font-weight: 435;
+}
+.folio .search-notes .desk-section {
+  margin-top: 35px;
+}
+.search-notes mark {
+  background: #ff8c4529;
+}
+.folio .search-notes ul li > a {
+  gap: 5px;
+  padding-block: 12px;
+}
+.folio .search-notes ul .line-clamp-2 {
+  font-size: 14px;
+  line-height: 1.8;
+}
+@media (max-width: 640px) {
+  .folio .index-title {
+    gap: 11px;
+  }
+  .folio .archive-list .years {
+    margin-top: 32px;
+    gap: 32px;
+  }
+  .archive-list .years section {
+    display: block;
+  }
+  .archive-list .years h2 {
+    position: static;
+    padding: 0 0 10px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .folio .archive-list .post-row {
+    gap: 12px;
+    padding: 9px 0;
+  }
+  .folio .archive-list .post-title {
+    font-size: 15px;
+  }
+  .folio .archive-list .index-title > a,
+  .folio .archive-list .index-title:has(label) > span {
+    display: none;
+  }
+}
+/* Article lead and contents */
+.studio .folio .reader .reader-heading h1:not(.sr-only) {
+  font-size: clamp(22px, 2.05vw, 27px);
+  line-height: 1.52;
+  letter-spacing: -0.02em;
+}
+.folio .reader .reader-heading {
+  margin-bottom: 38px;
+}
+.folio .reader .byline {
+  margin-top: 17px;
+  gap: 7px;
+  color: var(--ink-2);
+}
+.folio .reader .byline img {
+  width: 21px;
+  height: 21px;
+}
+.folio .reader .byline :is(.read-duration, time) {
+  margin-left: 12px;
+}
+.folio .reader .markdown-body.plain {
+  font-size: 16px;
+  line-height: 1.96;
+  color: color-mix(in srgb, var(--ink) 65%, var(--ink-body));
+  font-weight: 420;
+}
+.folio .reader .markdown-body.plain p {
+  margin-bottom: 19px;
+}
+.folio .reader .markdown-body.plain :is(h1, h2) {
+  margin: 44px 0 14px;
+  font-size: 19px;
+  line-height: 1.62;
+  font-weight: 600;
+}
+.folio .reader .markdown-body.plain :is(h3, h4) {
+  margin: 32px 0 10px;
+  font-size: 17px;
+}
+.folio .reader .markdown-body.plain :is(h1, h2, h3, h4) {
+  scroll-margin-top: 26px;
+}
+.folio .reader .markdown-body.plain pre {
+  background: color-mix(in srgb, var(--ink) 3.1%, var(--bg));
+  border: 0;
+  box-shadow: none;
+  border-radius: 9px;
+  margin: 21px 0 30px;
+  font-size: 13px;
+  line-height: 1.78;
+}
+.folio .reader .markdown-body.plain pre > code {
+  padding: 17px 19px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.reader .code-action {
+  background: transparent;
+}
+.reader-end,
+.reader-end > * {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.reader-end {
+  justify-content: space-between;
+  margin: 58px 0 0;
+}
+.reader-end .pill {
+  padding: 0;
+  background: none;
+}
+.chapter-list {
+  display: none;
+}
+@media (max-width: 960px) {
+  .folio .reader .reader-heading {
+    margin-bottom: 22px;
+  }
+  .folio .reader .byline {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .folio .reader .byline :is(.read-duration, time) {
+    margin-left: 6px;
+  }
+  .chapter-list {
+    display: block;
+    margin: 0 0 28px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .chapter-list summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+  }
+  .chapter-list summary::-webkit-details-marker {
+    display: none;
+  }
+  .chapter-list[open] summary svg {
+    rotate: 180deg;
+  }
+  .chapter-list nav {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0 28px;
+  }
+  .chapter-list nav a {
+    line-height: 1.6;
+  }
+  .folio .reader .markdown-body.plain {
+    line-height: 1.88;
+  }
+}
+/* Friends and their addresses */
+.folio .friends-index .desk-left > .side-title {
+  margin-bottom: 8px;
+}
+.folio .friends-index .paper-stage {
+  height: min(56vw, 264px);
+  margin: 6px 0 22px;
+}
+.folio .friends-index .post-office li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.folio .post-office li a {
+  gap: 13px;
+  min-width: 0;
+  padding: 11px 0;
+}
+.folio .post-office .correspondent {
+  width: 36px;
+  transition: transform 0.26s var(--arrive);
+}
+.folio .post-office li:hover .correspondent {
+  transform: rotate(-5deg) scale(1.07);
+}
+.folio .post-office strong {
+  font-size: 15px;
+  font-weight: 510;
+  letter-spacing: -0.02em;
+}
+.folio .post-office :is(small, .friend-note) {
+  font-size: 13px;
+  font-weight: 420;
+  color: var(--ink-2);
+  letter-spacing: 0;
+}
+.folio .post-office li a:last-child {
+  gap: 8px;
+}
+.folio .post-office svg {
+  opacity: 0.52;
+}
+.folio .friend-detail .friend-address {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 64px 1fr auto;
+  column-gap: 17px;
+  align-items: center;
+}
+.folio .friend-detail .friend-address .correspondent {
+  margin: 0;
+  grid-column: 1;
+  grid-row: 2/4;
+  width: 64px;
+}
+.folio .friend-detail .friend-address h1 {
+  grid-column: 2;
+  grid-row: 2;
+}
+.folio .friend-detail .friend-address p {
+  grid-column: 2;
+  grid-row: 3;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.folio .friend-detail .friend-address a {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+}
+.folio .friend-detail .friend-address a:hover {
+  color: var(--ink);
+}
+.folio .friend-detail .friend-address a:first-child {
+  grid-column: 1/-1;
+  margin-bottom: 38px;
+}
+.folio .friend-detail .friend-address a:last-child {
+  grid-column: 3;
+  grid-row: 2/4;
+}
+.folio .friend-detail .paper-stage {
+  margin: 38px auto 0;
+}
+.folio .friend-detail .post-stamp .correspondent {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 540px) {
+  .folio .post-office .friend-note {
+    display: none;
+  }
+  .folio .post-office li a {
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .folio .post-office .correspondent {
+    width: 32px;
+  }
+  .folio .post-office li strong {
+    font-size: 14px;
+  }
+  .folio .post-office li small {
+    font-size: 12px;
+  }
+  .folio .friend-detail .friend-address {
+    grid-template-columns: 58px 1fr;
+    gap: 3px 16px;
+  }
+  .folio .friend-detail .friend-address .correspondent {
+    width: 58px;
+    grid-row: 2/5;
+  }
+  .folio .friend-detail .friend-address a:last-child {
+    grid-column: 2;
+    grid-row: 4;
+    overflow-wrap: anywhere;
+  }
+}
+/* Project captions and colophon */
+.folio .work-page .case-turn {
+  margin-bottom: 32px;
+}
+.case-title {
+  gap: 16px;
+}
+
+.case-title time {
+  margin-left: auto;
+}
+.folio .work-page header p {
+  margin-top: 14px;
+  line-height: 1.9;
+  font-size: 15px;
+}
+.folio .work-page .case-sketch > .showpiece {
+  width: min(100%, 428px);
+  margin: 34px auto 42px;
+}
+.folio .case-sketch dl {
+  grid-template-columns: 90px 1fr;
+  gap: 14px 12px;
+  line-height: 1.83;
+}
+.case-stack {
+  display: flex;
+  gap: 4px 17px;
+  flex-wrap: wrap;
+}
+.case-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 36px;
+}
+.folio .case-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  margin: 0;
+}
+.folio .case-stats dt {
+  font-size: 13px;
+}
+.folio .case-stats dd {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.028em;
+  font-weight: 520;
+}
+.folio .case-next {
+  margin-top: 56px;
+  gap: 10px;
+}
+.folio .case-next .showpiece {
+  order: 1;
+  flex: none;
+  width: 48px;
+  margin: 0;
+  cursor: pointer;
+  transition: transform 0.28s var(--arrive);
+}
+.folio .case-next svg {
+  order: 2;
+}
+.folio .case-next:hover .showpiece {
+  transform: rotate(-4deg) translateY(-2px);
+}
+@media (max-width: 560px) {
+  .case-title {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+  .case-title span {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .folio .case-sketch dl {
+    grid-template-columns: 66px minmax(0, 1fr);
+    font-size: 14px;
+  }
+  .folio .work-page .case-sketch > .showpiece {
+    margin: 26px auto;
+  }
+  .folio .case-stats {
+    gap: 18px 8px;
+  }
+  .folio .case-stats dt {
+    font-size: 11px;
+  }
+  .folio .case-stats dd {
+    font-size: 18px;
+  }
+  .folio .case-next {
+    margin-top: 41px;
+  }
+}
+/* Record sleeve, playlist and text pages */
+.folio .sounds .paper-stage {
+  height: min(76vw, 357px);
+  margin: 12px auto 26px;
+}
+.sounds .desk-left .quiet {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 12px auto 28px;
+  width: min(100%, 432px);
+}
+.sounds .quiet h2 {
+  font-weight: 530;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.sounds .quiet p {
+  grid-column: 1;
+  margin: 0;
+  font-size: 14px;
+}
+.sounds .quiet button {
+  grid-area: 1/2/3/3;
+  margin: 0;
+  border: 0;
+  padding: 9px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 5px;
+}
+.sounds .quiet button:hover {
+  text-decoration-color: currentColor;
+}
+.sounds .playback {
+  margin-top: 12px;
+}
+.sounds .tracks button {
+  min-height: 45px;
+  letter-spacing: 0;
+  gap: 13px;
+}
+.sounds .now-song h2 {
+  font-size: 18px;
+}
+.sounds .now-song p {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.folio .song-spread > div.absolute {
+  display: none;
+}
+.folio .song-spread .song-poster {
+  border-radius: 10px;
+}
+.folio .about-copy .intro-copy {
+  line-height: 1.95;
+}
+.folio .about-copy .tool-list dl {
+  gap: 18px;
+}
+.folio .tool-list dd {
+  line-height: 1.75;
+}
+.folio .reference .file-entry .file-heading h2 {
+  font-size: 17px;
+}
+.folio .reference-notes dl dt,
+.resource-paper dt {
+  font-style: normal;
+  color: var(--ink-2);
+}
+.folio .resource-paper > header {
+  margin: 38px 0;
+}
+.folio .resource-paper dl {
+  row-gap: 17px;
+}
+.folio .resource-paper > header dl {
+  font-size: 13px;
+  gap: 15px 20px;
+}
+.folio .resource-paper > dl {
+  grid-template-columns: 1fr;
+  font-size: 14px;
+}
+.folio .resource-paper > dl > div {
+  display: grid;
+  grid-template-columns: minmax(105px, 30%) 1fr;
+  align-items: baseline;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.folio .info-sheet section {
+  margin: 46px 0;
+}
+.folio .info-sheet section h2 {
+  font-weight: 560;
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+.folio .info-sheet section :is(p, li) {
+  line-height: 1.92;
+  color: var(--ink-body);
+}
+.folio .info-sheet section .grid {
+  row-gap: 25px;
+}
+.folio .info-sheet section .grid h3 {
+  margin-bottom: 3px;
+  font-size: 15px;
+}
+.folio .info-sheet section .grid p {
+  font-size: 14px;
+}
+.folio .privacy-sheet section {
+  max-width: 550px;
+}
+.folio .missed .lost-print {
+  margin-bottom: 38px;
+  transform: rotate(-2deg);
+}
+.folio .missed p {
+  font-size: 15px;
+  margin: 13px auto 18px;
+}
+
+.folio .resource-paper > header dl {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 14px;
+}
+@media (max-width: 560px) {
+  .folio .resource-paper > header dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.folio .resource-paper > dl > div dd {
+  font-size: 15px;
+  font-weight: 520;
+}
+.folio .resource-paper > dl > div dt {
+  font-size: 14px;
+}
+.folio .friend-detail .friend-address .correspondent img {
+  object-fit: cover;
+}
+.folio .friend-detail .friend-address a {
+  width: fit-content;
+}

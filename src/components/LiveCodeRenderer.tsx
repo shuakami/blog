@@ -4,7 +4,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { transform } from 'sucrase';
 import * as FramerMotion from 'framer-motion';
-import * as LucideIcons from 'lucide-react';
+import * as KubaiIcons from '@/components/Kubai';
 import { cn } from '@/lib/utils';
 
 interface LiveCodeRendererProps {
@@ -145,7 +145,13 @@ export function LiveCodeRenderer({ code, className = '' }: LiveCodeRendererProps
         Portal,
         ...React,
         ...FramerMotion,
-        ...LucideIcons,
+        ...KubaiIcons,
+        // Resolve direction names in older resource snippets with the same symbols as the site.
+        ArrowLeft: KubaiIcons.ChevronLeft,
+        ArrowRight: KubaiIcons.ChevronRight,
+        ArrowUp: KubaiIcons.ChevronUp,
+        ArrowDown: KubaiIcons.ChevronDown,
+        ArrowUpRight: KubaiIcons.ChevronRight,
         cn,
       };
       importedIdentifiers.forEach((name) => {

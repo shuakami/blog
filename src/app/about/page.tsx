@@ -1,129 +1,125 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
-import ContributionGrid from '@/components/ContributionGrid';
-import { Section } from '@/components/ui/section';
-import { Reveal } from '@/components/about/Reveal';
-import { Tally } from '@/components/about/Tally';
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { ButtonLine } from '@/components/about/ButtonLine';
+import { Signature } from '@/components/about/Prints';
+import { ChevronRight } from '@/components/Kubai';
 import { getGitHubStats } from '@/lib/github';
 
 export const metadata: Metadata = {
-  title: 'About',
-  description: 'Who writeth here, and what he doth with his hands.',
+  title: '关于我',
+  description: '你好，我是 Shuakami。这里放着我的作品、常用工具和联系方式。',
 };
-
 export const revalidate = 3600;
+type Day = { date: string; count: number };
 
-type Contribution = { date: string; count: number };
+const tools = [
+  ['界面', ['TypeScript', 'React', 'Next.js', 'Tailwind', 'Framer Motion']],
+  ['后端', ['Node.js', 'Go', 'Python', 'Redis', 'PostgreSQL']],
+  ['自动化', ['LLM', 'MCP', '聊天机器人']],
+  ['部署', ['Vercel', 'Docker', 'Linux', 'GitHub Actions']],
+] as const;
 
-const STACK: { name: string; items: string[] }[] = [
-  { name: 'Face', items: ['TypeScript', 'React', 'Next.js', 'Tailwind', 'Framer Motion'] },
-  { name: 'Bones', items: ['Node', 'Go', 'Python', 'Redis', 'PostgreSQL'] },
-  { name: 'Agents', items: ['LLM tooling', 'MCP servers', 'Bots on four platforms'] },
-  { name: 'Ground', items: ['Vercel', 'Docker', 'Linux', 'GitHub Actions'] },
-];
-
-const LINKS = [
-  { label: 'GitHub', href: 'https://github.com/shuakami', note: 'Where the code doth live' },
-  { label: 'Twitter', href: 'https://twitter.com/luoxiaohei_2333', note: 'Brief thoughts, unamended' },
-  { label: 'Mail', href: 'mailto:shuakami@sdjz.wiki', note: 'shuakami@sdjz.wiki' },
-  { label: 'QQ group', href: 'https://qm.qq.com/q/S3ZfnvvL2K', note: 'A merry, noisy room' },
-];
-
-export default async function AboutPage() {
-  const stats = await getGitHubStats();
-  const totalStars = stats?.totalStars ?? 476;
-  const yearContributions = stats?.contributions ?? 2132;
-
-  let contributions: Contribution[] = [];
+async function activity(): Promise<Day[]> {
   try {
-    const res = await fetch('https://github-contributions-api.jogruber.de/v4/shuakami?y=last', {
+    const response = await fetch('https://github-contributions-api.jogruber.de/v4/shuakami?y=last', {
       next: { revalidate: 3600 },
     });
-    const data = await res.json();
-    contributions = data.contributions || [];
-  } catch (error) {
-    console.error('Failed to fetch GitHub contributions:', error);
+    if (!response.ok) return [];
+    return (await response.json()).contributions ?? [];
+  } catch {
+    return [];
   }
-  const maxContributions = Math.max(...contributions.map((c) => c.count), 0);
-
+}
+async function Numbers() {
+  const [stats, days] = await Promise.all([getGitHubStats(), activity()]);
+  const contributions = days.reduce((sum, day) => sum + day.count, 0) || stats?.contributions;
   const numbers = [
-    { k: 'Stars bestowed', v: `${totalStars.toLocaleString('en-US')}+` },
-    { k: 'Souls who use the tools', v: '7,000+' },
-    { k: 'Commits this twelvemonth', v: yearContributions.toLocaleString('en-US') },
-    { k: 'API calls served', v: '18.5M+' },
-  ];
-
+    ['GitHub Stars', stats?.totalStars],
+    ['过去一年贡献', contributions],
+    ['使用者', '7,000+'],
+    ['API 调用', '18.5M+'],
+  ] as const;
   return (
-    <div className="site-column mx-auto px-6 pb-8 pt-14 md:px-0 md:pt-28">
-      <Reveal as="header" blur className="flex items-center gap-4">
-        <Image src="/friends/assets/avatars/shuakami.jpg" alt="" width={640} height={640} sizes="48px" className="h-11 w-11 flex-none rounded-full object-cover" priority />
-        <h1 className="text-[1.625rem] md:text-[2rem] font-bold leading-none tracking-[-0.045em] text-ink">Shuakami</h1>
-      </Reveal>
-
-      <Reveal blur delay={0.05} className="mt-12 md:mt-20">
-        <Section title="Tallies">
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-8 pt-4 sm:grid-cols-4">
-            {numbers.map((n, i) => (
-              <Reveal key={n.k} delay={0.12 + i * 0.07} className="flex flex-col-reverse justify-end gap-2">
-                <dt className="text-[0.9375rem] italic text-ink-3">{n.k}</dt>
-                <dd className="text-[1.75rem] md:text-[2.25rem] font-bold leading-none tracking-[-0.04em] text-ink">
-                  <Tally value={n.v} delay={0.15 + i * 0.07} />
-                </dd>
-              </Reveal>
-            ))}
-          </dl>
-        </Section>
-      </Reveal>
-
-      {contributions.length > 0 && (
-        <Reveal blur delay={0.05} className="mt-14 md:mt-24">
-          <Section title="The year gone by" href="https://github.com/shuakami" action="GitHub">
-            <div className="pt-4">
-              <ContributionGrid contributions={contributions} maxContributions={maxContributions} />
+    <>
+      <dl>
+        {numbers.map(([name, value]) =>
+          value ? (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value.toLocaleString('en-US')}</dd>
             </div>
-          </Section>
-        </Reveal>
-      )}
+          ) : null,
+        )}
+      </dl>
+    </>
+  );
+}
 
-      <Reveal blur delay={0.05} className="mt-14 md:mt-24">
-        <Section title="Tools of the trade">
-          <dl className="flex flex-col gap-5 pt-4">
-            {STACK.map((row, i) => (
-              <Reveal key={row.name} delay={0.1 + i * 0.06} className="grid grid-cols-1 gap-2 sm:grid-cols-[6rem_1fr] sm:gap-6">
-                <dt className="pt-0.5 text-[1rem] italic text-ink-3">{row.name}</dt>
-                <dd className="text-[1rem] md:text-[1.125rem] font-medium leading-[1.55] text-ink">
-                  {row.items.map((it, i) => (
-                    <span key={it} className="inline-flex items-center">
-                      {it}
-                      {i < row.items.length - 1 && <span className="lozenge mx-3 text-ink-3" aria-hidden />}
-                    </span>
-                  ))}
-                </dd>
-              </Reveal>
-            ))}
-          </dl>
-        </Section>
-      </Reveal>
+export default function AboutPage() {
+  return (
+    <div className="desk about-desk">
+      <div className="desk-left">
+        <div className="about-copy" lang="zh-CN">
+          <header className="about-title">
+            <h1>
+              嗨，我是 <span>Shuakami</span>
+            </h1>
+            <p>/ʃwɑːkɑːmiː/</p>
+          </header>
+          <section className="intro-copy">
+            <ButtonLine />
+            <p>
+              我很喜欢 Vercel 的 Geist。后来，我也做了一套自己的<a href="https://design.sdjz.wiki/">设计系统</a>
+              。这个博客是我试验新交互的地方，试试点一下<Link href="/">首页</Link>那只猫。
+            </p>
+            <p>
+              不写代码的时候，我会去《<Link href="/games">赛博朋克 2077</Link>》的夜之城兜风，或是打几局{' '}
+              <span style={{ whiteSpace: 'nowrap' }}>THE FINALS</span>。也喜欢《最后生还者》、王者荣耀和 PUBG Mobile。
+            </p>
+          </section>
 
-      <Reveal blur delay={0.05} className="mt-14 md:mt-24">
-        <Section title="Elsewhere">
-          <ul className="flex flex-col pt-1">
-            {LINKS.map((l, i) => (
-              <Reveal as="li" key={l.label} delay={0.1 + i * 0.06}>
-                <a
-                  href={l.href}
-                  target={l.href.startsWith('http') ? '_blank' : undefined}
-                  rel={l.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  className="post-row"
-                >
-                  <span className="post-title">{l.label}</span>
-                  <span className="post-date">{l.note}</span>
-                </a>
-              </Reveal>
-            ))}
-          </ul>
-        </Section>
-      </Reveal>
+          <nav className="elsewhere" aria-label="联系方式">
+            <a href="https://github.com/shuakami">GitHub</a>
+            <a href="https://x.com/luoxiaohei_2333">Twitter</a>
+            <a href="mailto:shuakami@sdjz.wiki">邮箱</a>
+            <a href="https://qm.qq.com/q/S3ZfnvvL2K">QQ 群</a>
+            <Signature />
+          </nav>
+          <section className="activity">
+            <h2>
+              开源与作品
+              <Link href="/works">
+                全部作品
+                <ChevronRight size={15} />
+              </Link>
+            </h2>
+            <Suspense fallback={<div className="stats-space" aria-busy="true" />}>
+              <Numbers />
+            </Suspense>
+            <p>手上的事多时，开源项目更新得会慢一些。大家提的 Issue 我都会看。</p>
+          </section>
+          <section className="tool-list">
+            <h2>常用工具</h2>
+            <dl>
+              {tools.map(([area, items]) => (
+                <div key={area}>
+                  <dt>{area}</dt>
+                  <dd>
+                    {items.map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <footer>
+            <a href="mailto:shuakami@sdjz.wiki">shuakami@sdjz.wiki</a>
+            <a href="https://beian.miit.gov.cn/">桂ICP备2023016069号-2</a>
+          </footer>
+        </div>
+      </div>
     </div>
   );
 }

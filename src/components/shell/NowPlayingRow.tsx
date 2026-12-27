@@ -1,13 +1,15 @@
 'use client';
 
+import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Pause, Play } from 'lucide-react';
-import { useMusicPlayer } from '@/hooks/use-music-player';
+import { Pause, Play } from '@/components/Kubai';
+import { useMusicPlayer, warmMusicCovers } from '@/hooks/use-music-player';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 /* Compact transport for the rail. Cover, title, artist, one control. */
 export function NowPlayingRow() {
+  const transition = useMusicNavigation();
   const { currentSong, isPlaying, handleTogglePlay, parsedLyrics, currentLyricIndex } = useMusicPlayer();
 
   if (!currentSong) return null;
@@ -37,14 +39,23 @@ export function NowPlayingRow() {
           <span className="absolute inset-0 bg-line" />
         )}
         <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white opacity-0 transition-opacity duration-300 ease-quint group-hover:opacity-100">
-          {isPlaying ? <Pause className="h-3 w-3" fill="currentColor" /> : <Play className="h-3 w-3" fill="currentColor" />}
+          {isPlaying ? (
+            <Pause className="h-3 w-3" fill="currentColor" />
+          ) : (
+            <Play className="h-3 w-3" fill="currentColor" />
+          )}
         </span>
       </button>
-      <Link href="/music" className="min-w-0 flex-1 leading-tight">
+      <Link
+        href="/music"
+        onPointerEnter={warmMusicCovers}
+        onFocus={warmMusicCovers}
+        onTouchStart={warmMusicCovers}
+        onNavigate={transition('/music')}
+        className="min-w-0 flex-1 leading-tight"
+      >
         <span className="block truncate text-[13px] text-ink">{currentSong.title}</span>
-        <span className="block truncate text-[12px] text-ink-3">
-          {isPlaying && lyric ? lyric : currentSong.artist}
-        </span>
+        <span className="block truncate text-[12px] text-ink-3">{isPlaying && lyric ? lyric : currentSong.artist}</span>
       </Link>
     </div>
   );

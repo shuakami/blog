@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import { motion, AnimatePresence } from 'framer-motion';
-import { WiDaySunny, WiCloudy, WiRain, WiSnow, WiDust, WiStrongWind, WiHumidity, WiStrongWind as WindIcon } from 'react-icons/wi';
-import { IoLocationSharp } from 'react-icons/io5';
-import type { IconType } from 'react-icons';
+import { WiDaySunny, WiCloudy, WiRain, WiSnow, WiDust, WiStrongWind, WiHumidity, WiStrongWind as WindIcon } from '@/components/Kubai';
+import { IoLocationSharp } from '@/components/Kubai';
+type IconType = typeof WiDaySunny;
 import clsx from 'clsx';
 
 const fetcher = (url: string) => fetch(url).then(res => res.json());

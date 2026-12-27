@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight, ChevronDown } from '@/components/Kubai';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Route } from 'next';
@@ -99,26 +100,7 @@ export default function ExpandableTimeline({ posts }: TimelineProps) {
                 {/* 阅读更多 */}
                 <div className="mt-6 flex items-center text-[15px] text-black/40 dark:text-white/40">
                   <span className="font-medium">继续阅读</span>
-                  <svg 
-                    className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1" 
-                    viewBox="0 0 24 24" 
-                    fill="none"
-                  >
-                    <path 
-                      d="M13.75 6.75L19.25 12L13.75 17.25" 
-                      stroke="currentColor" 
-                      strokeWidth="1.5" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round"
-                    />
-                    <path 
-                      d="M19 12H4.75" 
-                      stroke="currentColor" 
-                      strokeWidth="1.5" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <ChevronRight className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1"/>
                 </div>
               </article>
             </div>
@@ -175,26 +157,7 @@ export default function ExpandableTimeline({ posts }: TimelineProps) {
                     {/* 阅读更多 */}
                     <div className="mt-6 flex items-center text-[15px] text-black/40 dark:text-white/40">
                       <span className="font-medium">继续阅读</span>
-                      <svg 
-                        className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1" 
-                        viewBox="0 0 24 24" 
-                        fill="none"
-                      >
-                        <path 
-                          d="M13.75 6.75L19.25 12L13.75 17.25" 
-                          stroke="currentColor" 
-                          strokeWidth="1.5" 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round"
-                        />
-                        <path 
-                          d="M19 12H4.75" 
-                          stroke="currentColor" 
-                          strokeWidth="1.5" 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                      <ChevronRight className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1"/>
                     </div>
                   </article>
                 </div>
@@ -212,21 +175,9 @@ export default function ExpandableTimeline({ posts }: TimelineProps) {
             className="group flex items-center gap-2 px-6 py-3 text-sm font-medium text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white"
           >
             <span>{isExpanded ? '收起内容' : '展开更多'}</span>
-            <svg
-              className={`w-4 h-4 transform transition-transform duration-300 ${
+            <ChevronDown className={`w-4 h-4 transform transition-transform duration-300 ${
                 isExpanded ? 'rotate-180' : ''
-              }`}
-              viewBox="0 0 24 24"
-              fill="none"
-            >
-              <path
-                d="M6 9L12 15L18 9"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              }`}/>
           </button>
         </div>
       )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Copy } from '@/components/Kubai';
 import { useState } from 'react';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
 
@@ -29,7 +30,7 @@ function extractCodeFromHtml(html: string): string {
   // 尝试匹配 <pre><code> 或单独的 <code>
   const preCodeMatch = html.match(/<pre[^>]*>\s*<code[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/);
   const codeMatch = html.match(/<code[^>]*>([\s\S]*?)<\/code>/);
-  
+
   const match = preCodeMatch || codeMatch;
   if (match) {
     // 移除所有 HTML 标签（如 <span> 高亮标签）
@@ -56,49 +57,30 @@ export function DesignPreview({ code: htmlContent, title }: DesignPreviewProps) 
   if (!code) return null;
 
   return (
-    <div className="mb-12">
-      {/* 预览区域 */}
-      <div className="rounded-2xl bg-black/2 dark:bg-white/2 border border-black/6 dark:border-white/6 overflow-hidden mb-6">
-        <div className="h-64 flex items-center justify-center p-8 text-black dark:text-white">
-          <LiveCodeRenderer code={code} />
-        </div>
+    <div aria-label={title}>
+      <div className="example-stage">
+        <LiveCodeRenderer code={code} />
       </div>
-
-      {/* 代码区域 */}
-      <div className="rounded-2xl bg-black/2 dark:bg-white/2 border border-black/6 dark:border-white/6 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-black/6 dark:border-white/6">
-          <span className="text-sm font-medium text-black/60 dark:text-white/60">代码</span>
-          <button
-            onClick={copyToClipboard}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-              copiedId === 'code'
-                ? 'bg-black/6 dark:bg-white/8 text-black/60 dark:text-white/60'
-                : 'bg-black/6 dark:bg-white/8 text-black dark:text-white hover:bg-black/10 dark:hover:bg-white/12'
-            }`}
-          >
+      <div className="example-code">
+        <header>
+          <span>代码</span>
+          <button onClick={copyToClipboard}>
             {copiedId === 'code' ? (
               <>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+                <Check size={16} />
                 已复制
               </>
             ) : (
               <>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
+                <Copy size={16} />
                 复制代码
               </>
             )}
           </button>
-        </div>
-        <div className="p-5 overflow-x-auto max-h-96 overflow-y-auto">
-          <pre className="text-sm text-black/70 dark:text-white/70 font-mono whitespace-pre-wrap">
-            <code>{code}</code>
-          </pre>
-        </div>
+        </header>
+        <pre className="reference-source">
+          <code>{code}</code>
+        </pre>
       </div>
     </div>
   );

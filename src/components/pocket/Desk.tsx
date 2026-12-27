@@ -1,0 +1,151 @@
+'use client';
+
+import { Cat } from './Cat';
+import Link from 'next/link';
+import { Artwork } from './Artwork';
+import { collection } from './Collection';
+import { Mail, Rss } from '@/components/Kubai';
+
+import { formatShortDate } from '@/lib/format';
+
+const SELECTED_WORK = [
+  { year: '2025', title: 'Ciallo Agent', note: 'Answereth issues with pull requests', index: 2 },
+  { year: '', title: 'QQ Chat Exporter', note: 'Old chatter, saved from oblivion', index: 1 },
+  { year: '', title: 'MCP Mail and SSH', note: 'Two servants for tired hands', index: 7 },
+  { year: '2024', title: 'Uapi', note: 'Seven and seventy doors, all open', index: 0 },
+  { year: '', title: 'THE FINALS Bot', note: 'A bot that serveth four masters', index: 3 },
+  { year: '', title: 'Clipzy', note: 'Paste it, share it, forget it', index: 6 },
+];
+
+type Writing = { slug: string; title: string; date: string };
+
+export function Desk({ posts }: { posts: Writing[] }) {
+  return (
+    <div className="desk landing">
+      <div className="desk-left">
+        <section className="hello">
+          <h1>
+            My name is{' '}
+            <span className="hello-name">
+              Shuakami
+              <button
+                type="button"
+                className="cat-landing"
+                data-away="true"
+                aria-label="让小猫跳一下"
+                onClick={(event) => {
+                  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                  event.currentTarget
+                    .querySelector('svg')
+                    ?.animate(
+                      [
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.13,.8)', offset: 0.18 },
+                        { transform: 'translateY(-62%) rotate(-7deg)', offset: 0.5 },
+                        { transform: 'scale(1.12,.84)', offset: 0.81 },
+                        { transform: 'scale(1)' },
+                      ],
+                      { duration: 490, easing: 'ease-in-out' },
+                    );
+                }}
+              >
+                <Cat />
+              </button>
+            </span>
+            ,
+          </h1>
+          <p>
+            pronounced{' '}
+            <span className="play-link">
+              /ʃwɑːkɑːmiː/
+              <svg key="stroke" viewBox="0 0 105 18" aria-hidden>
+                <path
+                  pathLength="1"
+                  d="M3 13Q44 -1 101 6Q62 6 39 14"
+                  stroke="currentColor"
+                  strokeWidth="3.4"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </p>
+        </section>
+        <div className="bio">
+          <p>
+            I love creating beautiful, simple, and delightful <Link href="/designs">UI/UX</Link> with a passion for
+            animations
+          </p>
+          <p>My favorite design style is the Geist Design System by Vercel</p>
+          <p>
+            I enjoy playing <Link href="/games">games</Link> like Cyberpunk 2077, The Last of Us, THE FINALS, Honor of
+            Kings, and PUBG Mobile
+          </p>
+          <p>
+            I&rsquo;m usually quite busy, so my maintenance of <Link href="/works">open-source projects</Link> might
+            be a bit slow. But rest assured, I will still read and address the issues
+          </p>
+          <p>
+            I finally did what I&rsquo;ve always dreamed of, I created a design system! Feel free to check it out{' '}
+            <a href="https://design.sdjz.wiki/">design.sdjz.wiki</a>
+          </p>
+          <p>
+            I&rsquo;m working on a new project, <a href="https://github.com/shuakami/timetable">嘎嘎课程表</a>!
+          </p>
+        </div>
+        <section className="desk-section">
+          <h2>
+            Writings
+            <Link href="/archive">All of it</Link>
+          </h2>
+          {posts.length ? (
+            posts.map(({ slug, title, date }) => (
+              <Link key={slug} className="writing" href={`/post/${slug}`}>
+                <span key="title">{title}</span>
+                <time key="date" dateTime={date}>
+                  {formatShortDate(date)}
+                </time>
+              </Link>
+            ))
+          ) : (
+            <p>Nothing yet is writ. The ink is dry, the page is patient.</p>
+          )}
+        </section>
+        <section className="desk-section desk-projects">
+          <h2>
+            Works<Link href="/works">All of it</Link>
+          </h2>
+          {SELECTED_WORK.map(({ index, title, note: description, year }) => {
+            const id = collection[index][0];
+            return (
+              <Link className="desk-project" key={id} href={index === 7 ? '/works' : `/works/${id}`}>
+                <div className="showpiece">
+                  <Artwork slug={id} />
+                </div>
+                <span key="name">{title}</span>
+                <small key="description">{description}</small>
+                <time key="year">{year}</time>
+              </Link>
+            );
+          })}
+        </section>
+        <footer className="desk-footer">
+          <a href="https://github.com/shuakami" aria-label="GitHub">
+            GitHub
+          </a>
+          <a href="https://x.com/luoxiaohei_2333" aria-label="X">
+            Twitter
+          </a>
+          <a href="mailto:shuakami@sdjz.wiki" aria-label="邮件">
+            <Mail />
+          </a>
+          <a href="/rss" aria-label="RSS">
+            <Rss />
+          </a>
+          <a href="https://beian.miit.gov.cn/">桂ICP备2023016069号-2</a>
+        </footer>
+      </div>
+    </div>
+  );
+}

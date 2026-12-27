@@ -1,0 +1,434 @@
+/* Keep the original sentences in the new reading column. */
+.folio .hello .play-link {
+  position: relative;
+  display: inline-block;
+}
+.folio .missed .lost-back {
+  margin-inline-start: 22px;
+  color: var(--ink-2);
+}
+.folio .friends-index .desk-left > .side-title {
+  margin-bottom: 26px;
+}
+.contact-notes {
+  margin-top: 52px;
+}
+.contact-notes nav a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 7px 0;
+  gap: 18px;
+}
+.contact-notes small {
+  font-size: 13px;
+  color: var(--ink-3);
+  text-align: right;
+}
+.contact-notes a:hover small {
+  color: var(--ink);
+}
+.folio .activity dt {
+  line-height: 1.45;
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .studio .mast {
+    gap: 14px;
+  }
+  .studio .mast nav {
+    gap: 12px;
+  }
+  .studio .mast nav a {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .studio .mast .utilities {
+    gap: 0;
+  }
+}
+@media (max-width: 365px) {
+  .studio .mast,
+  .studio .mast nav {
+    gap: 9px;
+  }
+  .studio .mast nav a {
+    font-size: 12.5px;
+  }
+  .studio .mast .utilities :is(a, button) {
+    width: 27px;
+  }
+}
+
+/* A contact sheet with a full-size view at the same scroll position. */
+.studio[data-page='designs'] {
+  --column-w: min(1080px, calc(100vw - 320px));
+}
+.folio :is(.games-log, .design-library) h1 {
+  font:
+    565 19px/1.48 var(--font-inter),
+    var(--font-song),
+    sans-serif;
+  letter-spacing: -0.024em;
+  color: var(--ink);
+  margin: 0 auto 0 0;
+}
+.design-bar,
+.design-focus header,
+.games-log > header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 32px;
+  min-height: 34px;
+}
+.design-bar label,
+.design-bar button,
+.design-focus header button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 34px;
+  color: var(--ink-2);
+  font-size: 14px;
+  transition: color 0.2s;
+}
+.design-bar label {
+  padding: 0 7px;
+}
+.design-bar select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.design-bar label:focus-within {
+  outline: 1px solid currentColor;
+  border-radius: 6px;
+}
+.design-library :is(button, label):hover,
+.design-focus a:hover {
+  color: var(--ink);
+}
+.design-library > input {
+  display: block;
+  width: 100%;
+  background: transparent;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: -14px 0 28px;
+  color: var(--ink);
+  outline: none;
+  font-size: 16px;
+}
+.design-library > input:focus {
+  border-bottom-color: var(--ink-3);
+}
+.design-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 22px;
+}
+.design-item {
+  min-width: 0;
+  display: block;
+  text-align: left;
+}
+.design-image,
+.design-sheet {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  border-radius: 10px;
+  background: var(--line-soft);
+  aspect-ratio: 4/3;
+  isolation: isolate;
+}
+.design-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.52s var(--arrive);
+}
+@media (hover: hover) {
+  .design-item:hover img {
+    transform: scale(1.033);
+  }
+}
+.design-credit {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 11px;
+  color: var(--ink);
+  font:
+    485 13px/1.55 var(--font-inter),
+    var(--font-song),
+    sans-serif;
+}
+.design-credit > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.design-credit > :last-child {
+  font-weight: 400;
+  color: var(--ink-3);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.design-focus {
+  max-width: 740px;
+  margin: auto;
+}
+.design-focus header button:first-child {
+  margin-right: auto;
+}
+.design-sheet {
+  background: transparent;
+  aspect-ratio: auto;
+  min-height: 42svh;
+  touch-action: pan-y pinch-zoom;
+}
+.design-sheet img {
+  max-width: 100%;
+  max-height: 70svh;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.design-notes,
+.design-caption {
+  padding: 8%;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.85;
+  text-align: left;
+}
+.design-notes {
+  width: 100%;
+  min-height: 54svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  background: var(--line-soft);
+  border-radius: 10px;
+}
+.design-notes strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+.design-notes small,
+.design-notes span:last-child {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+@media (max-width: 960px) {
+  .studio[data-page='designs'] {
+    --column-w: 810px;
+  }
+}
+@media (max-width: 860px) {
+  .design-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 16px;
+  }
+}
+@media (max-width: 580px) {
+  .design-grid {
+    gap: 22px 12px;
+  }
+  .design-image {
+    border-radius: 7px;
+  }
+  .design-credit {
+    font-size: 12px;
+    margin-top: 7px;
+  }
+  .design-item .design-credit > :last-child {
+    display: none;
+  }
+  .design-caption {
+    font-size: 12px;
+    line-height: 1.45;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .design-bar,
+  .design-focus header,
+  .games-log > header {
+    margin-bottom: 22px;
+  }
+}
+
+/* Wide game stills and a quieter measure for the review. */
+.studio[data-page='games'] {
+  --column-w: min(766px, calc(100vw - 302px));
+}
+.game-entry + .game-entry {
+  margin-top: 74px;
+}
+.game-visual,
+.stills,
+.still-main,
+.folio .games-log .paper-stage {
+  display: grid;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 11px;
+}
+.game-visual {
+  background: var(--line-soft);
+}
+.stills {
+  touch-action: pan-y pinch-zoom;
+}
+.still-main {
+  cursor: zoom-in;
+}
+.still-main img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.stills :is(.still-prev, .still-next) {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  color: white;
+  filter: drop-shadow(0 1px 3px #0005);
+  transition:
+    opacity 0.2s,
+    transform 0.24s var(--arrive);
+}
+.still-prev {
+  left: 7px;
+}
+.still-next {
+  right: 7px;
+}
+@media (hover: hover) {
+  .stills:not(:hover, :focus-within) :is(.still-prev, .still-next) {
+    opacity: 0;
+  }
+  .still-prev:hover {
+    transform: translateX(-3px);
+  }
+  .still-next:hover {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .still-main img,
+  .design-sheet > * {
+    animation: develop 0.34s var(--arrive) both;
+  }
+  @keyframes develop {
+    from {
+      opacity: 0.38;
+      transform: scale(1.012);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.game-description {
+  max-width: 650px;
+  margin: 29px auto 0;
+}
+.game-description header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.game-description h2 {
+  margin: 0 auto 0 0;
+  font:
+    590 20px/1.5 var(--font-inter),
+    var(--font-song),
+    serif;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.game-description header :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 32px;
+  transition: color 0.2s;
+}
+.game-description header :is(a, button):hover {
+  color: var(--ink);
+}
+.game-description p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.94;
+}
+.game-description p.game-quote {
+  margin-top: 17px;
+  color: var(--ink);
+  font-size: 16px;
+}
+@media (max-width: 960px) {
+  .studio[data-page='games'] {
+    --column-w: 766px;
+  }
+}
+@media (max-width: 650px) {
+  .game-description {
+    margin-top: 19px;
+  }
+  .game-description header {
+    gap: 4px 10px;
+  }
+  .game-description h2 {
+    font-size: 17px;
+  }
+  .game-description header :is(a, button) {
+    font-size: 12px;
+  }
+  .game-description p.game-quote {
+    margin-top: 10px;
+  }
+  .game-entry + .game-entry {
+    margin-top: 46px;
+  }
+  .game-visual,
+  .stills,
+  .still-main {
+    border-radius: 8px;
+  }
+  .still-prev {
+    left: 0;
+  }
+  .still-next {
+    right: 0;
+  }
+}

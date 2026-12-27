@@ -1,5 +1,6 @@
 'use client';
 
+import { PlayCircle } from '@/components/Kubai';
 import React, { useEffect, useRef, useState } from 'react';
 import CialloIssueDemo from './CialloIssueDemo';
 
@@ -145,10 +146,7 @@ export default function CialloParticleBanner() {
               transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="sm:w-4 sm:h-4">
-              <circle cx="12" cy="12" r="10"/>
-              <polygon points="10 8 16 12 10 16 10 8"/>
-            </svg>
+            <PlayCircle size={14} className="sm:w-4 sm:h-4"/>
             <span>查看演示</span>
           </button>
         </div>

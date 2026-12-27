@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Link as LinkIcon } from 'lucide-react';
+import { Check, Link as LinkIcon } from '@/components/Kubai';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 export function CopyUrlButton({ label = 'Copy link' }: { label?: string }) {
@@ -28,7 +28,7 @@ export function CopyUrlButton({ label = 'Copy link' }: { label?: string }) {
         />
         <Check
           className="absolute inset-0 h-4 w-4 transition-all duration-300 ease-quint"
-          style={{ opacity: copied ? 1 : 0, transform: copied ? 'none' : 'scale(0.6)', color: 'var(--accent-green)' }}
+          style={{ opacity: copied ? 1 : 0, transform: copied ? 'none' : 'scale(0.6)', color: 'var(--ink)' }}
           strokeWidth={2}
         />
       </span>

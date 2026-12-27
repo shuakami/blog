@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronRight } from '@/components/Kubai';
 import Image from 'next/image';
 
 // 样式常量
@@ -85,26 +86,7 @@ export default function DeveloperCard({ developer }: DeveloperCardProps) {
 
             {/* 箭头 */}
             <div className="shrink-0 text-black/20 dark:text-white/20 group-hover:text-black/40 dark:group-hover:text-white/40 transition-colors">
-              <svg 
-                className="w-6 h-6 transform transition-transform group-hover:translate-x-1" 
-                viewBox="0 0 24 24" 
-                fill="none"
-              >
-                <path 
-                  d="M13.75 6.75L19.25 12L13.75 17.25" 
-                  stroke="currentColor" 
-                  strokeWidth="1.5" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                />
-                <path 
-                  d="M19 12H4.75" 
-                  stroke="currentColor" 
-                  strokeWidth="1.5" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <ChevronRight className="w-6 h-6 transform transition-transform group-hover:translate-x-1"/>
             </div>
           </div>
 

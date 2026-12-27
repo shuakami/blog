@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/Kubai';
 import type { NavItem } from '@/lib/types';
 import { ThemeToggle } from './ThemeToggle';
 import { NowPlayingRow } from './NowPlayingRow';

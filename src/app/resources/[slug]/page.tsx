@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ChevronLeft, Download } from '@/components/Kubai';
 import { getResourceBySlug, getResources } from '@/utils/resources';
 import { CodeCopyButton } from '@/components/CodeCopyButton';
 import { DesignPreview } from '@/components/DesignPreview';
@@ -50,19 +50,20 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
     ['Format', resource.format],
     ['Size', resource.size],
     ['Updated', resource.lastUpdated],
-  ].filter((row): row is [string, string] => Boolean(row[1]));
+  ].filter((row): row is [string, string] => Boolean(row[1]) && row[1] !== '$undefined');
 
-  const firstParagraph = resource.sample?.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]+>/g, '').trim();
-  const showDescription = Boolean(resource.description) && firstParagraph !== resource.description?.trim();
+  const intro = resource.sample?.replace(/<[^>]+>/g, '').replace(/\s+/g, '') ?? '';
+  const description = resource.description?.replace(/\s+/g, '') ?? '';
+  const showDescription = description.length > 0 && !intro.startsWith(description);
 
   return (
-    <article className="mx-auto w-full max-w-(--column-w) px-6 pb-8 pt-8 md:px-0 md:pt-14">
+    <article className={resource.type === 'command' ? 'resource-paper command-paper' : 'resource-paper'}>
       <nav className="flex items-center justify-between">
         <Link href={'/resources' as never} className="pill">
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           <span>Resources</span>
         </Link>
-        {resource.downloadUrl && (
+        {resource.downloadUrl && /^(https?:\/\/|\/)/i.test(resource.downloadUrl) && (
           <a href={resource.downloadUrl} target="_blank" rel="noopener noreferrer" className="pill">
             <Download className="h-4 w-4" strokeWidth={1.75} />
             <span>Download</span>
@@ -73,7 +74,9 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
       <header className="mt-12 md:mt-20">
         <h1 className="display text-[clamp(2rem,4vw,3.75rem)]">{resource.title}</h1>
         {showDescription && (
-          <p className="mt-5 text-[1.0625rem] md:text-[1.25rem] leading-[1.6] text-ink-body">{resource.description}</p>
+          <p className="mt-5 text-[1.0625rem] md:text-[1.25rem] leading-[1.6] text-ink-body">
+            {resource.description}
+          </p>
         )}
         {facts.length > 0 && (
           <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem]">

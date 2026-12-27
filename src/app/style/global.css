@@ -149,7 +149,8 @@ html {
 }
 
 body {
-  font-family: var(--font-inter), var(--font-noto-sans-sc), system-ui, -apple-system,
+  --font-song: 'Shuakami Song', 'Noto Serif SC Variable', 'Songti SC', 'STSong', SimSun, var(--font-noto-sans-sc);
+  font-family: var(--font-inter), var(--font-song), system-ui, -apple-system,
     BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   font-weight: 500;
   font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1, 'cv05' 1;
@@ -612,108 +613,6 @@ html.dark-scrollbar {
   --viewer-bg: rgba(20, 15, 13, 0.94);
 }
 
-.link-card {
-  position: fixed;
-  z-index: 9999;
-  display: block;
-  overflow: hidden;
-  color: var(--ink-body);
-  text-decoration: none;
-  background: var(--pop-bg);
-  border-radius: 14px;
-  box-shadow: var(--pop-shadow);
-  will-change: transform, opacity;
-}
-.link-card-media {
-  margin: 6px 6px 0;
-  aspect-ratio: 1.91 / 1;
-  overflow: hidden;
-  border-radius: 9px;
-  background: rgba(var(--ink-rgb), 0.05);
-}
-.link-card-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transform: scale(1.03);
-  transition:
-    opacity 320ms var(--ease-out-quint),
-    transform 600ms var(--ease-out-quint);
-}
-.link-card-media img[data-ready='true'] {
-  opacity: 1;
-  transform: none;
-}
-.link-card-text {
-  display: flex;
-  flex-direction: column;
-  padding: 0.8rem 0.95rem 0.9rem;
-}
-.link-card-source {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-  font-size: 0.75rem;
-  line-height: 1;
-  color: var(--ink-3);
-}
-.link-card-arrow {
-  transition: transform 260ms var(--ease-out-quint), color 260ms var(--ease-out-quint);
-}
-.link-card:hover .link-card-arrow {
-  color: var(--ink);
-  transform: translate(1.5px, -1.5px);
-}
-.link-card-title {
-  margin-top: 0.55rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-.link-card-title-quiet {
-  font-weight: 500;
-  color: var(--ink-2);
-  word-break: break-all;
-}
-.link-card-desc {
-  margin-top: 0.3rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-.link-card-bone {
-  display: block;
-  height: 0.6rem;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(var(--ink-rgb), 0.06) 0%,
-    rgba(var(--ink-rgb), 0.12) 50%,
-    rgba(var(--ink-rgb), 0.06) 100%
-  );
-  background-size: 200% 100%;
-  animation: bone 1.2s linear infinite;
-}
-.link-card-bone:first-of-type {
-  height: 0.8rem;
-}
-@keyframes bone {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
-
 /* Image viewer. */
 .viewer {
   position: fixed;
@@ -940,3 +839,82 @@ html.dark-scrollbar {
 .menu-mark .hedera {
   margin-left: 0;
 }
+
+/* Reader overlays are portalled out of the article so long code blocks
+   and the reading progress layer cannot crop the controls. */
+.read-float {
+  --tip-color: #2e3036;
+  --tip-gray: #70737b;
+  --tip-soft: rgb(46 48 54 / .058);
+  position: fixed;
+  z-index: 140;
+  color: var(--tip-color);
+  font: 500 13px/1.4 var(--font-inter), var(--font-noto-sans-sc), sans-serif;
+  background: rgb(255 255 255 / .973);
+  -webkit-backdrop-filter: blur(23px) saturate(1.25);
+  backdrop-filter: blur(23px) saturate(1.25);
+  box-shadow: 0 0 0 .5px rgb(32 36 45 / .08), 0 2px 4px rgb(32 36 45 / .055), 0 8px 24px -7px rgb(32 36 45 / .18);
+}
+.dark .read-float {
+  --tip-color: #f7f7f9;
+  --tip-gray: #b9b9c1;
+  --tip-soft: #ffffff12;
+  background: rgb(40 41 46 / .97);
+  box-shadow: 0 0 0 .5px #ffffff20, 0 9px 26px -8px #0006;
+}
+.read-float button {
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  transition: background .16s, transform .18s, color .18s;
+}
+.read-float button:hover, .read-float button:focus-visible { background: var(--tip-soft); }
+.read-float button:active { transform: scale(.955); }
+.read-action-icon { display: grid; place-items: center; width: 17px; }
+.read-float [data-done='true'] .read-action-icon { animation: read-check .24s var(--jump); color: #219464; }
+@keyframes read-check { from { opacity: 0; transform: scale(.65); } }
+.reading-preview {
+  border-radius: 19px;
+  overflow: hidden;
+  box-shadow: 0 0 0 .5px rgb(32 36 45 / .08), 0 2px 5px rgb(32 36 45 / .04), 0 14px 36px -11px rgb(32 36 45 / .2);
+}
+.reading-preview > a { display: block; padding: 15px 17px 16px; text-decoration: none; color: inherit; }
+.reading-preview > button { position: absolute; top: 8px; right: 9px; width: 31px; height: 31px; color: var(--tip-gray); }
+.reading-source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tip-gray);
+  padding-right: 28px;
+}
+.reading-source img { width:16px; height:16px; border-radius:4px; }
+.reading-source span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.reading-source svg { flex: none; }
+.reading-source svg:last-child { transition: transform .24s var(--arrive); margin-left: -3px; }
+.reading-preview a:hover .reading-source svg:last-child { transform: translate(1px, -1px); }
+.reading-preview strong, .reading-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.reading-preview strong { text-wrap: balance; margin-top: 11px; font-size: 15px; letter-spacing: -.018em; font-weight: 630; }
+.reading-excerpt { color: var(--tip-gray); margin-top: 4px; line-height: 1.48; font-weight: 410; }
+.studio .reader .markdown-body.plain ::selection { color: inherit; background: #80a4ff47; }
+.studio .reader .markdown-body.plain a[href^='http'] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .26em;
+  text-decoration-style: dashed;
+  text-decoration-color: currentColor;
+  transition: color .16s;
+}
+.studio .reader .markdown-body.plain a[href^='http']:hover { color: #416dd1; }
+.dark .studio .reader .markdown-body.plain a[href^='http']:hover { color: #a4bfff; }

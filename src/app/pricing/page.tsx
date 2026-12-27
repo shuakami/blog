@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-24">
+    <div className="info-sheet pricing-sheet mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-24">
       {/* Title */}
       <header className="mb-12 sm:mb-16">
         <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium tracking-tight text-black dark:text-white mb-3 sm:mb-4">

@@ -11,6 +11,7 @@ import React, {
   createContext,
   useContext,
 } from "react"
+import { preload } from "react-dom"
 import { create } from "zustand"
 import { persist, createJSONStorage, StateStorage } from "zustand/middleware"
 import { useShallow } from "zustand/react/shallow"
@@ -281,6 +282,16 @@ type AudioContextType = { audioRef: React.RefObject<HTMLAudioElement | null> }
 const AudioCtx = createContext<AudioContextType | null>(null)
 
 /* ========= 公共 Hook ========= */
+// Resolve only the visible artwork on navigation intent. No audio is requested.
+export function warmMusicCovers() {
+  const { playlist, currentSongIndex } = useMusicPlayerStore.getState()
+  if (!playlist.length || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
+  for (const offset of [0, -1, 1, -2, 2, -3, 3]) {
+    const cover = playlist[(currentSongIndex + offset % playlist.length + playlist.length) % playlist.length]?.coverUrl
+    if (cover) preload(cover, { as: "image", fetchPriority: offset === 0 ? "high" : "low" })
+  }
+}
+
 export function useMusicPlayer() {
   const audioCtx = useContext(AudioCtx)
   if (!audioCtx) throw new Error("useMusicPlayer must be used within a MusicPlayerProvider")

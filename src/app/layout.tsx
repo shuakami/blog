@@ -1,9 +1,21 @@
 import './style/global.css';
+import './style/song.css';
+import './style/notebook.css';
+import './style/collection.css';
+import './style/artwork.css';
+import './style/motion.css';
+import './style/album.css';
+import './style/summer.css';
+import './style/studio.css';
+import './style/glass.css';
+import './style/pages.css';
+import './style/folio.css';
+import './style/leaves.css';
+import './style/orbit.css';
 import type { Metadata } from 'next';
 import { Inter, Geist_Mono, Noto_Sans_SC } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import { LayoutClient } from '@/components/LayoutClient';
-import { NAV_ITEMS } from '@/lib/navigation';
 import { MusicPlayerProvider } from '@/hooks/use-music-player';
 import { GlobalMusicPlayer } from '@/components/music/global-music-player';
 
@@ -63,16 +75,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <link rel="preload" href="/type/front.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script src="https://stats.axtn.net/api/script.js" data-site-id="2dd9cfab9c53" defer />
       </head>
       <body className={`${inter.variable} ${geistMono.variable} ${notoSansSC.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <MusicPlayerProvider>
-            <LayoutClient navItems={NAV_ITEMS} siteName="Shuakami">
-              {children}
-            </LayoutClient>
+            <LayoutClient>{children}</LayoutClient>
             <GlobalMusicPlayer />
           </MusicPlayerProvider>
         </ThemeProvider>

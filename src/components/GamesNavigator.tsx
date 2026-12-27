@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from '@/components/Kubai';
 import React, { useEffect, useState } from 'react';
 
 interface GamesNavigatorProps {
@@ -82,9 +83,7 @@ export default function GamesNavigator({ gameCount, gameTitles = [] }: GamesNavi
           className="inline-flex items-center justify-center w-8 h-8 rounded-full text-black/40 dark:text-white/40 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed opacity-0 group-hover:opacity-100 transition-opacity duration-200"
           aria-label="上一个游戏"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 15L12 9L6 15" strokeLinecap="square" />
-          </svg>
+          <ChevronDown size={16} className="rotate-180"/>
         </button>
 
         <div 
@@ -133,9 +132,7 @@ export default function GamesNavigator({ gameCount, gameTitles = [] }: GamesNavi
           className="inline-flex items-center justify-center w-8 h-8 rounded-full text-black/40 dark:text-white/40 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed opacity-0 group-hover:opacity-100 transition-opacity duration-200"
           aria-label="下一个游戏"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M6 9L12 15L18 9" strokeLinecap="square" />
-          </svg>
+          <ChevronDown size={16}/>
         </button>
       </div>
 

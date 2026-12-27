@@ -2,7 +2,7 @@ import { type Track } from '@/utils/netease';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Image from 'next/image';
-import { Play, Pause, SkipBack, SkipForward } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward } from '@/components/Kubai';
 import clsx from 'clsx';
 import { useTheme } from 'next-themes';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';

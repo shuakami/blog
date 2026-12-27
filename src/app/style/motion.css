@@ -1,0 +1,522 @@
+/* A cat crosses a white stage. The display wakes, the strap catches up,
+   and the same sprite follows a jump from the LCD to the wordmark. */
+:root {
+  --arrive: cubic-bezier(0.18, 0.85, 0.23, 1);
+  --jump: cubic-bezier(0.2, 0.84, 0.26, 1.16);
+}
+.wake-up {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  pointer-events: none;
+  z-index: 105;
+  color: var(--ink);
+}
+.wake-sprite {
+  position: relative;
+  width: 68px;
+  transform: translateX(-6px);
+}
+.ink-cat {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+.tiny-sun {
+  position: absolute;
+  width: 15px;
+  right: -6px;
+  top: 0;
+}
+.hello-name,
+.play-link {
+  display: inline-block;
+  position: relative;
+}
+.play-link svg {
+  position: absolute;
+  top: 96%;
+  left: -4%;
+  width: 112%;
+  height: auto;
+  color: #fb6821;
+  overflow: visible;
+}
+.cat-landing {
+  position: absolute;
+  right: 0.1em;
+  bottom: 0.91em;
+  width: 1.35em;
+  font-size: inherit;
+  cursor: pointer;
+  pointer-events: none;
+  padding: 0;
+  color: var(--ink);
+  z-index: 3;
+}
+.cat-landing[data-away='true'] {
+  pointer-events: auto;
+}
+.cat-landing .ink-cat {
+  opacity: 0;
+  transform-origin: 40% 100%;
+  pointer-events: none;
+}
+.cat-landing[data-away='true'] .ink-cat {
+  opacity: 1;
+}
+.cat-landing > i {
+  position: absolute;
+  left: 40%;
+  bottom: 0;
+  width: 12px;
+  aspect-ratio: 1;
+  background: #ffb021;
+  opacity: 0;
+  clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+}
+.cat-landing > i:nth-child(3n) {
+  background: #ff6924;
+  width: 17px;
+}
+.landing .hello {
+  position: relative;
+  z-index: 4;
+  pointer-events: none;
+}
+.landing .hello a {
+  pointer-events: auto;
+}
+.landing .wake-up {
+  display: none;
+}
+.stage .machine .panel {
+  position: absolute;
+  cursor: zoom-in;
+  display: block;
+  border: 0;
+  width: calc(100% - 52em);
+  padding: 0;
+}
+.cat-origin {
+  position: absolute;
+  left: 50%;
+  top: 88%;
+  width: 0;
+  height: 0;
+}
+.stage .rig {
+  transition:
+    scale 0.44s var(--arrive),
+    rotate 0.48s var(--arrive),
+    opacity 0.25s,
+    translate 0.46s var(--arrive);
+}
+.stage .desk-exhibit {
+  position: absolute;
+  width: min(100%, 670px, 80svh);
+  pointer-events: none;
+}
+@media (min-width: 941px) {
+  .stage[data-preview='true'] .rig {
+    scale: 0.65;
+    rotate: 21deg;
+    opacity: 0;
+    translate: 16% 50%;
+    pointer-events: none;
+  }
+  .stage[data-play='true'] .rig {
+    scale: 1.09;
+    rotate: -10deg;
+  }
+}
+@media (max-width: 940px) {
+  .desk-exhibit {
+    display: none !important;
+  }
+  .cat-landing {
+    width: 1.12em;
+  }
+}
+.coast {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  overflow: hidden;
+  background: #1b2350;
+  color: white;
+}
+.coast::backdrop {
+  background: transparent;
+}
+body:has(.coast[open]) {
+  overflow: hidden;
+}
+.coast-view,
+.coast-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.coast-view canvas {
+  image-rendering: pixelated;
+  object-fit: cover;
+  object-position: 50% 88%;
+}
+.coast-view {
+  cursor: pointer;
+}
+.coast-close,
+.sky-controls {
+  position: absolute;
+  padding: 5px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #1723416e;
+  backdrop-filter: blur(15px);
+  box-shadow: inset 0 0 0 1px #fff3;
+}
+.coast-close {
+  top: max(24px, env(safe-area-inset-top));
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+.sky-controls {
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.sky-controls button {
+  height: 40px;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.sky-controls button[aria-pressed='true'] {
+  background: #fff;
+  color: #282637;
+}
+.sky-controls button:hover:not([aria-pressed='true']),
+.coast-close:hover {
+  background: #162441a6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wake-sprite .ink-cat {
+    animation: hop 0.49s ease-in-out infinite alternate;
+    transform-origin: 50% 100%;
+  }
+  .tiny-sun {
+    animation: star-spin 1s linear infinite;
+  }
+  .cat-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 3.75s ease infinite;
+  }
+  .cat-tail {
+    transform-origin: 21px 20px;
+    animation: tail-flick 1.42s ease-in-out infinite alternate;
+  }
+  .landing .wake-up {
+    display: grid;
+    animation: wake 820ms var(--arrive) both;
+  }
+  .landing .mast,
+  .landing .hello h1,
+  .landing .hello p,
+  .landing .bio,
+  .landing .desk-section,
+  .shelf-heading,
+  .reader-heading,
+  .reader-copy,
+  .about-copy > * {
+    animation: type-in 0.68s var(--arrive) backwards;
+  }
+  .landing .mast {
+    animation-delay: 0.32s;
+  }
+  .landing .hello h1 {
+    animation-delay: 0.39s;
+  }
+  .landing .hello p {
+    animation-delay: 0.48s;
+  }
+  .landing .bio {
+    animation-delay: 0.57s;
+  }
+  .landing .desk-section {
+    animation-delay: 0.65s;
+  }
+  .landing .desk-projects {
+    animation-delay: 0.73s;
+  }
+  .landing .rig {
+    animation: drop-in 1.07s 0.27s var(--arrive) backwards;
+  }
+  .landing .charm {
+    animation: pendulum 1.43s 0.42s var(--arrive) backwards;
+  }
+  .landing .panel canvas {
+    animation: power-on 0.65s 0.68s var(--arrive) backwards;
+  }
+  .play-link path {
+    animation: pencil 0.58s 0.89s var(--arrive) backwards;
+  }
+  .stage .desk-exhibit .exhibit,
+  .shelf-view .exhibit {
+    animation: present 0.48s var(--arrive) both;
+  }
+  .work-summary {
+    animation: type-in 0.42s var(--arrive) backwards;
+  }
+  .work-index a {
+    animation: type-in 0.56s var(--arrive) backwards;
+    animation-delay: calc(var(--n) * 34ms);
+  }
+  .reader-copy {
+    animation-delay: 90ms;
+  }
+  .coast[open] {
+    animation: to-sea 0.76s cubic-bezier(0.63, 0, 0.15, 1) both;
+  }
+  .sky-controls,
+  .coast-close {
+    animation: control-in 0.5s 0.52s var(--arrive) backwards;
+  }
+  .coast-view canvas {
+    animation: dawn 0.4s ease both;
+  }
+  .desk-section > a {
+    transition:
+      translate 0.35s var(--arrive),
+      color 0.2s;
+  }
+  .desk-section > a:hover {
+    translate: 6px 0;
+  }
+}
+@keyframes hop {
+  0% {
+    transform: translateY(5%) scale(1.1, 0.89);
+  }
+  70%,
+  100% {
+    transform: translateY(-25%) scale(0.96, 1.08);
+  }
+}
+@keyframes star-spin {
+  to {
+    rotate: 180deg;
+  }
+}
+@keyframes tail-flick {
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes blink {
+  0%,
+  90%,
+  98%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.09);
+  }
+}
+@keyframes wake {
+  0%,
+  38% {
+    clip-path: circle(100vmax);
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(0);
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@keyframes type-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(6px);
+  }
+}
+@keyframes drop-in {
+  0% {
+    opacity: 0;
+    transform: translate(18%, -79%) rotate(51deg) scale(0.26);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(-1%, 4%) rotate(-8deg) scale(1.03);
+  }
+  82% {
+    transform: translateY(-0.8%) rotate(1.9deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pendulum {
+  from {
+    transform: rotate(-63deg);
+  }
+  42% {
+    transform: rotate(6deg);
+  }
+  65% {
+    transform: rotate(-20deg);
+  }
+  83% {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(-11deg);
+  }
+}
+@keyframes power-on {
+  from {
+    opacity: 0;
+    transform: scale(0.04, 0.01);
+  }
+  34% {
+    opacity: 1;
+    filter: brightness(4);
+    transform: scale(1, 0.018);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes pencil {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes present {
+  from {
+    opacity: 0;
+    transform: translateY(65px) scale(0.68) rotate(-14deg);
+  }
+}
+@keyframes to-sea {
+  from {
+    clip-path: circle(var(--source-r) at var(--source-x) var(--source-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--source-x) var(--source-y));
+  }
+}
+@keyframes control-in {
+  from {
+    opacity: 0;
+    translate: 0 15px;
+  }
+}
+@keyframes dawn {
+  from {
+    opacity: 0.3;
+    filter: brightness(1.55);
+  }
+}
+.stage[data-preview='false'] .desk-exhibit {
+  opacity: 0;
+  transform: scale(0.8) rotate(14deg) translateY(-10%);
+  transition:
+    opacity 0.18s,
+    transform 0.22s var(--arrive);
+}
+.stats-space {
+  min-height: 133px;
+}
+.landing .hello-name {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-copy a,
+  .elsewhere a {
+    transition:
+      translate 0.23s var(--arrive),
+      color 0.23s;
+  }
+  .elsewhere a:hover {
+    translate: 0 -2px;
+  }
+  .activity > dl {
+    animation: type-in 0.46s var(--arrive) backwards;
+  }
+  .mast nav > a {
+    position: relative;
+  }
+  .mast nav > a:after {
+    content: '';
+    position: absolute;
+    inset: auto 0 6px;
+    height: 1.5px;
+    background: #ff6829;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.22s var(--arrive);
+  }
+  .mast nav > a:hover:after {
+    transform: scaleX(1);
+  }
+}
+
+body:has(.studio[data-page='music']) {
+  background: #0b0b0e;
+  color-scheme: dark;
+}
+.studio[data-page='music'] > .mast {
+  display: none;
+}
+.route-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  background: #0b0b0e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-crossfade='music']::view-transition-group(root) {
+    animation-duration: 380ms;
+  }
+  html[data-crossfade='music']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    animation: leave-room 365ms cubic-bezier(.32,0,.22,1) both;
+    z-index: 1;
+  }
+  html[data-crossfade='music']::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  @keyframes leave-room {
+    to { opacity: 0; transform: scale(1.024); }
+  }
+}

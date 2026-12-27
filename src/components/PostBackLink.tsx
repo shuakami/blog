@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft as ArrowLeft } from '@/components/Kubai';
 import { cameFrom } from '@/lib/nav-trail';
 
 const LABELS: [string, string][] = [
@@ -18,7 +18,11 @@ const LABELS: [string, string][] = [
 function labelFor(url: string) {
   const path = url.split(/[?#]/)[0];
   if (path === '/') return 'Index';
-  return LABELS.find(([prefix]) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? 'Back';
+  return (
+    LABELS.find(
+      ([prefix]) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`),
+    )?.[1] ?? 'Back'
+  );
 }
 
 export function PostBackLink() {

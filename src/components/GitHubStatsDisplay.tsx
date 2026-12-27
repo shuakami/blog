@@ -19,12 +19,8 @@ export function GitHubStatsHeader({
   const contributions = stats?.contributions ?? fallbackContributions;
 
   return (
-    <p className="mt-8 text-[1.0625rem] md:text-[1.3125rem] leading-[1.6] tracking-[-0.015em] text-ink-body">
-      Here be the things I have made. They have been given{' '}
-      <span className={`font-semibold text-ink ${isLoading ? 'opacity-50' : ''}`}>{totalStars.toLocaleString('en-US')}</span> stars, are
-      used by some <span className="font-semibold text-ink">{fallbackUsers}</span> souls, and cost me{' '}
-      <span className={`font-semibold text-ink ${isLoading ? 'opacity-50' : ''}`}>{contributions.toLocaleString('en-US')}</span>{' '}
-      commits in the twelvemonth past.
+    <p className="mt-5 text-[15px] leading-[1.8] text-ink-2" aria-busy={isLoading}>
+      GitHub 收到了 {totalStars.toLocaleString('en-US')} 颗星，工具有 {fallbackUsers} 位使用者，过去一年有 {contributions.toLocaleString('en-US')} 次贡献。
     </p>
   );
 }

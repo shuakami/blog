@@ -1,0 +1,141 @@
+.api-scene {
+  position: absolute;
+  inset: 0;
+  color: #22232b;
+}
+.api-client {
+  position: absolute;
+  left: 64em;
+  top: 63em;
+  width: 437em;
+  height: 296em;
+  transform: rotate(-6deg);
+  background: #fff;
+  padding: 24em;
+  border-radius: 24em;
+  box-shadow:
+    0 0 0 1em #302d4510,
+    0 2em 4em #2a243209,
+    0 14em 33em -10em #1a12311f;
+}
+.api-title {
+  font-size: 25em;
+  font-weight: 660;
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  letter-spacing: -0.047em;
+}
+.api-title i {
+  width: 0.98em;
+  height: 0.98em;
+  mask: url(/works/uapi.svg) center/contain no-repeat;
+  background: #212737;
+}
+.api-title small {
+  margin-left: auto;
+  color: #888992;
+  font-size: 0.57em;
+  letter-spacing: 0;
+  font-weight: 450;
+}
+.api-request {
+  display: flex;
+  align-items: center;
+  margin: 19em 0 17em;
+  padding: 10em 0 17em;
+  border-bottom: 1em solid #eeedf2;
+}
+.api-request b {
+  font-size: 15em;
+  color: #3363e8;
+  margin-right: 0.85em;
+  font-weight: 660;
+}
+.api-client code {
+  font:
+    16em/1.62 ui-monospace,
+    monospace;
+  letter-spacing: -0.03em;
+}
+.api-response {
+  font:
+    16em/2.18 var(--font-geist-mono),
+    monospace;
+  letter-spacing: -0.025em;
+}
+.api-response div {
+  display: grid;
+  grid-template-columns: 4.4em 1fr;
+}
+.api-response dt {
+  color: #737480;
+}
+.api-response dd {
+  color: #24304a;
+}
+.api-response div:first-child dd {
+  color: #c45922;
+}
+.api-success {
+  position: absolute;
+  top: 19.2em;
+  left: 2.7em;
+  color: #13875a;
+  background: white;
+  transform: rotate(5deg);
+  font-size: 19em;
+  font-weight: 610;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  display: flex;
+  align-items: center;
+  gap: 0.46em;
+  border-radius: 1.6em;
+  padding: 0.84em 1.12em 0.84em 0.9em;
+  box-shadow:
+    0 0 0 1px #1d15230a,
+    0 0.16em 0.4em #2c1c1708,
+    0 0.42em 1.3em #23253010;
+}
+.api-success svg {
+  color: #2e3036;
+  width: 1.32em;
+  height: 1.32em;
+}
+.api-success span {
+  margin-left: 0.45em;
+  color: #888991;
+  font-size: 0.79em;
+  font-weight: 430;
+}
+.api-sticker {
+  position: absolute;
+  left: 357em;
+  top: 190em;
+  width: 195em;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 1em 1.4em #2c1c1714) drop-shadow(2em 6em 6em #2820211b);
+}
+.api-rays {
+  position: absolute;
+  left: 502em;
+  top: 158em;
+  width: 54em;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .api-sticker,
+  .api-rays,
+  .api-success {
+    transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.22, 1);
+  }
+  .showpiece:hover .api-sticker {
+    transform: translateY(-8em) rotate(15deg);
+  }
+  .showpiece:hover .api-rays {
+    transform: translate(4em, -7em) scale(1.1);
+  }
+  .showpiece:hover .api-success {
+    transform: translateY(3px) rotate(2deg);
+  }
+}

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div className="info-sheet privacy-sheet mx-auto px-4 md:px-6 py-16 md:py-24">
       {/* 页面标题 */}
       <header className="mb-16">
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium tracking-tight text-black dark:text-white mb-4">

@@ -1,0 +1,28 @@
+// The same ink-blue cat from the sea wall. Its back feet sit on y=23,
+// the scarf follows the jump, and its tail curls from behind the haunch.
+export function Cat() {
+  return (
+    <svg className="ink-cat" viewBox="0 0 36 24" fill="currentColor" shapeRendering="crispEdges" aria-hidden>
+      <path className="cat-tail" d="M19 20H26V18H29V15H31V11H34V17H32V20H30V22H26V23H19Z" />
+      <path d="M8 2H10V4H12V6H18V4H20V2H22V8H23V14H21V16H20V19H22V23H7V19H9V16H8V14H6V8H8Z" />
+      <g className="cat-eyes" fill="#ffdf7a">
+        <path d="M9 9h2v3H9zM17 9h2v3h-2z" />
+      </g>
+      <path d="M13 12h2v1h-2z" fill="#eca085" />
+      <path d="M9 15H21V17H9ZM9 16H4V18H1V20H6V18H9Z" fill="#ff5d1a" />
+    </svg>
+  );
+}
+
+export function WakeUp() {
+  return (
+    <div className="wake-up" role="status" aria-label="正在加载">
+      <div className="wake-sprite">
+        <Cat />
+        <svg className="tiny-sun" viewBox="0 0 16 16" aria-hidden>
+          <path fill="#ff9e11" d="M7 0H9V4H11V6H16V9H11V11H9V16H7V11H5V9H0V6H5V4H7Z" />
+        </svg>
+      </div>
+    </div>
+  );
+}

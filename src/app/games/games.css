@@ -1,0 +1,105 @@
+.games-log .game-entry {
+  scroll-margin-top: 68px;
+}
+.game-description header .store-mark {
+  height: 16px;
+  width: 16px;
+  color: var(--ink);
+  display: block;
+}
+.game-description header > a,
+.game-entry .film a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.folio .games-log .game-description header .game-object-toggle {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  overflow-clip-margin: 7px;
+  width: 43px;
+  height: 40px;
+  flex: none;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.game-object-toggle .tiny-souvenir.souvenir {
+  position: absolute;
+  top: calc(50% - 277px);
+  left: calc(50% - 280px);
+  display: block;
+  line-height: 1;
+  font-size: 1px;
+  width: 560px;
+  height: 554px;
+  transform: scale(0.073);
+  transform-origin: center;
+  pointer-events: none;
+  text-align: left;
+  transition: transform 0.35s var(--jump);
+}
+.game-object-toggle .tiny-souvenir .object {
+  animation: none;
+}
+.game-object-toggle .game-photo-thumb {
+  width: 37px;
+  height: 24px;
+  border-radius: 3px;
+  object-fit: cover;
+  rotate: 5deg;
+  box-shadow: 0 2px 5px #1725321f;
+  transition: transform 0.34s var(--jump);
+}
+.game-description header .game-object-toggle:hover .tiny-souvenir {
+  transform: scale(0.098) rotate(-6deg);
+}
+.game-description header .game-object-toggle:active .tiny-souvenir {
+  transform: scale(0.064);
+}
+.game-description header .game-object-toggle:hover .game-photo-thumb {
+  transform: scale(1.2) rotate(3deg);
+}
+@media (max-width: 550px) {
+  .folio .games-log .game-description header {
+    column-gap: 12px;
+  }
+  .folio .games-log .game-description header .game-object-toggle {
+    width: 34px;
+    height: 35px;
+  }
+  .game-object-toggle .tiny-souvenir.souvenir {
+    transform: scale(0.058);
+  }
+  .game-description header .store-mark {
+    width: 15px;
+    height: 15px;
+  }
+  .game-description header > a {
+    gap: 4px;
+  }
+}
+@media (max-width: 374px) {
+  .game-description header > a span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+  .game-description header > a {
+    min-width: 25px;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-entry .game-visual > .paper-stage,
+  .game-entry .game-visual > .stills {
+    animation: game-swap 0.32s var(--arrive) backwards;
+  }
+  @keyframes game-swap {
+    from {
+      opacity: 0.2;
+      scale: 0.985;
+    }
+  }
+}

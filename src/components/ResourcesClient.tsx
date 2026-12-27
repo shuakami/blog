@@ -1,303 +1,284 @@
 'use client';
-
-import React, { useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Check, Copy, Download } from 'lucide-react';
+import { Atlas, isAtlas } from './resources/Atlas';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
+import { printLake } from './summer/Dream';
+import type { Resource } from '@/utils/resources';
+import { GlassSwitch } from './shell/GlassSwitch';
+import { Search, Check, Copy, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
+import '../app/style/reference.css';
 
-interface Resource {
-  title: string;
-  description: string;
-  slug: string;
-  type?: string;
-  format?: string;
-  size?: string;
-  lastUpdated?: string;
-  downloadUrl?: string;
-  tags?: string[];
-  sample?: string;
+const groups = ['Resources', 'Commands', 'Designs'];
+const keys = ['resources', 'commands', 'design'];
+const category = (r: Resource) => (r.type === 'command' ? 1 : r.type === 'design' ? 2 : 0);
+const wallpaper: Resource = {
+  title: '夏日湖畔',
+  slug: 'summer-print',
+  description: '像素壁纸，提供横屏和竖屏两种尺寸。',
+  format: 'PNG',
+  type: '壁纸',
+  tags: [],
+  details: {},
+  usage: [],
+};
+function source(r: Resource) {
+  if (!r.sample || !category(r) || typeof document === 'undefined') return '';
+  const el = document.createElement('template');
+  el.innerHTML = r.sample;
+  return (el.content.querySelector('pre code, pre') || el.content.querySelector('code'))?.textContent?.trim() || '';
 }
-
-interface ResourcesClientProps {
-  resources: Resource[];
-}
-
-// 解码 HTML 实体
-function decodeHtmlEntities(text: string): string {
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = text;
-  return textarea.value;
-}
-
-// 从 HTML 内容中提取代码块（支持 tsx/jsx/typescript）
-function extractCodeFromHtml(html: string): string {
-  const match = html.match(/<code[^>]*>([\s\S]*?)<\/code>/);
-  if (match) {
-    const code = match[1].replace(/<[^>]*>/g, '').trim();
-    return decodeHtmlEntities(code);
-  }
-  return '';
-}
-
-// 从 HTML 内容中提取描述（代码块之前的文本）
-function extractDescriptionFromHtml(html: string): string {
-  const parts = html.split(/<pre[^>]*>/);
-  if (parts[0]) {
-    return parts[0].replace(/<[^>]*>/g, '').trim();
-  }
-  return '';
-}
-
-export default function ResourcesClient({ resources }: ResourcesClientProps) {
-  const [activeTab, setActiveTab] = useState<'resources' | 'commands' | 'design'>('resources');
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('resources-tab') as 'resources' | 'commands' | 'design';
-    if (saved) {
-      setActiveTab(saved);
-    }
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (isHydrated) {
-      localStorage.setItem('resources-tab', activeTab);
-    }
-  }, [activeTab, isHydrated]);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [designFilter, setDesignFilter] = useState<string | null>(null);
-
-  // 分离普通资源、命令资源和设计资源
-  const normalResources = resources.filter(r => r.type !== 'command' && r.type !== 'design');
-  const commandResources = resources.filter(r => r.type === 'command');
-  const designResources = resources.filter(r => r.type === 'design');
-
-  const copyToClipboard = async (command: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch (err) {
-      console.error('copy failed', err);
-    }
-  };
-
-  const shouldBlockPreviewNavigation = (target: EventTarget | null) => {
-    const node = target as HTMLElement | null;
-    if (!node) return false;
-    return Boolean(
-      node.closest(
-        'button, [role="button"], input, textarea, select, label, a, [data-prevent-preview-nav="true"]'
-      )
-    );
-  };
-
-  const tabs = [
-    { id: 'resources' as const, label: 'Resources', count: normalResources.length },
-    { id: 'commands' as const, label: 'Commands', count: commandResources.length },
-    { id: 'design' as const, label: 'Designs', count: designResources.length },
-  ];
-
-  const header = (
-    <header className="max-w-[46rem]">
-      <h1 className="display text-[clamp(2.125rem,5vw,5rem)]">Resources</h1>
-    </header>
-  );
-
-  if (!isHydrated) {
-    return (
-      <div className="mx-auto w-full max-w-[64rem] px-6 pb-8 pt-14 md:px-12 md:pt-28">
-        {header}
-      </div>
-    );
-  }
-
-  const empty = (text: string) => <p className="py-6 text-[1rem] md:text-[1.125rem] italic text-ink-3">{text}</p>;
-
-  const CopyButton = ({ code, id, compact = false }: { code: string; id: string; compact?: boolean }) => {
-    const copied = copiedId === id;
-    const Icon = copied ? Check : Copy;
-    return (
-      <button
-        type="button"
-        onClick={() => copyToClipboard(code, id)}
-        className={`pill shrink-0 ${compact ? 'pill-icon' : ''}`}
-        aria-label={copied ? 'Copied' : 'Copy'}
-        data-prevent-preview-nav="true"
-      >
-        <Icon className="h-4 w-4" strokeWidth={1.75} style={copied ? { color: 'var(--accent-green)' } : undefined} />
-        {!compact && <span>{copied ? 'Copied' : 'Copy'}</span>}
-      </button>
-    );
-  };
-
-  const designTags = Array.from(new Set(designResources.flatMap((r) => r.tags || [])));
-
+function Detail({ item: r }: { item: Resource }) {
+  const [code, set] = useState(''),
+    [copied, copy] = useState('Copy'),
+    [show, toggle] = useState(false);
+  useEffect(() => set(source(r)), [r]);
+  const [lookup, setLookup] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const city = isAtlas(r),
+    component = category(r) === 2,
+    wall = r === wallpaper;
+  const tags = Object.entries(r.details ?? {}).slice(0, 4);
+  const text = r.description;
   return (
-    <div className="mx-auto w-full max-w-[64rem] px-6 pb-8 pt-14 md:px-12 md:pt-28">
-      {header}
-
-      <div className="mt-14 flex flex-wrap gap-2" role="tablist">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className="pill pill-text-only"
-          >
-            {tab.label}
-            <span className="ml-1.5 text-[0.8125rem] italic text-ink-3">{tab.count}</span>
-          </button>
-        ))}
+    <aside className={category(r) ? 'reading-desk' : 'reading-desk file-entry'} id={r.slug}>
+      <div key={r.slug} className="reference-view">
+        {city && lookup && (
+          <Atlas
+            onClose={() => {
+              setLookup(false);
+              requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+            }}
+          />
+        )}
+        {component && !show && code ? (
+          <div className="live-piece">
+            <LiveCodeRenderer code={code} />
+          </div>
+        ) : code ? (
+          <pre className="reference-source">
+            <code>{code}</code>
+          </pre>
+        ) : null}
+        <div className="reference-notes">
+          {!category(r) && (
+            <header className="file-heading">
+              <h2>
+                {wall ? r.title : <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>{r.title}</Link>}
+              </h2>
+              <span>{r.format}</span>
+            </header>
+          )}
+          {text && <p>{text}</p>}
+          {tags.length > 0 && (
+            <dl>
+              {tags.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{k === '数据量' && !isNaN(+v) ? Number(v).toLocaleString('en-US') : v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className="reference-links">
+            {wall ? (
+              <>
+                <button onClick={() => printLake(16 / 9)}>
+                  <Download />
+                  桌面版
+                </button>
+                <button onClick={() => printLake(9 / 16)}>
+                  <Download />
+                  手机版
+                </button>
+              </>
+            ) : (
+              <>
+                {city && (
+                  <button ref={trigger} onClick={() => setLookup(true)}>
+                    <Search />
+                    查询城市
+                  </button>
+                )}
+                {r.downloadUrl && /^(https?:\/\/|\/)/i.test(r.downloadUrl) && (
+                  <a href={r.downloadUrl} target="_blank" rel="noreferrer" download>
+                    <Download />
+                    Download{r.size && ' ' + r.size}
+                  </a>
+                )}
+                {code && (
+                  <button
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(code);
+                        copy('Copied');
+                      } catch {
+                        toggle(true);
+                        copy('请手动复制');
+                      }
+                      setTimeout(() => copy('Copy'), 1500);
+                    }}
+                  >
+                    {copied === 'Copied' ? <Check /> : <Copy />}
+                    {copied}
+                  </button>
+                )}
+                {component && code && <button onClick={() => toggle(!show)}>{show ? '看预览' : '看源码'}</button>}
+                <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>
+                  Open
+                  <ChevronRight size={14} />
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
       </div>
-
-      {activeTab === 'resources' && (
-        <div className="mt-16 flex flex-col">
-          {normalResources.length === 0
-            ? empty('The shelves stand bare.')
-            : normalResources.map((resource, index) => (
-                <React.Fragment key={resource.slug}>
-                  {index > 0 && <span className="hedera mx-auto my-16 text-[1.0625rem] md:text-[1.25rem] text-ink-3" aria-hidden />}
-                  <article className="grid gap-8 md:grid-cols-[minmax(0,1fr)_14rem] md:gap-16">
-                    <div className="flex flex-col gap-5">
-                      <Link href={`/resources/${resource.slug}` as never} className="group">
-                        <h2 className="display text-[clamp(1.5rem,3vw,3rem)]">
-                          {resource.title}
-                        </h2>
-                      </Link>
-                      <p className="text-[1.0625rem] md:text-[1.1875rem] leading-[1.65] text-ink-body">{resource.description}</p>
-                      {resource.tags && resource.tags.length > 0 && (
-                        <p className="caps flex flex-wrap gap-x-4 gap-y-1">
-                          {resource.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </p>
-                      )}
+    </aside>
+  );
+}
+export default function ResourcesClient({ resources }: { resources: Resource[] }) {
+  const [tab, activate] = useState(0),
+    [picked, select] = useState<string | null>(null),
+    [query, search] = useState(''),
+    [tag, filter] = useState('');
+  const sections = useMemo(
+    () =>
+      [...resources, wallpaper].reduce<Resource[][]>(
+        (acc, r) => {
+          acc[category(r)].push(r);
+          return acc;
+        },
+        [[], [], []],
+      ),
+    [resources],
+  );
+  useEffect(() => {
+    const update = () => {
+      const linked = [...resources, wallpaper].find((r) => location.hash === '#' + encodeURIComponent(r.slug));
+      if (linked) {
+        activate(category(linked));
+        select(linked.slug);
+        if (!category(linked))
+          requestAnimationFrame(() => document.getElementById(linked.slug)?.scrollIntoView({ block: 'nearest' }));
+        filter('');
+        search('');
+        return;
+      }
+      try {
+        const prev = keys.indexOf(localStorage.getItem('resources-tab') || '');
+        if (prev >= 0 && sections[prev].length) activate(prev);
+      } catch {}
+    };
+    update();
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, [resources, sections]);
+  function choose(i: number) {
+    window.scrollTo({top:0,behavior:'instant'});
+    activate(i);
+    filter('');
+    search('');
+    select(null);
+    history.replaceState(window.history.state, '', location.pathname + location.search);
+    try {
+      localStorage.setItem('resources-tab', keys[i]);
+    } catch {}
+  }
+  const list = sections[tab].filter(
+    (r) =>
+      (!tag || r.tags?.includes(tag)) &&
+      [r.title, r.description, ...(r.tags || []), r.format]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const active = picked === '' ? undefined : (list.find((r) => r.slug === picked) ?? list[0]);
+  const tags = Array.from(new Set(sections[tab].flatMap((r) => r.tags || [])));
+  return (
+    <div className="desk reference">
+      <div className="desk-left">
+        <header className="shelf-heading">
+          <h1 aria-live="polite">{groups[tab]}</h1>
+        </header>
+        <GlassSwitch
+          label="资源分类"
+          active={tab}
+          onChange={choose}
+          items={groups.map((title, i) => ({ title, count: sections[i].length }))}
+        />
+        {sections[tab].length > 4 && (
+          <div className="reference-filter">
+            <Search size={16} />
+            <input
+              value={query}
+              type="search"
+              placeholder={'Search ' + groups[tab]}
+              aria-label="搜索名称或标签"
+              onChange={(e) => {
+                search(e.target.value);
+                select(null);
+              }}
+            />
+            {query && (
+              <button onClick={() => search('')} aria-label="清空">
+                <X size={16} />
+              </button>
+            )}
+            {tab === 2 && tags.length > 0 && (
+              <label>
+                {tag || 'All'}
+                <ChevronDown size={15} />
+                <select
+                  value={tag}
+                  onChange={(e) => {
+                    filter(e.target.value);
+                    select(null);
+                  }}
+                  aria-label="标签"
+                >
+                  <option value="">All</option>
+                  {tags.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        <div className="reference-index" data-shelf={keys[tab]} key={tab}>
+          {!list.length && (
+            <p>{sections[tab].length ? 'Nothing answereth to that name.' : 'The shelves stand bare.'}</p>
+          )}
+          {tab === 0
+            ? list.map((r) => <Detail key={r.slug} item={r} />)
+            : list.map((r) => (
+                <div key={r.slug}>
+                  <button
+                    aria-expanded={active === r}
+                    onClick={() => {
+                      const collapse = active === r;
+                      select(collapse ? '' : r.slug);
+                      history.replaceState(
+                        window.history.state,
+                        '',
+                        collapse ? location.pathname + location.search : '#' + encodeURIComponent(r.slug),
+                      );
+                    }}
+                  >
+                    <span>{r.title}</span>
+                    <small>{tab === 0 ? r.type : r.tags?.find((t) => !['组件', '交互组件'].includes(t))}</small>
+                    <time>{r.format || r.lastUpdated?.replaceAll('/', '.')}</time>
+                    <ChevronDown size={14} />
+                  </button>
+                  {active === r && (
+                    <div className="mobile-page">
+                      <Detail key={r.slug} item={r} />
                     </div>
-                    <aside className="flex flex-col gap-6">
-                      <dl className="grid grid-cols-2 gap-5 md:grid-cols-1">
-                        {[
-                          ['Kind', resource.type],
-                          ['Format', resource.format],
-                          ['Size', resource.size],
-                          ['Updated', resource.lastUpdated],
-                        ]
-                          .filter((row): row is [string, string] => Boolean(row[1]))
-                          .map(([k, v]) => (
-                            <div key={k} className="flex flex-col gap-1">
-                              <dd className="text-[1.0625rem] md:text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{v}</dd>
-                              <dt className="text-[0.9375rem] italic text-ink-3">{k}</dt>
-                            </div>
-                          ))}
-                      </dl>
-                      <div className="flex flex-wrap gap-2">
-                        <Link href={`/resources/${resource.slug}` as never} className="pill">
-                          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                          <span>Open</span>
-                        </Link>
-                        {resource.downloadUrl && (
-                          <a href={resource.downloadUrl} target="_blank" rel="noopener noreferrer" className="pill">
-                            <Download className="h-4 w-4" strokeWidth={1.75} />
-                            <span>Download</span>
-                          </a>
-                        )}
-                      </div>
-                    </aside>
-                  </article>
-                </React.Fragment>
+                  )}
+                </div>
               ))}
         </div>
-      )}
-
-      {activeTab === 'commands' && (
-        <div className="mt-16 flex flex-col gap-14">
-          {commandResources.length === 0
-            ? empty('No incantations kept as yet.')
-            : commandResources.map((cmd) => {
-                const code = extractCodeFromHtml(cmd.sample || '');
-                const description = extractDescriptionFromHtml(cmd.sample || '') || cmd.description;
-                return (
-                  <article key={cmd.slug} className="flex flex-col gap-4">
-                    <div className="flex items-start justify-between gap-6">
-                      <div className="flex min-w-0 flex-col gap-2">
-                        <Link href={`/resources/${cmd.slug}` as never} className="ink-link self-start text-[1.25rem] md:text-[1.5rem] font-semibold tracking-[-0.025em] text-ink">
-                          {cmd.title}
-                        </Link>
-                        {description && <p className="text-[1.0625rem] leading-[1.6] text-ink-body">{description}</p>}
-                      </div>
-                      <CopyButton code={code} id={cmd.slug} />
-                    </div>
-                    <pre className="overflow-x-auto rounded-[10px] bg-[rgba(var(--ink-rgb),0.04)] px-5 py-4 font-mono text-[0.875rem] leading-[1.7] text-ink whitespace-pre-wrap break-all">
-                      <code>{code}</code>
-                    </pre>
-                  </article>
-                );
-              })}
-        </div>
-      )}
-
-      {activeTab === 'design' && (
-        <div className="mt-16">
-          {designResources.length === 0 ? (
-            empty('No designs hang upon these walls.')
-          ) : (
-            <>
-              {designTags.length > 0 && (
-                <div className="mb-10 flex flex-wrap gap-2">
-                  <button type="button" className="pill pill-text-only" aria-pressed={designFilter === null} onClick={() => setDesignFilter(null)}>
-                    All
-                  </button>
-                  {designTags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      className="pill pill-text-only"
-                      aria-pressed={designFilter === tag}
-                      onClick={() => setDesignFilter(designFilter === tag ? null : tag)}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                {designResources
-                  .filter((r) => !designFilter || (r.tags || []).includes(designFilter))
-                  .map((component) => {
-                    const code = extractCodeFromHtml(component.sample || '');
-                    const description = extractDescriptionFromHtml(component.sample || '') || component.description;
-                    return (
-                      <div key={component.slug} className="flex flex-col gap-4">
-                        <Link
-                          href={`/resources/${component.slug}` as never}
-                          onClickCapture={(e) => {
-                            if (shouldBlockPreviewNavigation(e.target)) {
-                              e.preventDefault();
-                            }
-                          }}
-                          className="flex aspect-square items-center justify-center rounded-[12px] bg-[rgba(var(--ink-rgb),0.04)] p-6 text-ink hover:bg-[rgba(var(--ink-rgb),0.07)]"
-                        >
-                          {code ? <LiveCodeRenderer code={code} /> : <span className="text-[0.9375rem] italic text-ink-3">No likeness</span>}
-                        </Link>
-                        <div className="flex items-start justify-between gap-3">
-                          <Link href={`/resources/${component.slug}` as never} className="flex min-w-0 flex-col gap-1">
-                            <h3 className="truncate text-[1rem] md:text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">{component.title}</h3>
-                            {description && <p className="truncate text-[0.9375rem] text-ink-3">{description}</p>}
-                          </Link>
-                          <CopyButton code={code} id={component.slug} compact />
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      </div>
     </div>
   );
 }

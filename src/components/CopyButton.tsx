@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Copy, Check } from "lucide-react"
+import { Copy, Check } from '@/components/Kubai';
 import { cn } from "@/lib/utils"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import {

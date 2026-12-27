@@ -1,3 +1,4 @@
+import { ChevronRight } from '@/components/Kubai';
 import Link from "next/link";
 import type { Post } from '@/types/post';
 import { Route } from "next";
@@ -64,26 +65,7 @@ export default function PostPreview({ post }: PostPreviewProps) {
             {/* 右侧继续阅读 */}
             <div className="flex items-center text-sm text-black/40 dark:text-white/40">
               <span className="font-medium group-hover:text-black/60 dark:group-hover:text-white/60 transition-colors">继续阅读</span>
-              <svg 
-                className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1" 
-                viewBox="0 0 24 24" 
-                fill="none"
-              >
-                <path 
-                  d="M13.75 6.75L19.25 12L13.75 17.25" 
-                  stroke="currentColor" 
-                  strokeWidth="1.5" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                />
-                <path 
-                  d="M19 12H4.75" 
-                  stroke="currentColor" 
-                  strokeWidth="1.5" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <ChevronRight className="w-5 h-5 ml-2 transform transition-transform group-hover:translate-x-1"/>
             </div>
           </div>
         </div>

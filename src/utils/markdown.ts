@@ -153,6 +153,18 @@ export async function markdownToHtml(markdown: string): Promise<string> {
   return html;
 }
 
+// Keep the first anchor intact when an imported article reuses section titles.
+export function uniqueHeadingIds(html: string) {
+  const seen = new Set<string>();
+  return html.replace(HEADING_REGEX, (tag: string, _level: string, id: string) => {
+    let unique = id;
+    let suffix = 1;
+    while (seen.has(unique)) unique = id + '-' + ++suffix;
+    seen.add(unique);
+    return tag.replace('id="' + id + '"', () => 'id="' + unique + '"');
+  });
+}
+
 export function extractHeadings(html: string): Heading[] {
   const headings: Heading[] = [];
   let match: RegExpExecArray | null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Activity, Sparkles, Gamepad2, MonitorPlay, WifiOff, Ghost, HeartPulse, Laptop, Tv2 } from 'lucide-react';
+import { ChevronRight, Activity, Sparkles, Gamepad2, MonitorPlay, WifiOff, Ghost, HeartPulse, Laptop, Tv2 } from '@/components/Kubai';
 import { useState, useEffect } from 'react';
 
 const cardVariants = {
@@ -143,7 +143,7 @@ export default function PersonalStatusCard() {
               className="group/link flex items-center justify-center text-xs sm:text-sm text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors duration-200 font-medium py-2 px-3 rounded-lg bg-sky-500/10 dark:bg-sky-500/5 hover:bg-sky-500/20 dark:hover:bg-sky-500/10"
             >
               查看完整动态
-              <ArrowUpRight size={14} className="ml-1 opacity-70 group-hover/link:opacity-100 transition-opacity duration-200" />
+              <ChevronRight size={14} className="ml-1 opacity-70 group-hover/link:opacity-100 transition-opacity duration-200" />
             </a>
           </div>
         </div>

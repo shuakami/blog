@@ -1,5 +1,6 @@
 'use client';
 
+import { Search } from '@/components/Kubai';
 import { useState } from 'react';
 import type { Post } from '@/types/post';
 
@@ -80,19 +81,7 @@ export default function SearchAndFilter({ posts, onFilter }: SearchAndFilterProp
             placeholder-black/40 dark:placeholder-white/40
             focus:outline-none focus:border-black/10 dark:focus:border-white/20"
         />
-        <svg
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40 dark:text-white/40"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
+        <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40 dark:text-white/40"/>
       </div>
 
       {/* 标签筛选 */}

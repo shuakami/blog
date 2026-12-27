@@ -11,7 +11,7 @@ import {
   useTransform,
   type PanInfo,
 } from 'framer-motion';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from '@/components/Kubai';
 
 interface Shot {
   src: string;

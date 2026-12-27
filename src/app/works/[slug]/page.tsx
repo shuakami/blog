@@ -1,0 +1,18 @@
+import { notFound } from 'next/navigation';
+import { collection } from '@/components/pocket/Collection';
+import { Casebook } from '@/components/pocket/Casebook';
+export function generateStaticParams() {
+  return collection.map(([slug]) => ({ slug }));
+}
+type Props = { params: Promise<{ slug: string }> };
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  const row = collection.find((c) => c[0] === slug);
+  return { title: row?.[1], description: row?.[2] };
+}
+export default async function Project({ params }: Props) {
+  const { slug } = await params;
+  const index = collection.findIndex((c) => c[0] === slug);
+  if (index < 0) notFound();
+  return <Casebook key={slug} index={index} />;
+}

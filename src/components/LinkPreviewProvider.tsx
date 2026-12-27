@@ -3,16 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Globe } from 'lucide-react';
+import { ExternalLink, Globe, Check, Copy } from '@/components/Kubai';
 
 interface LinkMetadata {
   page_url: string;
   title: string;
   description: string;
   favicon_url?: string;
-  open_graph?: {
-    image?: string;
-  };
 }
 
 interface LinkPreviewProviderProps {
@@ -23,6 +20,7 @@ interface Anchor {
   id: number;
   url: string;
   rect: DOMRect;
+  label: string;
 }
 
 const previewCache = new Map<string, LinkMetadata | null>();
@@ -79,19 +77,20 @@ function lineRect(link: HTMLAnchorElement, x?: number, y?: number) {
   if (rects.length === 0) return link.getBoundingClientRect();
   if (x === undefined || y === undefined) return rects[0];
   return rects.reduce((best, r) => {
-    const d = (r: DOMRect) => Math.abs(y - (r.top + r.height / 2)) + (x < r.left ? r.left - x : x > r.right ? x - r.right : 0);
+    const d = (r: DOMRect) =>
+      Math.abs(y - (r.top + r.height / 2)) + (x < r.left ? r.left - x : x > r.right ? x - r.right : 0);
     return d(r) < d(best) ? r : best;
   });
 }
 
-const SHOW_DELAY = 260;
+const SHOW_DELAY = 215;
 const WARM_DELAY = 40;
-const WAIT_FOR_DATA = 360;
+const WAIT_FOR_DATA = 110;
 const HIDE_DELAY = 160;
 const GAP = 10;
 const MARGIN = 12;
-const WIDTH = 320;
-const ROOM_NEEDED = 280;
+const WIDTH = 356;
+const ROOM_NEEDED = 146;
 
 const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -122,13 +121,17 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
 
   const scheduleHide = useCallback(() => {
     clearTimeout(showTimer.current);
+    if (!anchorRef.current) {
+      hide();
+      return;
+    }
     clearTimeout(hideTimer.current);
     hideTimer.current = setTimeout(hide, HIDE_DELAY);
   }, [hide]);
 
   const open = useCallback(
     (link: HTMLAnchorElement, x?: number, y?: number) => {
-      if (activeLink.current === link) {
+      if (activeLink.current === link && anchorRef.current?.url === link.href) {
         cancelHide();
         return;
       }
@@ -137,28 +140,29 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
       activeLink.current = link;
 
       const id = ++token.current;
-      const live = () => token.current === id;
+      const live = () => token.current === id && link.isConnected;
       const url = link.href;
-      const request = fetchMetadata(url);
+      const target = url.split('#')[0];
+      const request = fetchMetadata(target);
       let delayPassed = false;
       let revealed = false;
 
       const reveal = () => {
         if (!live() || revealed) return;
         revealed = true;
-        const next = { id, url, rect: lineRect(link, x, y) };
+        const next = { id, url, label: link.textContent?.trim() || '', rect: lineRect(link, x, y) };
         anchorRef.current = next;
-        setData(previewCache.has(url) ? previewCache.get(url) ?? null : undefined);
+        setData(previewCache.has(target) ? (previewCache.get(target) ?? null) : undefined);
         setAnchor(next);
       };
 
       showTimer.current = setTimeout(
         () => {
           delayPassed = true;
-          if (previewCache.has(url)) reveal();
+          if (previewCache.has(target)) reveal();
           else showTimer.current = setTimeout(reveal, WAIT_FOR_DATA);
         },
-        anchorRef.current ? WARM_DELAY : SHOW_DELAY
+        anchorRef.current ? WARM_DELAY : SHOW_DELAY,
       );
 
       request.then((result) => {
@@ -170,7 +174,7 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
         }
       });
     },
-    [cancelHide]
+    [cancelHide],
   );
 
   useEffect(() => {
@@ -183,7 +187,7 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
     };
 
     const onOver = (e: MouseEvent) => {
-      if (!canHover()) return;
+      if (!canHover() || e.buttons || !window.getSelection()?.isCollapsed) return;
       const link = linkFrom(e.target);
       if (link) open(link, e.clientX, e.clientY);
     };
@@ -204,6 +208,11 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
       if (e.key === 'Escape' && anchorRef.current) hide();
     };
 
+    const dismiss = () => {
+      if (!window.getSelection()?.isCollapsed) hide();
+    };
+    document.addEventListener('selectionchange', dismiss);
+    container.addEventListener('pointerdown', hide);
     container.addEventListener('mouseover', onOver);
     container.addEventListener('mouseout', onOut);
     container.addEventListener('focusin', onFocusIn);
@@ -213,6 +222,8 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
     window.addEventListener('resize', hide);
 
     return () => {
+      document.removeEventListener('selectionchange', dismiss);
+      container.removeEventListener('pointerdown', hide);
       container.removeEventListener('mouseover', onOver);
       container.removeEventListener('mouseout', onOut);
       container.removeEventListener('focusin', onFocusIn);
@@ -244,7 +255,7 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
               />
             )}
           </AnimatePresence>,
-          document.body
+          document.body,
         )}
     </>
   );
@@ -269,102 +280,86 @@ function PreviewCard({ anchor, data, reduce, onEnter, onLeave }: PreviewCardProp
   const flip = below < ROOM_NEEDED && above > below;
   const room = flip ? above : below;
   const originX = Math.min(Math.max(center - left, 16), width - 16);
-  const lift = flip ? 6 : -6;
+  const lift = flip ? 4 : -4;
 
+  const host = hostOf(url);
+  const label = anchor.label.startsWith('http') ? '' : anchor.label;
+  const title = data?.title?.trim();
+  const description = data?.description?.trim();
+  const favicon = data?.favicon_url;
+  const [failed, setFailed] = useState(false);
   return (
-    <motion.a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      tabIndex={-1}
-      className="link-card"
+    <motion.aside
+      aria-label="链接预览"
+      className="reading-preview read-float"
       style={{
-        left,
+        left: Math.round(left),
         width,
         maxHeight: room,
-        ...(flip ? { bottom: vh - rect.top + GAP } : { top: rect.bottom + GAP }),
+        ...(flip ? { bottom: Math.round(vh - rect.top + GAP) } : { top: Math.round(rect.bottom + GAP) }),
         transformOrigin: `${originX}px ${flip ? '100%' : '0%'}`,
       }}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: lift, filter: 'blur(6px)' }}
-      animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-      exit={
-        reduce
-          ? { opacity: 0, transition: { duration: 0.1 } }
-          : { opacity: 0, scale: 0.97, y: lift / 2, filter: 'blur(3px)', transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }
-      }
-      transition={{ type: 'spring', stiffness: 560, damping: 36, mass: 0.7 }}
+      initial={{ opacity: 0, scale: reduce ? 1 : 0.958, y: reduce ? 0 : lift }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: reduce ? 1 : 0.98, transition: { duration: 0.12 } }}
+      transition={{ duration: reduce ? 0 : 0.23, ease: [0.18, 0.85, 0.22, 1] }}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >
-      {data === undefined ? <CardSkeleton url={url} /> : <CardBody url={url} data={data} />}
-    </motion.a>
-  );
-}
-
-function Favicon({ src }: { src?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className="h-3.5 w-3.5 shrink-0 rounded-[4px]" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-  );
-}
-
-function SourceRow({ url, favicon }: { url: string; favicon?: string }) {
-  return (
-    <div className="link-card-source">
-      <Favicon src={favicon} />
-      <span className="truncate">{hostOf(url)}</span>
-      <ArrowUpRight className="link-card-arrow ml-auto h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-    </div>
-  );
-}
-
-function CardBody({ url, data }: { url: string; data: LinkMetadata | null }) {
-  const [imageState, setImageState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const image = data?.open_graph?.image;
-  const title = data?.title?.trim();
-  const description = data?.description?.trim();
-
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
-      {image && imageState !== 'failed' && (
-        <div className="link-card-media">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={image}
-            alt=""
-            referrerPolicy="no-referrer"
-            data-ready={imageState === 'ready'}
-            onLoad={() => setImageState('ready')}
-            onError={() => setImageState('failed')}
-          />
-        </div>
-      )}
-      <div className="link-card-text">
-        <SourceRow url={url} favicon={data?.favicon_url} />
-        {title ? (
-          <p className="link-card-title">{title}</p>
-        ) : (
-          <p className="link-card-title link-card-title-quiet">{pathOf(url)}</p>
+      <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
+        <span className="reading-source">
+          {favicon && /^https?:\/\//i.test(favicon) && !failed ? (
+            <img
+              src={favicon}
+              alt=""
+              width={16}
+              height={16}
+              referrerPolicy="no-referrer"
+              onError={() => setFailed(true)}
+            />
+          ) : (
+            <Globe size={17} />
+          )}
+          <span>{host}</span>
+          <ExternalLink size={13} />
+        </span>
+        <strong>{title && title !== host ? title : label || pathOf(url)}</strong>
+        {description && description !== '预览加载超时' && description !== title && (
+          <span className="reading-excerpt">{description}</span>
         )}
-        {description ? (
-          <p className="link-card-desc">{description}</p>
-        ) : (
-          !data && <p className="link-card-desc italic">This page sends no word of itself.</p>
-        )}
-      </div>
-    </motion.div>
+      </a>
+      <CopyLink url={url} />
+    </motion.aside>
   );
 }
 
-function CardSkeleton({ url }: { url: string }) {
+function CopyLink({ url }: { url: string }) {
+  const [message, setMessage] = useState('');
+  const timer = useRef<number>(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <div className="link-card-text" aria-busy>
-      <SourceRow url={url} />
-      <span className="link-card-bone mt-3 w-4/5" />
-      <span className="link-card-bone mt-2 w-full" />
-      <span className="link-card-bone mt-2 w-3/5" />
-    </div>
+    <button
+      type="button"
+      aria-label="复制链接"
+      data-done={message === '已复制'}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          setMessage('已复制');
+        } catch {
+          setMessage('复制失败');
+        }
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setMessage(''), 1350);
+      }}
+    >
+      <span key={message} className="read-action-icon">
+        {message === '已复制' ? <Check size={17} /> : <Copy size={16} />}
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {message}
+      </span>
+    </button>
   );
 }

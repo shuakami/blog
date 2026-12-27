@@ -1,0 +1,73 @@
+.work-page .case-turn,
+.case-turn a,
+.case-links,
+.case-links a,
+.case-next {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.work-page .case-turn {
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 30px;
+}
+.case-turn a:first-child {
+  margin-right: auto;
+  margin-left: -4px;
+}
+.case-turn :is(button, a) {
+  min-height: 30px;
+  cursor: pointer;
+}
+.work-page header p {
+  margin-top: 9px;
+  color: var(--ink-body);
+  line-height: 1.75;
+}
+.case-links {
+  gap: 22px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.case-links svg,
+.case-next svg {
+  width: 15px;
+  height: 15px;
+}
+.work-page a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.case-sketch .showpiece {
+  width: 88%;
+  margin: 24px auto;
+  cursor: default;
+}
+.case-sketch > dl,
+.case-stats > div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.case-sketch > dl > dt,
+.case-stats dt,
+.case-next span {
+  color: var(--ink-3);
+}
+.case-stats > div {
+  margin-top: 10px;
+}
+.case-next {
+  margin: 44px 0 0;
+  gap: 8px;
+  justify-content: flex-end;
+  font-size: 14px;
+}
+.case-next span {
+  margin-right: auto;
+}

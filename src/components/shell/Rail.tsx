@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/Kubai';
 import type { NavItem } from '@/lib/types';
 import { ThemeToggle } from './ThemeToggle';
 import { NowPlayingRow } from './NowPlayingRow';
