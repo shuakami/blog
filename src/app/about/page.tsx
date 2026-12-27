@@ -1,3 +1,4 @@
+import { uapi } from '@/lib/project-metrics';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -12,7 +13,6 @@ export const metadata: Metadata = {
   description: '你好，我是 Shuakami。这里放着我的作品、常用工具和联系方式。',
 };
 export const revalidate = 3600;
-type Day = { date: string; count: number };
 
 const tools = [
   ['界面', ['TypeScript', 'React', 'Next.js', 'Tailwind', 'Framer Motion']],
@@ -21,25 +21,13 @@ const tools = [
   ['部署', ['Vercel', 'Docker', 'Linux', 'GitHub Actions']],
 ] as const;
 
-async function activity(): Promise<Day[]> {
-  try {
-    const response = await fetch('https://github-contributions-api.jogruber.de/v4/shuakami?y=last', {
-      next: { revalidate: 3600 },
-    });
-    if (!response.ok) return [];
-    return (await response.json()).contributions ?? [];
-  } catch {
-    return [];
-  }
-}
 async function Numbers() {
-  const [stats, days] = await Promise.all([getGitHubStats(), activity()]);
-  const contributions = days.reduce((sum, day) => sum + day.count, 0) || stats?.contributions;
+  const stats = await getGitHubStats();
   const numbers = [
-    ['GitHub Stars', stats?.totalStars],
-    ['过去一年贡献', contributions],
-    ['使用者', '7,000+'],
-    ['API 调用', '18.5M+'],
+    ['GitHub Stars', stats?.totalStars ?? '6,900+'],
+    ['过去一年贡献', stats?.contributions],
+    ['使用者', uapi.users],
+    ['API 调用', uapi.requests],
   ] as const;
   return (
     <>

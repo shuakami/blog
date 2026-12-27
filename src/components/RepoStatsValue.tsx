@@ -17,8 +17,8 @@ export function RepoStatsValue({ repoName, type, fallback }: RepoStatsValueProps
     : (repoStats?.forks ?? fallback);
 
   return (
-    <span className={isLoading ? 'opacity-60' : ''}>
-      {value.toLocaleString()}
+    <span aria-busy={isLoading}>
+      {value.toLocaleString('en-US')}
     </span>
   );
 }

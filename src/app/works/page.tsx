@@ -3,10 +3,10 @@ import { Shelf } from '@/components/pocket/Shelf';
 
 export const metadata: Metadata = {
   title: 'Works',
-  description: 'Things made by Shuakami, starred four hundred times and used by seven thousand souls.',
+  description: 'Things made by Shuakami, including Uapi, QQ Chat Exporter and Ciallo Agent.',
   openGraph: {
     title: 'Works',
-    description: 'Things made by Shuakami, starred four hundred times and used by seven thousand souls.',
+    description: 'Things made by Shuakami, including Uapi, QQ Chat Exporter and Ciallo Agent.',
   },
 };
 

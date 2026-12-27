@@ -1,3 +1,4 @@
+import { uapi } from '@/lib/project-metrics';
 import { RepoStatsValue } from '@/components/RepoStatsValue';
 import React from 'react';
 import type { collection } from './Collection';
@@ -24,17 +25,17 @@ interface Work {
 export const works: Record<(typeof collection)[number][0], Work> = {
   uapi: {
     description:
-      'A free API with seven and seventy endpoints, ten of them fit for commerce. Built end to end in Go and Next.js, guarded by a rate limiter of mine own making.',
+      `A public API with ${uapi.endpoints} endpoints. Built end to end in Go and Next.js, guarded by a rate limiter of mine own making.`,
     tags: ['Go', 'Next.js', 'API', 'Full Stack'],
     website: 'https://uapis.cn',
     ranking: 'https://cn.bing.com/search?q=%E5%85%8D%E8%B4%B9api',
     opensource: false,
     stats: [
-      { label: 'Calls answered', value: '18.5M+' },
-      { label: 'Users served', value: '7,400+' },
-      { label: 'Endpoints', value: '77' },
+      { label: 'Calls answered', value: uapi.requests },
+      { label: 'Users served', value: uapi.users },
+      { label: 'Endpoints', value: uapi.endpoints },
     ],
-    highlights: ['Fifth on Bing for "免费API"', 'Gravatar', 'Home-made rate limiter', 'Commercial grade endpoints'],
+    highlights: ['OpenAPI 3.1', 'Gravatar', 'Home-made rate limiter', 'MCP server'],
   },
   'qq-chat-exporter': {
     description:
@@ -43,8 +44,8 @@ export const works: Record<(typeof collection)[number][0], Work> = {
     tags: ['TypeScript', 'Agent', 'React', 'Node.js'],
     website: 'https://qce.sdjz.wiki',
     stats: [
-      { label: 'GitHub Stars', value: <RepoStatsValue repoName="qq-chat-exporter" type="stars" fallback={338} /> },
-      { label: 'GitHub Forks', value: <RepoStatsValue repoName="qq-chat-exporter" type="forks" fallback={20} /> },
+      { label: 'GitHub Stars', value: <RepoStatsValue repoName="qq-chat-exporter" type="stars" fallback={6677} /> },
+      { label: 'GitHub Forks', value: <RepoStatsValue repoName="qq-chat-exporter" type="forks" fallback={404} /> },
       { label: 'Formats', value: '3' },
     ],
     highlights: ['Speaks NTQQ', 'A handsome interface', 'Kind to beginners'],
@@ -86,7 +87,7 @@ export const works: Record<(typeof collection)[number][0], Work> = {
     repo: 'shuakami/amyalmond_bot',
     tags: ['Python', 'ChatGPT', 'NLP', 'AI'],
     stats: [
-      { label: 'GitHub Stars', value: <RepoStatsValue repoName="amyalmond_bot" type="stars" fallback={33} /> },
+      { label: 'GitHub Stars', value: <RepoStatsValue repoName="amyalmond_bot" type="stars" fallback={45} /> },
       { label: 'GitHub Forks', value: <RepoStatsValue repoName="amyalmond_bot" type="forks" fallback={4} /> },
       { label: 'Models', value: 'Any' },
     ],
@@ -125,8 +126,8 @@ export const works: Record<(typeof collection)[number][0], Work> = {
     repo: 'shuakami/mcp-mail',
     tags: ['TypeScript', 'Email', 'AI', 'Productivity'],
     stats: [
-      { label: 'GitHub Stars', value: <RepoStatsValue repoName="mcp-mail" type="stars" fallback={40} /> },
-      { label: 'GitHub Forks', value: <RepoStatsValue repoName="mcp-mail" type="forks" fallback={6} /> },
+      { label: 'GitHub Stars', value: <RepoStatsValue repoName="mcp-mail" type="stars" fallback={49} /> },
+      { label: 'GitHub Forks', value: <RepoStatsValue repoName="mcp-mail" type="forks" fallback={9} /> },
       { label: 'Protocol', value: 'MCP' },
     ],
     highlights: ['AI at the post', 'Clever sorting', 'Replies unbidden'],
@@ -137,8 +138,8 @@ export const works: Record<(typeof collection)[number][0], Work> = {
     repo: 'shuakami/mcp-ssh',
     tags: ['TypeScript', 'SSH', 'DevOps', 'Automation'],
     stats: [
-      { label: 'GitHub Stars', value: <RepoStatsValue repoName="mcp-ssh" type="stars" fallback={30} /> },
-      { label: 'GitHub Forks', value: <RepoStatsValue repoName="mcp-ssh" type="forks" fallback={5} /> },
+      { label: 'GitHub Stars', value: <RepoStatsValue repoName="mcp-ssh" type="stars" fallback={81} /> },
+      { label: 'GitHub Forks', value: <RepoStatsValue repoName="mcp-ssh" type="forks" fallback={22} /> },
       { label: 'Protocol', value: 'MCP' },
     ],
     highlights: ['AI at the terminal', 'Tmux within', 'Operations, automated'],
@@ -150,7 +151,7 @@ export const works: Record<(typeof collection)[number][0], Work> = {
     tags: ['TypeScript', 'CLI', 'Cross-platform', 'DevTools'],
     website: 'https://www.npmjs.com/package/@sdjz/kkp',
     stats: [
-      { label: 'GitHub Stars', value: <RepoStatsValue repoName="kkp" type="stars" fallback={5} /> },
+      { label: 'GitHub Stars', value: <RepoStatsValue repoName="kkp" type="stars" fallback={2} /> },
       { label: 'GitHub Forks', value: <RepoStatsValue repoName="kkp" type="forks" fallback={0} /> },
       { label: 'Platforms', value: '3' },
     ],

@@ -1,5 +1,6 @@
 'use client';
 
+import { uapi } from '@/lib/project-metrics';
 import { Cat } from './Cat';
 import Link from 'next/link';
 import { Artwork } from './Artwork';
@@ -12,7 +13,7 @@ const SELECTED_WORK = [
   { year: '2025', title: 'Ciallo Agent', note: 'Answereth issues with pull requests', index: 2 },
   { year: '', title: 'QQ Chat Exporter', note: 'Old chatter, saved from oblivion', index: 1 },
   { year: '', title: 'MCP Mail and SSH', note: 'Two servants for tired hands', index: 7 },
-  { year: '2024', title: 'Uapi', note: 'Seven and seventy doors, all open', index: 0 },
+  { year: '2024', title: 'Uapi', note: `${uapi.endpoints} doors, all open`, index: 0 },
   { year: '', title: 'THE FINALS Bot', note: 'A bot that serveth four masters', index: 3 },
   { year: '', title: 'Clipzy', note: 'Paste it, share it, forget it', index: 6 },
 ];

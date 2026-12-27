@@ -1,4 +1,3 @@
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const GITHUB_USERNAME = 'shuakami';
 
 interface RepoStats {
@@ -14,125 +13,50 @@ export interface GitHubStats {
   repos: RepoStats[];
 }
 
-export async function getGitHubStats(): Promise<GitHubStats | null> {
-  try {
-    // 如果有 token，使用 GraphQL API
-    if (GITHUB_TOKEN) {
-      const query = `
-        query($username: String!) {
-          user(login: $username) {
-            repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: STARGAZERS, direction: DESC}) {
-              nodes {
-                name
-                stargazerCount
-                forkCount
-              }
-            }
-            contributionsCollection {
-              contributionCalendar {
-                totalContributions
-              }
-            }
-          }
-        }
-      `;
+const hour = { revalidate: 3600 };
 
-      const response = await fetch('https://api.github.com/graphql', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${GITHUB_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query,
-          variables: { username: GITHUB_USERNAME }
-        }),
-        next: { revalidate: 3600 }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        
-        if (!data.errors) {
-          const user = data.data.user;
-          const repos = user.repositories.nodes;
-          
-          let totalStars = 0;
-          let totalForks = 0;
-          const repoStats: RepoStats[] = [];
-
-          for (const repo of repos) {
-            totalStars += repo.stargazerCount;
-            totalForks += repo.forkCount;
-            repoStats.push({
-              name: repo.name,
-              stars: repo.stargazerCount,
-              forks: repo.forkCount,
-            });
-          }
-
-          return {
-            totalStars,
-            totalForks,
-            contributions: user.contributionsCollection.contributionCalendar.totalContributions,
-            repos: repoStats,
-          };
-        }
+async function publicRepos() {
+  // The REST endpoint doesn't support sorting by stars. A single page can miss
+  // even the most popular project, so follow pagination and count each id once.
+  const repos = new Map<number, RepoStats>();
+  for (let page = 1; ; page++) {
+    const url = `https://api.github.com/users/${GITHUB_USERNAME}/repos?type=owner&per_page=100&page=${page}`;
+    const options = { next: hour, signal: AbortSignal.timeout(7000) };
+    const token = process.env.GITHUB_TOKEN;
+    let res = await fetch(url, {
+      ...options,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (token && res.status === 401) res = await fetch(url, options);
+    if (!res.ok) throw new Error(`GitHub ${res.status}`);
+    const batch = await res.json();
+    for (const repo of batch) {
+      if (!repo.private) {
+        repos.set(repo.id, { name: repo.name, stars: repo.stargazers_count, forks: repo.forks_count });
       }
     }
-
-    // Fallback: 使用公开的 REST API 获取仓库数据
-    const reposResponse = await fetch(
-      `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=stars`,
-      { next: { revalidate: 3600 } }
-    );
-
-    if (!reposResponse.ok) {
-      throw new Error(`GitHub API error: ${reposResponse.status}`);
-    }
-
-    const repos = await reposResponse.json();
-    
-    let totalStars = 0;
-    let totalForks = 0;
-    const repoStats: RepoStats[] = [];
-
-    for (const repo of repos) {
-      totalStars += repo.stargazers_count || 0;
-      totalForks += repo.forks_count || 0;
-      repoStats.push({
-        name: repo.name,
-        stars: repo.stargazers_count || 0,
-        forks: repo.forks_count || 0,
-      });
-    }
-
-    // 获取贡献数据（使用第三方 API）
-    let contributions = 0;
-    try {
-      const contribResponse = await fetch(
-        `https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`,
-        { next: { revalidate: 3600 } }
-      );
-      if (contribResponse.ok) {
-        const contribData = await contribResponse.json();
-        contributions = (contribData.contributions || []).reduce(
-          (sum: number, c: { count: number }) => sum + c.count, 
-          0
-        );
-      }
-    } catch {
-      // 忽略贡献数据获取失败
-    }
-
-    return {
-      totalStars,
-      totalForks,
-      contributions,
-      repos: repoStats,
-    };
-  } catch (error) {
-    console.error('Failed to fetch GitHub stats:', error);
-    return null;
+    if (!res.headers.get('link')?.includes('rel="next"')) break;
   }
+  return Array.from(repos.values());
+}
+
+async function activity() {
+  const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`, {
+    next: hour,
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) return 0;
+  const data = await res.json();
+  return data.total?.last ?? data.contributions?.reduce((sum: number, day: { count: number }) => sum + day.count, 0) ?? 0;
+}
+
+export async function getGitHubStats(): Promise<GitHubStats | null> {
+  const [repos, contributions] = await Promise.all([publicRepos().catch(() => null), activity().catch(() => 0)]);
+  if (!repos) return null;
+  return {
+    repos,
+    totalStars: repos.reduce((sum, repo) => sum + repo.stars, 0),
+    totalForks: repos.reduce((sum, repo) => sum + repo.forks, 0),
+    contributions,
+  };
 }

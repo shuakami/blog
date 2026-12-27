@@ -1,5 +1,6 @@
 'use client';
 
+import { uapi } from '@/lib/project-metrics';
 import { useGitHubStats, getRepoStats } from '@/hooks/useGitHubStats';
 
 interface GitHubStatsHeaderProps {
@@ -9,13 +10,13 @@ interface GitHubStatsHeaderProps {
 }
 
 export function GitHubStatsHeader({ 
-  fallbackStars = 476, 
-  fallbackUsers = '7,000+',
+  fallbackStars,
+  fallbackUsers = uapi.users,
   fallbackContributions = 2132 
 }: GitHubStatsHeaderProps) {
   const { stats, isLoading } = useGitHubStats();
 
-  const totalStars = stats?.totalStars ?? fallbackStars;
+  const totalStars = stats?.totalStars ?? fallbackStars ?? '6,900+';
   const contributions = stats?.contributions ?? fallbackContributions;
 
   return (
