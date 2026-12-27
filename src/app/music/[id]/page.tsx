@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { MusicWait } from '../MusicWait';
 import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -180,14 +181,14 @@ function SharedTrack({ id }: { id: string }) {
             </div>
           </div>
         </>
+      ) : loading ? (
+        <MusicWait />
       ) : (
         <div className="music-message" role="status">
-          <p>{loading ? 'Loading…' : '暂时无法打开这首歌'}</p>
-          {!loading && (
-            <button type="button" onClick={() => retry((n) => n + 1)}>
-              <RotateCcw size={15} /> Retry
-            </button>
-          )}
+          <p>暂时无法打开这首歌</p>
+          <button type="button" onClick={() => retry((n) => n + 1)}>
+            <RotateCcw size={15} /> Retry
+          </button>
         </div>
       )}
     </div>

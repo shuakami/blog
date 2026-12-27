@@ -8,8 +8,6 @@ export const metadata: Metadata = {
   description: 'Every note, filed by year.',
 };
 
-export const revalidate = 60;
-
 export default async function ArchivePage() {
   const posts = await getAllBlogPosts();
 

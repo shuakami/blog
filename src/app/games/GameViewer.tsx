@@ -82,8 +82,16 @@ export function GameViewer({ index, shot, startOn, move, select, close }: Viewer
   const swipe = useSwipe(move);
   useLayoutEffect(() => {
     const node = dialog.current!;
+    const root = document.documentElement;
+    const gutter = root.style.scrollbarGutter;
+    // Only reserve space for an actual, non-overlay scrollbar before scroll lock.
+    const reserve = window.innerWidth > root.clientWidth && !getComputedStyle(root).scrollbarGutter?.includes('stable');
+    if (reserve) root.style.scrollbarGutter = 'stable';
     node.showModal();
-    return () => node.close();
+    return () => {
+      node.close();
+      if (reserve) root.style.scrollbarGutter = gutter;
+    };
   }, []);
   const dismiss = () => {
     const node = dialog.current!;

@@ -24,16 +24,13 @@ const nextConfig = {
 
   // 优化静态生成
   output: 'standalone',
+  cacheComponents: true,
 
   // 类型路由
   typedRoutes: true,
 
   // 实验性功能
   experimental: {
-    staleTimes: {
-      dynamic: 30,
-      static: 300,
-    },
     scrollRestoration: true,
     serverActions: {
       allowedOrigins: ['localhost:3000', 'sdjz.wiki'],

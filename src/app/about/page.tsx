@@ -1,3 +1,4 @@
+import { cacheLife } from 'next/cache';
 import { uapi } from '@/lib/project-metrics';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -12,8 +13,6 @@ export const metadata: Metadata = {
   title: '关于我',
   description: '你好，我是 Shuakami。这里放着我的作品、常用工具和联系方式。',
 };
-export const revalidate = 3600;
-
 const tools = [
   ['界面', ['TypeScript', 'React', 'Next.js', 'Tailwind', 'Framer Motion']],
   ['后端', ['Node.js', 'Go', 'Python', 'Redis', 'PostgreSQL']],
@@ -22,6 +21,8 @@ const tools = [
 ] as const;
 
 async function Numbers() {
+  'use cache';
+  cacheLife('hours');
   const stats = await getGitHubStats();
   const numbers = [
     ['GitHub Stars', stats?.totalStars ?? '6,900+'],

@@ -15,6 +15,9 @@ import './style/orbit.css';
 import type { Metadata } from 'next';
 import { Inter, Geist_Mono, Noto_Sans_SC } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
+import { Suspense } from 'react';
+import { WakeUp } from '@/components/pocket/Cat';
+import Footer from '@/components/Footer';
 import { LayoutClient } from '@/components/LayoutClient';
 import { MusicPlayerProvider } from '@/hooks/use-music-player';
 import { GlobalMusicPlayer } from '@/components/music/global-music-player';
@@ -83,7 +86,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.variable} ${geistMono.variable} ${notoSansSC.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <MusicPlayerProvider>
-            <LayoutClient>{children}</LayoutClient>
+            <Suspense fallback={<WakeUp />}>
+              <LayoutClient footerContent={<Footer />}>{children}</LayoutClient>
+            </Suspense>
             <GlobalMusicPlayer />
           </MusicPlayerProvider>
         </ThemeProvider>

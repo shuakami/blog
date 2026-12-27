@@ -2,15 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { MUSIC_API, PLAYLIST_ID } from '@/lib/music-config'
 
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
-
 /**
  * GET - 获取歌单歌曲列表
  */
 export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url)
   try {
-    const { searchParams } = new URL(request.url)
     const limit = parseInt(searchParams.get('limit') || '20')
     const offset = parseInt(searchParams.get('offset') || '0')
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000 || !Number.isSafeInteger(offset) || offset < 0) {

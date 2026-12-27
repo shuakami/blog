@@ -91,16 +91,51 @@
     justify-content: center;
   }
 }
+/* Keep the decoded still in place. Both surfaces can reverse mid-transition. */
+.game-visual > .stills,
+.game-visual > .paper-stage {
+  grid-area: 1 / 1;
+}
+.game-visual > .paper-stage {
+  z-index: 1;
+}
+.game-visual > [inert] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.game-visual .souvenir .object {
+  animation: none;
+}
+.game-object-toggle[aria-pressed='false'] .game-photo-thumb,
+.game-object-toggle[aria-pressed='true'] .tiny-souvenir {
+  opacity: 0;
+  scale: .68;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .game-entry .game-visual > .paper-stage,
-  .game-entry .game-visual > .stills {
-    animation: game-swap 0.32s var(--arrive) backwards;
+  .game-visual > .stills {
+    transition: opacity .32s ease, transform .5s var(--arrive), visibility 0s;
   }
-  @keyframes game-swap {
-    from {
-      opacity: 0.2;
-      scale: 0.985;
-    }
+  .game-visual[data-object='true'] > .stills {
+    transform: scale(1.065);
+    transition: opacity .36s ease, transform .54s var(--arrive), visibility 0s .36s;
+  }
+  .game-visual > .paper-stage {
+    transition: opacity .27s ease .065s, visibility 0s;
+  }
+  .game-visual .paper-stage > .souvenir {
+    transition: transform .56s cubic-bezier(.2,.83,.24,1.035);
+  }
+  .game-visual[data-object='false'] > .paper-stage {
+    transition: opacity .19s ease, visibility 0s .19s;
+  }
+  .game-visual[data-object='false'] .paper-stage > .souvenir {
+    transform: perspective(900px) translateY(13%) rotateX(22deg) rotateZ(-7deg) scale(.74);
+    transition-duration: .32s;
+  }
+  .game-object-toggle .tiny-souvenir.souvenir,
+  .game-object-toggle .game-photo-thumb {
+    transition: opacity .17s ease, scale .3s var(--arrive), transform .3s var(--jump);
   }
 }
 
@@ -139,7 +174,7 @@ html:has(.game-viewer[open]) {
   --picture-width: min(84vw, 1540px, (100dvh - var(--top-room) - var(--bottom-room)) * 16 / 9);
   position: fixed;
   inset: 0;
-  width: 100%;
+  width: 100vw;
   height: 100dvh;
   max-width: none;
   max-height: none;

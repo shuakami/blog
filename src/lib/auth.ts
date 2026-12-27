@@ -8,8 +8,8 @@ export interface AdminUser {
 }
 
 export async function getAdminUser(): Promise<AdminUser | null> {
+  const cookieStore = await cookies()
   try {
-    const cookieStore = await cookies()
     const token = cookieStore.get('admin_token')?.value
 
     if (!token) {

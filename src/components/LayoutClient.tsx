@@ -3,10 +3,9 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Masthead, PageSwitch } from '@/components/shell/Masthead';
 import { RouteMotion } from './shell/RouteMotion';
-import Footer from '@/components/Footer';
 import { recordVisit } from '@/lib/nav-trail';
 
-export function LayoutClient({ children }: { children: React.ReactNode }) {
+export function LayoutClient({ children, footerContent }: { children: React.ReactNode; footerContent: React.ReactNode }) {
   const path = usePathname() || '/';
   useEffect(() => recordVisit(window.location.pathname + window.location.search), [path]);
   const wall = path === '/works';
@@ -17,7 +16,7 @@ export function LayoutClient({ children }: { children: React.ReactNode }) {
       <RouteMotion path={path} />
       {!wall && <Masthead />}
       <main className={wall ? 'wall-page' : 'folio'}>{children}</main>
-      {footer && <Footer />}
+      {footer && footerContent}
       {(index || wall) && <PageSwitch wall={wall} />}
     </div>
   );

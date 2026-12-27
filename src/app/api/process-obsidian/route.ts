@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { processIncrementalUpdate } from '@/utils/obsidian';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 interface ProcessRequest {

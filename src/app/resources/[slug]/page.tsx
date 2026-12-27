@@ -7,10 +7,6 @@ import { getResourceBySlug, getResources } from '@/utils/resources';
 import { CodeCopyButton } from '@/components/CodeCopyButton';
 import { DesignPreview } from '@/components/DesignPreview';
 
-export const revalidate = 60;
-
-export const dynamicParams = true;
-
 export async function generateStaticParams() {
   const resources = await getResources();
   return resources.map((resource) => ({

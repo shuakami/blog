@@ -524,3 +524,53 @@ body:has(.studio[data-page='music']) {
     to { opacity: 0; transform: scale(1.024); }
   }
 }
+
+.music-curtain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0b0b0e;
+}
+.music-wait {
+  --signal: #72a8ff;
+  color: #f6f7ff;
+  position: relative;
+  display: block;
+  width: 61px;
+  margin: auto;
+}
+.music-wait .cat-eyes {
+  fill: #171a23;
+}
+.cat-meter {
+  position: absolute;
+  top: 7%;
+  left: 75%;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  align-items: center;
+}
+.cat-meter i {
+  width: 2px;
+  height: 100%;
+  background: var(--signal);
+  transform: scaleY(.36);
+}
+.cat-meter i:nth-child(2n) { transform: scaleY(.68); }
+.cat-meter i:nth-child(3) { transform: scaleY(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .cat-meter i {
+    animation: cat-beat 780ms ease-in-out infinite;
+  }
+  .cat-meter i:nth-child(2) { animation-delay: -140ms; }
+  .cat-meter i:nth-child(3) { animation-delay: -280ms; }
+  .cat-meter i:nth-child(4) { animation-delay: -420ms; }
+  .cat-meter i:nth-child(5) { animation-delay: -560ms; }
+  @keyframes cat-beat {
+    0%, 100% { transform: scaleY(.2); }
+    40% { transform: scaleY(1); }
+    72% { transform: scaleY(.36); }
+  }
+}

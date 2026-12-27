@@ -3,6 +3,23 @@ import { cache } from 'react';
 import type { BlogPost, ArchivePost } from '@/types/post';
 import { getObsidianIndex, getObsidianPost } from '@/lib/redis';
 import { slugify } from './slug';
+import { cacheLife, cacheTag } from 'next/cache';
+
+// Only cache reads for the published site. Webhook writers still read Redis directly.
+export async function publishedIndex() {
+  'use cache';
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheTag('obsidian', 'obsidian-index', 'posts', 'posts-index');
+  return getObsidianIndex();
+}
+
+async function publishedPost(slug: string) {
+  'use cache';
+  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheTag('obsidian', 'posts');
+  if (slug.length <= 251) cacheTag(`post-${slug}`);
+  return getObsidianPost(slug);
+}
 
 const PER_PAGE = 10 as const; // 每页文章数
 
@@ -15,7 +32,7 @@ type ListPostBase = Pick<
  * 获取博客文章列表（从 Redis/Obsidian）
  */
 export const getBlogPosts = cache(async (page = 1) => {
-  const obsidianIndex = await getObsidianIndex();
+  const obsidianIndex = await publishedIndex();
   
   if (!obsidianIndex || obsidianIndex.posts.length === 0) {
     return {
@@ -91,7 +108,7 @@ export const getAllBlogPosts = cache(async () => {
  * 获取归档文章列表（从 Redis/Obsidian）
  */
 export const getArchivePosts = cache(async (page = 1) => {
-  const obsidianIndex = await getObsidianIndex();
+  const obsidianIndex = await publishedIndex();
   
   if (!obsidianIndex || obsidianIndex.posts.length === 0) {
     return {
@@ -159,7 +176,7 @@ export const getPostBySlug = cache(async <T extends BlogPost | ArchivePost>(
   }
 
   // 尝试多种方式查找文章，以处理 URL 编码和特殊字符
-  let obsidianPost = await getObsidianPost(slug);
+  let obsidianPost = await publishedPost(slug);
   if (obsidianPost) {
     return obsidianPost as T;
   }
@@ -169,7 +186,7 @@ export const getPostBySlug = cache(async <T extends BlogPost | ArchivePost>(
   try {
     decodedSlug = decodeURIComponent(slug);
     if (decodedSlug !== slug) {
-      obsidianPost = await getObsidianPost(decodedSlug);
+      obsidianPost = await publishedPost(decodedSlug);
       if (obsidianPost) {
         return obsidianPost as T;
       }
@@ -181,7 +198,7 @@ export const getPostBySlug = cache(async <T extends BlogPost | ArchivePost>(
   // 尝试 slugify 规范化（存储时使用了 slugify）
   const normalized = slugify(slug);
   if (normalized && normalized !== slug) {
-    obsidianPost = await getObsidianPost(normalized);
+    obsidianPost = await publishedPost(normalized);
     if (obsidianPost) {
       return obsidianPost as T;
     }
@@ -191,7 +208,7 @@ export const getPostBySlug = cache(async <T extends BlogPost | ArchivePost>(
   if (decodedSlug && decodedSlug !== slug) {
     const normalizedDecoded = slugify(decodedSlug);
     if (normalizedDecoded && normalizedDecoded !== normalized && normalizedDecoded !== slug && normalizedDecoded !== decodedSlug) {
-      obsidianPost = await getObsidianPost(normalizedDecoded);
+      obsidianPost = await publishedPost(normalizedDecoded);
       if (obsidianPost) {
         return obsidianPost as T;
       }
@@ -205,7 +222,7 @@ export const getPostBySlug = cache(async <T extends BlogPost | ArchivePost>(
  * 生成静态路径（用于 SSG）
  */
 export async function generateStaticParams() {
-  const obsidianIndex = await getObsidianIndex();
+  const obsidianIndex = await publishedIndex();
   if (!obsidianIndex || obsidianIndex.posts.length === 0) {
     return [];
   }

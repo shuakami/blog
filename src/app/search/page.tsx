@@ -2,7 +2,6 @@ import { getBlogPosts } from '@/utils/posts';
 import { still } from '../games/stills';
 import { games } from '../games/games';
 import SearchNotes from './SearchNotes';
-export const revalidate = 60;
 export default async function SearchPage() {
   const { posts } = await getBlogPosts(1);
   return (

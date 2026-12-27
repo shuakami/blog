@@ -1,5 +1,4 @@
-import { getObsidianIndex } from '@/lib/redis';
-import { getPostBySlug } from './posts';
+import { getPostBySlug, publishedIndex } from './posts';
 import type { BlogPost } from '@/types/post';
 
 export interface Resource {
@@ -18,7 +17,7 @@ export interface Resource {
 }
 
 export async function getResources(): Promise<Resource[]> {
-  const obsidianIndex = await getObsidianIndex();
+  const obsidianIndex = await publishedIndex();
   
   if (!obsidianIndex || obsidianIndex.posts.length === 0) {
     return [];

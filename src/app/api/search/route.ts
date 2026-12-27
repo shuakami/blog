@@ -235,8 +235,8 @@ function searchPosts(index: any[], query: string) {
 }
 
 export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
   try {
-    const { searchParams } = new URL(request.url);
     const query = searchParams.get('q') || '';
     
     // 降低最小长度限制，支持单字符搜索

@@ -19,8 +19,6 @@ import { resolveAuthorProfile } from '@/utils/author-profile';
 import type { Metadata } from 'next';
 import type { Viewport } from 'next';
 
-export const revalidate = 30;
-
 interface PageProps {
   params:
     | Promise<{
@@ -81,27 +79,15 @@ export const viewport: Viewport = {
 
 export default async function PostPage({ params, searchParams }: PageProps) {
   const resolvedParams = await Promise.resolve(params);
-  const resolvedSearchParams = searchParams ? await Promise.resolve(searchParams) : undefined;
   const post = await getPostBySlug(resolvedParams.slug, 'content');
 
   if (!post) {
     notFound();
   }
 
-  const encryptParam = extractEncryptParam(resolvedSearchParams?.encrypt);
-  const isEncrypted = Boolean(post.encrypted && post.encryption?.hash);
-  let authorized = true;
-
-  if (isEncrypted) {
-    if (!encryptParam) {
-      authorized = false;
-    } else if (!verifyPostPassword(post.slug, encryptParam, post.encryption!.hash)) {
-      authorized = false;
-    }
-  }
-
-  if (isEncrypted && !authorized) {
-    notFound();
+  if (post.encrypted && post.encryption?.hash) {
+    const password = extractEncryptParam((await searchParams)?.encrypt);
+    if (!password || !verifyPostPassword(post.slug, password, post.encryption.hash)) notFound();
   }
 
   const readingTime = calculateReadingTime(post.content);

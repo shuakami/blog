@@ -2,15 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { MUSIC_API } from '@/lib/music-config'
 
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
-
 /**
  * GET - 获取歌曲详情
  */
 export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url)
   try {
-    const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 
     if (!id || !/^\d+$/.test(id)) {

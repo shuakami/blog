@@ -3,7 +3,6 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { Atlas, isAtlas } from './resources/Atlas';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
-import { printLake } from './summer/Dream';
 import type { Resource } from '@/utils/resources';
 import { GlassSwitch } from './shell/GlassSwitch';
 import { Search, Check, Copy, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
@@ -12,16 +11,6 @@ import '../app/style/reference.css';
 const groups = ['Resources', 'Commands', 'Designs'];
 const keys = ['resources', 'commands', 'design'];
 const category = (r: Resource) => (r.type === 'command' ? 1 : r.type === 'design' ? 2 : 0);
-const wallpaper: Resource = {
-  title: '夏日湖畔',
-  slug: 'summer-print',
-  description: '像素壁纸，提供横屏和竖屏两种尺寸。',
-  format: 'PNG',
-  type: '壁纸',
-  tags: [],
-  details: {},
-  usage: [],
-};
 function source(r: Resource) {
   if (!r.sample || !category(r) || typeof document === 'undefined') return '';
   const el = document.createElement('template');
@@ -36,8 +25,7 @@ function Detail({ item: r }: { item: Resource }) {
   const [lookup, setLookup] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const city = isAtlas(r),
-    component = category(r) === 2,
-    wall = r === wallpaper;
+    component = category(r) === 2;
   const tags = Object.entries(r.details ?? {}).slice(0, 4);
   const text = r.description;
   return (
@@ -64,7 +52,7 @@ function Detail({ item: r }: { item: Resource }) {
           {!category(r) && (
             <header className="file-heading">
               <h2>
-                {wall ? r.title : <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>{r.title}</Link>}
+                <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>{r.title}</Link>
               </h2>
               <span>{r.format}</span>
             </header>
@@ -81,55 +69,40 @@ function Detail({ item: r }: { item: Resource }) {
             </dl>
           )}
           <div className="reference-links">
-            {wall ? (
-              <>
-                <button onClick={() => printLake(16 / 9)}>
-                  <Download />
-                  桌面版
-                </button>
-                <button onClick={() => printLake(9 / 16)}>
-                  <Download />
-                  手机版
-                </button>
-              </>
-            ) : (
-              <>
-                {city && (
-                  <button ref={trigger} onClick={() => setLookup(true)}>
-                    <Search />
-                    查询城市
-                  </button>
-                )}
-                {r.downloadUrl && /^(https?:\/\/|\/)/i.test(r.downloadUrl) && (
-                  <a href={r.downloadUrl} target="_blank" rel="noreferrer" download>
-                    <Download />
-                    Download{r.size && ' ' + r.size}
-                  </a>
-                )}
-                {code && (
-                  <button
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(code);
-                        copy('Copied');
-                      } catch {
-                        toggle(true);
-                        copy('请手动复制');
-                      }
-                      setTimeout(() => copy('Copy'), 1500);
-                    }}
-                  >
-                    {copied === 'Copied' ? <Check /> : <Copy />}
-                    {copied}
-                  </button>
-                )}
-                {component && code && <button onClick={() => toggle(!show)}>{show ? '看预览' : '看源码'}</button>}
-                <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>
-                  Open
-                  <ChevronRight size={14} />
-                </Link>
-              </>
+            {city && (
+              <button ref={trigger} onClick={() => setLookup(true)}>
+                <Search />
+                查询城市
+              </button>
             )}
+            {r.downloadUrl && /^(https?:\/\/|\/)/i.test(r.downloadUrl) && (
+              <a href={r.downloadUrl} target="_blank" rel="noreferrer" download>
+                <Download />
+                Download{r.size && ' ' + r.size}
+              </a>
+            )}
+            {code && (
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(code);
+                    copy('Copied');
+                  } catch {
+                    toggle(true);
+                    copy('请手动复制');
+                  }
+                  setTimeout(() => copy('Copy'), 1500);
+                }}
+              >
+                {copied === 'Copied' ? <Check /> : <Copy />}
+                {copied}
+              </button>
+            )}
+            {component && code && <button onClick={() => toggle(!show)}>{show ? '看预览' : '看源码'}</button>}
+            <Link href={`/resources/${encodeURIComponent(r.slug)}` as never}>
+              Open
+              <ChevronRight size={14} />
+            </Link>
           </div>
         </div>
       </div>
@@ -143,7 +116,7 @@ export default function ResourcesClient({ resources }: { resources: Resource[] }
     [tag, filter] = useState('');
   const sections = useMemo(
     () =>
-      [...resources, wallpaper].reduce<Resource[][]>(
+      resources.reduce<Resource[][]>(
         (acc, r) => {
           acc[category(r)].push(r);
           return acc;
@@ -154,7 +127,7 @@ export default function ResourcesClient({ resources }: { resources: Resource[] }
   );
   useEffect(() => {
     const update = () => {
-      const linked = [...resources, wallpaper].find((r) => location.hash === '#' + encodeURIComponent(r.slug));
+      const linked = resources.find((r) => location.hash === '#' + encodeURIComponent(r.slug));
       if (linked) {
         activate(category(linked));
         select(linked.slug);

@@ -3,7 +3,6 @@
 import { PortRelease } from './Port';
 import { Mailbox } from './Mailbox';
 import { ApiPreview } from './Uapi';
-import { Scenery } from './Scenery';
 import type { collection } from './Collection';
 
 function Backup() {
@@ -11,7 +10,7 @@ function Backup() {
     <div className="backup">
       <div className="folio-back fibre" />
       <div className="photo-print contact-print fibre">
-        <Scenery mood={0} leap={0} paused />
+        <img src="/works/fuji.webp" alt="" draggable={false} />
       </div>
       <div className="chat-print fibre">
         <strong>聊天记录</strong>
@@ -26,7 +25,7 @@ function Backup() {
         </div>
       </div>
       <div className="photo-print fibre">
-        <Scenery mood={1} leap={0} paused />
+        <img src="/works/kyoto.webp" alt="" draggable={false} />
       </div>
       <div className="folio-cover fibre">
         <div className="folder-tab">
@@ -197,11 +196,11 @@ function Clipzy() {
         <i />
       </div>
       <div className="clip-photo fibre">
-        <Scenery mood={2} leap={0} paused />
+        <img src="/works/cat.webp" alt="" draggable={false} />
       </div>
       <div className="clip-note fibre">
         <b>分享给你</b>
-        <span>昨晚的海.png</span>
+        <span>IMG_0284.JPG</span>
       </div>
       <svg viewBox="0 0 110 200" className="wire-clip">
         <defs>

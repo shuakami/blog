@@ -1,10 +1,14 @@
+import { cacheLife } from 'next/cache';
+
 const LINKS = [
   { label: 'GitHub', href: 'https://github.com/shuakami' },
   { label: 'RSS', href: '/rss' },
   { label: 'Mail', href: 'mailto:shuakami@sdjz.wiki' },
 ];
 
-export default function Footer({ wide = false }: { wide?: boolean }) {
+export default async function Footer({ wide = false }: { wide?: boolean }) {
+  'use cache';
+  cacheLife('hours');
   const year = new Date().getFullYear();
 
   return (

@@ -96,9 +96,17 @@
   transform: rotate(16deg);
   padding: 10em 10em 33em;
 }
-.photo-print canvas {
+.photo-print img,
+.clip-photo img {
+  display: block;
   width: 100%;
-  image-rendering: pixelated;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+.contact-print img {
+  height: 100%;
 }
 .folio-cover {
   position: absolute;
@@ -601,9 +609,7 @@
   inset: 53em 163em 54em 139em;
   transform: rotate(3deg);
   padding: 50em 25em;
-  background:
-    linear-gradient(#5288b31c 1em, transparent 1em), linear-gradient(90deg, #5288b31c 1em, transparent 1em), #fffef9;
-  background-size: 19em 19em;
+  background: linear-gradient(118deg, #fff, #fbfaf7);
 }
 .clip-sheet b {
   display: block;
@@ -633,10 +639,6 @@
   transform: rotate(22deg);
   padding: 9em 9em 32em;
   background: #fffefc;
-}
-.clip-photo canvas {
-  width: 100%;
-  image-rendering: pixelated;
 }
 .clip-note {
   transform: rotate(-4deg);
@@ -901,8 +903,8 @@
   gap: 8em;
   height: 48em;
   padding: 0 20em;
-  border-bottom: 1em solid #ecebe8;
-  background: linear-gradient(#fdfdfb, #f6f5f2);
+  border-bottom: 1em solid #edf0f4;
+  background: linear-gradient(#fff, #f8f9fb);
 }
 .terminal-bar i {
   width: 11em;
@@ -922,12 +924,13 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 14em;
-  font-weight: 510;
+  font-weight: 460;
   letter-spacing: -0.01em;
-  color: #807f84;
+  color: #9399a3;
 }
 .terminal-cmd {
-  font: 590 34em/1.4 var(--art-sans);
+  color: #505969;
+  font: 540 34em/1.4 var(--art-sans);
   letter-spacing: -0.045em;
   margin: 0.8em 0 0 0.85em;
 }

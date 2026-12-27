@@ -36,18 +36,22 @@ export function Desk({ posts }: { posts: Writing[] }) {
                 aria-label="让小猫跳一下"
                 onClick={(event) => {
                   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                  event.currentTarget
-                    .querySelector('svg')
-                    ?.animate(
-                      [
-                        { transform: 'scale(1)' },
-                        { transform: 'scale(1.13,.8)', offset: 0.18 },
-                        { transform: 'translateY(-62%) rotate(-7deg)', offset: 0.5 },
-                        { transform: 'scale(1.12,.84)', offset: 0.81 },
-                        { transform: 'scale(1)' },
-                      ],
-                      { duration: 490, easing: 'ease-in-out' },
-                    );
+                  const cat = event.currentTarget.querySelector('svg');
+                  if (!cat || cat.getAnimations().some((a) => a.id === 'cat-hop')) return;
+                  // The feet stay planted through anticipation and landing. Split the
+                  // flight at its apex so the vertical velocity reaches zero only there.
+                  cat.animate(
+                    [
+                      { transform: 'none', easing: 'ease-in-out' },
+                      { offset: 0.17, transform: 'scale(1.06,.87)', easing: 'ease-in' },
+                      { offset: 0.24, transform: 'scale(.97,1.045)', easing: 'cubic-bezier(.33,.67,.67,1)' },
+                      { offset: 0.49, transform: 'translateY(-42%) rotate(-2deg)', easing: 'cubic-bezier(.33,0,.67,.33)' },
+                      { offset: 0.74, transform: 'scale(.985,1.025)', easing: 'ease-out' },
+                      { offset: 0.81, transform: 'scale(1.055,.90)', easing: 'cubic-bezier(.22,.85,.32,1.2)' },
+                      { transform: 'none' },
+                    ],
+                    { id: 'cat-hop', duration: 590 },
+                  );
                 }}
               >
                 <Cat />

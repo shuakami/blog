@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useLayoutEffect } from 'react';
+import { MusicWait } from './MusicWait';
 import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { RotateCcw, Shuffle } from '@/components/Kubai';
@@ -131,15 +132,15 @@ export default function MusicPage() {
             onSeek={seek}
           />
         </>
+      ) : !mounted || isLoading ? (
+        <MusicWait />
       ) : (
         <div className="music-message" role="status">
-          <p>{!mounted || isLoading ? 'Loading…' : 'The band has not arrived. Check back later.'}</p>
-          {mounted && !isLoading && (
-            <button onClick={() => void initializePlayer()}>
-              <RotateCcw size={16} />
-              Retry
-            </button>
-          )}
+          <p>The band has not arrived. Check back later.</p>
+          <button onClick={() => void initializePlayer()}>
+            <RotateCcw size={16} />
+            Retry
+          </button>
         </div>
       )}
     </div>
