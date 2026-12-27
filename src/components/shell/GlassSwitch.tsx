@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouteNavigation } from './RouteMotion';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
-import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { useMotionValueEvent, useReducedMotion, useSpring } from 'framer-motion';
 
 type Item = { title: string; count?: number; href?: '/' | '/works' };
 type Props = { items: Item[]; label: string; active: number; onChange?: (i: number) => void };
@@ -51,7 +51,11 @@ export function GlassSwitch({ items, label, active, onChange }: Props) {
   }, [frost, reduced]);
 
   const position = useSpring(active, { stiffness: 395, damping: 37, mass: 0.82, restDelta: 0.001 });
-  const x = useTransform(position, (n) => n * 100 + '%');
+  const mark = useRef<HTMLDivElement>(null);
+  const initial = useRef(active);
+  useMotionValueEvent(position, 'change', value => {
+    if (mark.current) mark.current.style.transform = 'translateX(' + value * 100 + '%)';
+  });
   const settle = (i: number) => (reduced ? position.jump(i) : position.set(i));
   useLayoutEffect(() => {
     if (!grip.current) settle(active);
@@ -126,7 +130,7 @@ export function GlassSwitch({ items, label, active, onChange }: Props) {
       }}
     >
       <div className="frost-bed" aria-hidden>
-        <motion.div className="tab-mark" style={{ x }} />
+        <div ref={mark} className="tab-mark" style={{ transform: `translateX(${initial.current * 100}%)` }} />
       </div>
       {items.map(({ title, count, href }, i) => {
         const selected = active === i;

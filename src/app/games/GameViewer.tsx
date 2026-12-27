@@ -8,7 +8,7 @@ import { still } from './stills';
 type Frame = { index: number; shot: number };
 
 export function useSwipe(move: (amount: number) => void) {
-  const origin = useRef<Touch | null>(null);
+  const origin = useRef<React.Touch | null>(null);
   return {
     onTouchStart(e: TouchEvent) {
       origin.current = e.touches.length === 1 ? e.touches[0] : null;
@@ -54,6 +54,8 @@ export function Still({ index, shot, large = false }: Frame & { large?: boolean 
       {layers.map((layer, i) => (
         <img
           key={layer.id}
+          decoding="async"
+          fetchPriority={large || index === 0 ? 'high' : 'auto'}
           src={still(index, layer.shot)}
           alt={layer === front ? games[index].title + ' 截图 ' + (layer.shot + 1) : ''}
           loading={large || index === 0 || i ? 'eager' : 'lazy'}

@@ -517,6 +517,8 @@ body:has(.studio[data-page='music']) {
 @media (prefers-reduced-motion: no-preference) {
   /* Keep the destination opaque throughout. Only the outgoing snapshot
      loses focus, so neither text nor images pass through a blank frame. */
+  /* The snapshot must not intercept a second click on the live UI. */
+  html[data-crossfade]::view-transition { pointer-events: none; }
   html[data-crossfade='page'] .mast .site-avatar { view-transition-name: site-avatar; }
   html[data-crossfade='page'] .mast nav { view-transition-name: site-nav; }
   html[data-crossfade='page'] .mast .utilities { view-transition-name: site-tools; }
@@ -524,7 +526,7 @@ body:has(.studio[data-page='music']) {
   /* Shared controls are already animating in the live shell. Don't dissolve
      a second copy of their labels or interrupt the switch's own spring. */
   html[data-crossfade='page']::view-transition-group(*) {
-    animation-duration: var(--page-time, 270ms);
+    animation-duration: var(--page-time, 210ms);
   }
   html[data-crossfade='page']::view-transition-old(site-nav),
   html[data-crossfade='page']::view-transition-old(site-switch) {
@@ -547,15 +549,15 @@ body:has(.studio[data-page='music']) {
   html[data-crossfade='page']::view-transition-old(root) {
     mix-blend-mode: normal;
     z-index: 1;
-    animation: release-page var(--page-time, 270ms) cubic-bezier(.22,.4,.22,1) both;
+    animation: release-page var(--page-time, 210ms) cubic-bezier(.22,.4,.22,1) both;
   }
   html[data-crossfade='page']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: none;
   }
   @keyframes release-page {
-    from { opacity: 1; filter: blur(0); }
-    to { opacity: 0; filter: blur(1px); }
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
   html[data-crossfade='music']::view-transition-group(root) {
     animation-duration: 380ms;

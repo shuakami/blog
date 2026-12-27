@@ -136,6 +136,14 @@
   aspect-ratio: 4/3;
   isolation: isolate;
 }
+/* The aspect ratio already reserves the exact slot. Off-screen images
+   need no layout or paint work until they approach the viewport. */
+.design-image {
+  content-visibility: auto;
+}
+.design-image[data-shared] {
+  content-visibility: visible;
+}
 .design-image img {
   position: absolute;
   inset: 0;

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
 import { Music, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Volume1, X } from '@/components/Kubai';
-import { useMusicPlayer } from "@/hooks/use-music-player"
+import { useLyricDisplay, useMusicPlayer } from "@/hooks/use-music-player"
 import { AnimatePresence, motion } from "framer-motion"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { triggerHaptic, HapticFeedback, createVolumeHaptic } from '@/utils/haptics'
@@ -16,8 +16,6 @@ export function NowPlaying({ isSidebarOpen = true }: NowPlayingProps) {
   const { 
     isPlaying, 
     currentSong, 
-    parsedLyrics, 
-    currentLyricIndex,
     nextUpSongs,
     handleTogglePlay,
     handleNextSong,
@@ -26,6 +24,7 @@ export function NowPlaying({ isSidebarOpen = true }: NowPlayingProps) {
     currentSongIndex,
     audioRef
   } = useMusicPlayer()
+  const { parsedLyrics, currentLyricIndex } = useLyricDisplay()
 
   // ---------------- Popover（点击触发）状态 ----------------
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)          // Desktop: 点击歌词行（限定 640px 宽）切换 Popover

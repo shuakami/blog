@@ -1,187 +1,13 @@
 import { NextResponse } from 'next/server';
-import { publishedIndex } from '@/utils/posts';
+import { getAllBlogPosts } from '@/utils/posts';
 import { cacheLife, cacheTag } from 'next/cache';
+import { buildSearchIndex, searchPosts } from '@/lib/search';
 
-// Share one derived index with the same invalidation tags as the posts.
-// Queries themselves are never stored in the shared cache.
-async function buildSearchIndex() {
+async function publishedSearchIndex() {
   'use cache';
-  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 30, expire: 3600 });
   cacheTag('obsidian', 'posts', 'obsidian-index', 'posts-index');
-  const index = await publishedIndex();
-  return (index?.posts ?? []).filter(post => !post.resource).map(post => ({
-    slug: post.slug,
-    title: (post.title || '').toLowerCase(),
-    excerpt: (post.excerpt || '').toLowerCase(),
-    category: (post.category || '').toLowerCase(),
-    date: post.date,
-    original: {
-      title: post.title || 'Untitled',
-      excerpt: post.excerpt || '',
-      category: post.category || '未分类',
-      tags: [],
-      coverImage: null,
-    },
-  }));
-}
-
-// 计算字符串相似度
-function similarity(str1: string, str2: string): number {
-  const longer = str1.length > str2.length ? str1 : str2;
-  const shorter = str1.length > str2.length ? str2 : str1;
-  
-  if (longer.length === 0) return 1.0;
-  
-  // No caller scores similarities at or below 0.5.
-  if (shorter.length * 2 <= longer.length) return 0;
-  const editDistance = levenshteinDistance(longer, shorter);
-  return (longer.length - editDistance) / longer.length;
-}
-
-function levenshteinDistance(a: string, b: string): number {
-  // Only the preceding row is needed, even for a long pasted search.
-  if (b.length > a.length) return levenshteinDistance(b, a);
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0];
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const above = row[j];
-      row[j] = a[i - 1] === b[j - 1] ? diagonal : 1 + Math.min(diagonal, above, row[j - 1]);
-      diagonal = above;
-    }
-  }
-  return row[b.length];
-}
-
-// 智能模糊搜索算法
-function searchPosts(index: Awaited<ReturnType<typeof buildSearchIndex>>, query: string) {
-  const queryLower = query.toLowerCase().trim();
-  const queryWords = queryLower.split(/\s+/).filter(w => w.length > 0);
-  
-  const results = index.map(post => {
-    let score = 0;
-    let matchedExcerpt = post.original.excerpt;
-
-    // 1. 标题匹配（最高权重）
-    // 完全匹配
-    if (post.title === queryLower) {
-      score += 100;
-    }
-    // 包含完整查询词
-    else if (post.title.includes(queryLower)) {
-      score += 60;
-    }
-    // 模糊匹配：查询词是标题的一部分，或标题包含查询词
-    else {
-      // 检查标题中每个词
-      const titleWords = post.title.split(/[\s\-_]+/);
-      titleWords.forEach((titleWord: string) => {
-        // 标题词包含查询词（如 tailwindcss 包含 tailwind）
-        if (titleWord.includes(queryLower)) {
-          score += 45;
-        }
-        // 查询词包含标题词
-        else if (queryLower.includes(titleWord) && titleWord.length > 2) {
-          score += 35;
-        }
-        // 部分匹配
-        queryWords.forEach(word => {
-          if (titleWord.includes(word) && word.length > 1) {
-            score += 25;
-          }
-          // 相似度匹配
-          const sim = similarity(titleWord, word);
-          if (sim > 0.7) {
-            score += sim * 20;
-          }
-        });
-      });
-
-      // 整体相似度
-      const titleSim = similarity(post.title, queryLower);
-      if (titleSim > 0.5) {
-        score += titleSim * 15;
-      }
-    }
-
-    // 2. 分类匹配（高权重）
-    const category = post.category || '';
-    if (category === queryLower) {
-      score += 50;
-    } else if (category.includes(queryLower)) {
-      score += 35;
-    } else if (queryLower.includes(category) && category.length > 2) {
-      score += 30;
-    } else {
-      queryWords.forEach(word => {
-        if (category.includes(word) && word.length > 1) {
-          score += 20;
-        }
-        const sim = similarity(category, word);
-        if (sim > 0.7) {
-          score += sim * 15;
-        }
-      });
-    }
-
-    // 3. 摘要匹配（中权重）
-    if (post.excerpt.includes(queryLower)) {
-      score += 25;
-      // 找到匹配位置生成更好的摘要
-      const idx = post.excerpt.indexOf(queryLower);
-      const start = Math.max(0, idx - 50);
-      const end = Math.min(post.excerpt.length, idx + queryLower.length + 100);
-      matchedExcerpt = (start > 0 ? '...' : '') + 
-                      post.original.excerpt.slice(start, end) + 
-                      (end < post.excerpt.length ? '...' : '');
-    } else {
-      // 部分匹配摘要
-      let excerptMatched = false;
-      queryWords.forEach(word => {
-        if (word.length > 1 && post.excerpt.includes(word)) {
-          score += 12;
-          excerptMatched = true;
-        }
-      });
-      // 如果摘要有匹配，尝试提取相关部分
-      if (excerptMatched) {
-        const firstMatchWord = queryWords.find(w => w.length > 1 && post.excerpt.includes(w));
-        if (firstMatchWord) {
-          const idx = post.excerpt.indexOf(firstMatchWord);
-          const start = Math.max(0, idx - 50);
-          const end = Math.min(post.excerpt.length, idx + firstMatchWord.length + 100);
-          matchedExcerpt = (start > 0 ? '...' : '') + 
-                          post.original.excerpt.slice(start, end) + 
-                          (end < post.excerpt.length ? '...' : '');
-        }
-      }
-    }
-
-    // 4. 内容匹配（低权重）
-    if (post.excerpt.includes(queryLower)) {
-      score += 8;
-    } else {
-      queryWords.forEach(word => {
-        if (word.length > 1 && post.excerpt.includes(word)) {
-          score += 3;
-        }
-      });
-    }
-
-    return {
-      ...post.original,
-      slug: post.slug,
-      date: post.date,
-      excerpt: matchedExcerpt,
-      score
-    };
-  })
-  .filter(post => post.score > 0)
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 30); // 返回前30个结果
-
-  return results;
+  return buildSearchIndex(await getAllBlogPosts());
 }
 
 export async function GET(request: Request) {
@@ -195,7 +21,7 @@ export async function GET(request: Request) {
     }
 
     // 构建/获取搜索索引
-    const searchIndex = await buildSearchIndex();
+    const searchIndex = await publishedSearchIndex();
     
     // 执行智能搜索
     const results = searchPosts(searchIndex, query);

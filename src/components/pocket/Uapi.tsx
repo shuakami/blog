@@ -1,7 +1,7 @@
 // A query on the studio desk. The returned avatar peels off the page as a
 // die-cut sticker, with a white edge under the hat, hair and folded arms.
 // The original artwork supplies its colour. The window sits in soft daylight.
-import { CircleCheck } from '@/components/Kubai';
+import { CircleCheck } from '@/components/KubaiCore';
 function AvatarSticker() {
   const outline =
     'M4 212 38 194 8 192 89 104 55 78 56 54 111 9 129 8 155 32 197 0H337L336 25 440 52 412 72Q475 133 488 212C507 297 510 348 468 391L479 456 465 464 465 483 423 491 421 452Q391 457 368 435C350 446 342 440 332 438L388 491 376 529Q258 597 118 543Q124 469 159 439L145 435 151 446Q113 446 85 421L91 436Q31 416 33 314L37 308Q16 301 2 289Z';

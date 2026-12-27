@@ -4,13 +4,14 @@ import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Pause, Play } from '@/components/Kubai';
-import { useMusicPlayer, warmMusicCovers } from '@/hooks/use-music-player';
+import { useLyricDisplay, useMusicPlayer, warmMusicCovers } from '@/hooks/use-music-player';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 /* Compact transport for the rail. Cover, title, artist, one control. */
 export function NowPlayingRow() {
   const transition = useRouteNavigation();
-  const { currentSong, isPlaying, handleTogglePlay, parsedLyrics, currentLyricIndex } = useMusicPlayer();
+  const { currentSong, isPlaying, handleTogglePlay } = useMusicPlayer()
+  const { parsedLyrics, currentLyricIndex } = useLyricDisplay();
 
   if (!currentSong) return null;
 

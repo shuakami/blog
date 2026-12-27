@@ -34,7 +34,7 @@ function Fern() {
   );
 }
 export function Ticket({ index, shot }: { index: number; shot: number; title: string }) {
-  const photo = <img className="souvenir-photo" src={still(index, shot)} alt="" />;
+  const photo = <img loading="lazy" decoding="async" className="souvenir-photo" src={still(index, shot)} alt="" />;
   switch (index) {
     case 0:
       return (
@@ -55,7 +55,7 @@ export function Ticket({ index, shot }: { index: number; shot: number; title: st
       return (
         <span className="game-memory object">
           <span className="old-print fibre">
-            <img src={still(1, (shot + 1) % 3)} alt="" />
+            <img loading="lazy" decoding="async" src={still(1, (shot + 1) % 3)} alt="" />
           </span>
           <span className="instax fibre">
             {photo}

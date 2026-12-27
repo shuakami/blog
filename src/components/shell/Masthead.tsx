@@ -3,8 +3,8 @@
 import Link from '@/components/shell/PageLink';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Ellipsis, Search, Images, Gamepad2, Files, Music, MessageCircle } from '@/components/Kubai';
+import { useEffect, useState } from 'react';
+import { Ellipsis, Search } from '@/components/KubaiCore';
 import { GlassSwitch } from './GlassSwitch';
 import { ThemeToggle } from './ThemeToggle';
 import { ListeningCat } from './ListeningCat';
@@ -12,13 +12,37 @@ import { warmMusicCovers } from '@/hooks/use-music-player';
 import { ENABLED_NAV_ITEMS } from '@/lib/navigation';
 
 const warm = { onPointerEnter: warmMusicCovers, onFocus: warmMusicCovers, onTouchStart: warmMusicCovers };
-const menuIcons: Partial<Record<string, typeof Images>> = {
-  Designs: Images,
-  Games: Gamepad2,
-  Resources: Files,
-  Music,
-  Friends: MessageCircle,
-};
+
+// Desktop already shows every link. Only fetch the dropdown when it can
+// actually be opened, retaining any first tap while its chunk is in flight.
+function CompactMenu() {
+  const [Menu, setMenu] = useState<typeof import('./MobileMenu').default | null>(null);
+  const [requested, request] = useState(false);
+  useEffect(() => {
+    if (Menu) return;
+    let active = true;
+    const compact = matchMedia('(max-width: 960px)');
+    const load = () => {
+      if (compact.matches || requested) {
+        void import('./MobileMenu').then(module => {
+          if (active) setMenu(() => module.default);
+        }).catch(() => { if (active) request(false); });
+      }
+    };
+    load();
+    compact.addEventListener('change', load);
+    return () => {
+      active = false;
+      compact.removeEventListener('change', load);
+    };
+  }, [Menu, requested]);
+  if (Menu) return <Menu defaultOpen={requested} />;
+  return (
+    <button className="menu-button" aria-label="More" aria-haspopup="menu" onClick={() => request(true)}>
+      <Ellipsis size={19} />
+    </button>
+  );
+}
 
 export function Masthead() {
   const path = usePathname();
@@ -26,7 +50,7 @@ export function Masthead() {
   return (
     <header className={article ? 'mast in-post' : 'mast'}>
       <Link href="/" aria-label="Shuakami" className="site-avatar">
-        <Image src="/friends/assets/avatars/shuakami.jpg" alt="Shuakami" width={80} height={80} priority />
+        <Image src="/friends/assets/avatars/shuakami.jpg" alt="Shuakami" width={32} height={32} preload />
       </Link>
       <nav aria-label="Site">
         {ENABLED_NAV_ITEMS.filter((i) => i.href !== '/').map((i) => (
@@ -44,31 +68,7 @@ export function Masthead() {
             {i.label}
           </Link>
         ))}
-        <Menu.Root modal={false}>
-          <Menu.Trigger className="menu-button" aria-label="More">
-            <Ellipsis size={19} />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Content align="end" sideOffset={6} className="more-menu">
-              {ENABLED_NAV_ITEMS.filter((item) => !['/', '/archive', '/works', '/about'].includes(item.href)).map(
-                (item) => {
-                  const Icon = menuIcons[item.label];
-                  return (
-                    <Menu.Item key={item.href} asChild>
-                      <Link
-                        href={item.href as never}
-                        {...(item.href === '/music' ? warm : {})}
-                      >
-                        {Icon && <Icon size={17} />}
-                        {item.label}
-                      </Link>
-                    </Menu.Item>
-                  );
-                },
-              )}
-            </Menu.Content>
-          </Menu.Portal>
-        </Menu.Root>
+        <CompactMenu />
       </nav>
       {(path === '/' || article) && <ListeningCat />}
       <div className="utilities">

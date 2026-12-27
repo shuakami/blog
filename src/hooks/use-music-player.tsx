@@ -78,6 +78,13 @@ const idbStorage: StateStorage = {
 /* ========= 类型 ========= */
 interface LyricLine { time: number; text: string }
 
+// Lyric ticks are transient. They must not serialize the queue to IndexedDB
+// or wake the album gallery, the site navigation and the transport.
+export const useLyricDisplay = create(() => ({
+  parsedLyrics: [] as LyricLine[],
+  currentLyricIndex: -1,
+}))
+
 interface MusicPlayerState {
   playlist: UnifiedSong[]
   currentSongIndex: number
@@ -85,9 +92,6 @@ interface MusicPlayerState {
   isLoading: boolean
   offset: number
   hasMore: boolean
-
-  parsedLyrics: LyricLine[]
-  currentLyricIndex: number
 
   volume: number
   savedTime: number
@@ -100,8 +104,6 @@ interface MusicPlayerState {
   setIsLoading: (flag: boolean) => void
   setOffset: (n: number) => void
   setHasMore: (flag: boolean) => void
-  setParsedLyrics: (lines: LyricLine[]) => void
-  setCurrentLyricIndex: (idx: number) => void
   setVolume: (v: number) => void
   setSavedTime: (t: number) => void
   setPendingPlay: (flag: boolean) => void
@@ -127,9 +129,6 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       offset: 0,
       hasMore: true,
 
-      parsedLyrics: [],
-      currentLyricIndex: -1,
-
       volume: 0.4,
       savedTime: 0,
 
@@ -144,8 +143,6 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       setIsLoading: (flag) => set({ isLoading: flag }),
       setOffset: (n) => set({ offset: n }),
       setHasMore: (flag) => set({ hasMore: flag }),
-      setParsedLyrics: (lines) => set({ parsedLyrics: lines, currentLyricIndex: -1 }),
-      setCurrentLyricIndex: (idx) => set({ currentLyricIndex: idx }),
       setVolume: (v) => set({ volume: Math.min(1, Math.max(0, v)) }),
       setSavedTime: (t) => set({ savedTime: Math.max(0, t) }),
       setPendingPlay: (flag) => set({ pendingPlay: flag }),
@@ -305,8 +302,6 @@ export function useMusicPlayer() {
       isLoading: s.isLoading,
       offset: s.offset,
       hasMore: s.hasMore,
-      parsedLyrics: s.parsedLyrics,
-      currentLyricIndex: s.currentLyricIndex,
 
       setPlaylist: s.setPlaylist,
       setCurrentSongIndex: s.setCurrentSongIndex,
@@ -370,17 +365,13 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
       isLoading: s.isLoading,
       hasMore: s.hasMore,
       offset: s.offset,
-      parsedLyrics: s.parsedLyrics,
       volume: s.volume,
-      savedTime: s.savedTime,
       pendingPlay: s.pendingPlay,
 
       setIsLoading: s.setIsLoading,
       setOffset: s.setOffset,
       setHasMore: s.setHasMore,
       setPlaylist: s.setPlaylist,
-      setParsedLyrics: s.setParsedLyrics,
-      setCurrentLyricIndex: s.setCurrentLyricIndex,
       setVolume: s.setVolume,
       setSavedTime: s.setSavedTime,
       setPendingPlay: s.setPendingPlay,
@@ -395,8 +386,7 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
 
   const {
     playlist, currentSongIndex, isPlaying, hasMore,
-    parsedLyrics, volume, savedTime,
-    setParsedLyrics, setCurrentLyricIndex, setPendingPlay,
+    volume, setPendingPlay,
     initializePlayer, loadMoreSongs, handleNextSong,
   } = state
 
@@ -471,23 +461,6 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
     void Promise.resolve(useMusicPlayerStore.persist.rehydrate()).then(initializePlayer, initializePlayer)
   }, [initializePlayer])
 
-  /* ---- 歌词解析 ---- */
-  const parseLyrics = useCallback((lyrics: { original?: string; translated?: string }) => {
-    const original = lyrics?.original || ""
-    const lineRegex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/
-    const parsed: LyricLine[] = original.split("\n").map((line) => {
-      const m = line.match(lineRegex)
-      if (!m) return null
-      const minutes = parseInt(m[1], 10)
-      const seconds = parseInt(m[2], 10)
-      const ms = parseInt(m[3], 10)
-      const time = minutes * 60 + seconds + ms / 1000
-      return { time, text: (m[4] || "").trim() }
-    }).filter(Boolean) as LyricLine[]
-    setParsedLyrics(parsed)
-    setCurrentLyricIndex(-1)
-  }, [setParsedLyrics, setCurrentLyricIndex])
-
   const currentSong = useMemo(
     () => (playlist.length && currentSongIndex >= 0 ? playlist[currentSongIndex] : null),
     [playlist, currentSongIndex]
@@ -495,15 +468,19 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
   const currentSongId = currentSong?.id
   const hasSongUrl = !!currentSong?.url
 
-  useEffect(() => {
-    const song = currentSong
-    if (!song) return
-    if (song.lyrics?.original) parseLyrics(song.lyrics)
-    else {
-      setParsedLyrics([])
-      setCurrentLyricIndex(-1)
+  const original = currentSong?.lyrics?.original ?? ""
+  const parsedLyrics = useMemo(() => {
+    const lines: LyricLine[] = []
+    for (const line of original.split("\n")) {
+      const match = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/)
+      if (match) lines.push({ time: Number(match[1]) * 60 + Number(match[2]), text: match[3].trim() })
     }
-  }, [currentSong, parseLyrics, setParsedLyrics, setCurrentLyricIndex])
+    return lines
+  }, [original])
+
+  useEffect(() => {
+    useLyricDisplay.setState({ parsedLyrics, currentLyricIndex: -1 })
+  }, [currentSongId, parsedLyrics])
 
   // Playback and lyrics are independent. A slow lyrics request never blocks playback.
   useEffect(() => {
@@ -568,6 +545,7 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
     const restore = () => {
       if (hasRestoredProgress.current || loadedSongId.current !== currentSongId) return
       hasRestoredProgress.current = true
+      const { savedTime } = useMusicPlayerStore.getState()
       if (savedTime > 0 && Number.isFinite(savedTime)) audio.currentTime = savedTime
     }
     const commit = () => {
@@ -743,8 +721,8 @@ function PlayerEngine({ audioRef }: Pick<AudioContextType, 'audioRef'>) {
 
       if (parsedLyrics.length > 0 && now - lastLyricStamp >= LRC_UPDATE_MIN_INTERVAL_MS) {
         const idx = lowerBound(parsedLyrics, t)
-        if (idx !== -1 && idx !== useMusicPlayerStore.getState().currentLyricIndex) {
-          useMusicPlayerStore.setState({ currentLyricIndex: idx })
+        if (idx !== useLyricDisplay.getState().currentLyricIndex) {
+          useLyricDisplay.setState({ currentLyricIndex: idx })
         }
         lastLyricStamp = now
       }

@@ -68,7 +68,7 @@ export function UserMenu({ user }: UserMenuProps) {
 
         <div className="py-1">
           <DropdownMenuItem
-            onClick={() => router.push('/admin')}
+            onClick={() => window.location.assign('/admin')}
             className="gap-3 cursor-pointer px-3 py-2 rounded-lg text-sm text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
             <Settings className="w-4 h-4 text-black/60 dark:text-white/60" />

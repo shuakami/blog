@@ -39,15 +39,25 @@ const nextConfig = {
     },
   },
 
-  // 类型检查
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-
   // 代理配置
   env: {
     HTTPS_PROXY: process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:7890' : undefined,
     HTTP_PROXY: process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:7890' : undefined,
+  },
+
+  // Reuse local artwork and fonts across pages. Filenames are not hashed,
+  // so allow revalidation and keep API/HTML caching under Next's control.
+  async headers() {
+    return [
+      {
+        source: '/:folder(game-stills|works|designs|summer|print|ornaments|friends/assets)/:path(.*).:ext(jpg|png|webp|svg|ttf)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/type/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=604800' }],
+      },
+    ];
   },
 
   // 重定向配置

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import { useRouteNavigation } from './shell/RouteMotion';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Globe, Check, Copy } from '@/components/Kubai';
 
@@ -94,7 +96,24 @@ const ROOM_NEEDED = 146;
 
 const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+// Rendered Markdown contains plain anchors. Keep fragment jumps, downloads
+// and non-page endpoints native, while letting Next reuse cached page trees.
+function articleDestination(target: EventTarget | null) {
+  const link = target instanceof Element ? target.closest('a[href]') : null;
+  if (!(link instanceof HTMLAnchorElement) || link.target || link.hasAttribute('download') ||
+      link.origin !== location.origin || link.pathname === location.pathname) return;
+  if (!/^\/(?:$|(?:post|works|friends|resources|music|about|designs|search|games|archive|pricing|privacy)(?:\/|$))/.test(link.pathname)) return;
+  return link.pathname + link.search + link.hash;
+}
+
 export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
+  const router = useRouter();
+  const navigate = useRouteNavigation();
+  function warm(event: React.SyntheticEvent) {
+    const href = articleDestination(event.target);
+    if (href && !href.includes('?')) router.prefetch(href as never);
+  }
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -238,7 +257,19 @@ export function LinkPreviewProvider({ children }: LinkPreviewProviderProps) {
 
   return (
     <>
-      <div ref={containerRef} className="link-preview-container">
+      <div
+        ref={containerRef}
+        className="link-preview-container"
+        onFocus={warm}
+        onPointerOver={warm}
+        onClick={event => {
+          if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const href = articleDestination(event.target);
+          if (!href) return;
+          event.preventDefault();
+          navigate(href)();
+        }}
+      >
         {children}
       </div>
       {mounted &&

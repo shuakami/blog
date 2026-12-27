@@ -8,7 +8,7 @@ import { formatTime, usePlaybackTime } from '@/hooks/use-playback-time';
 import { rememberListeningOrigin } from '@/lib/nav-trail';
 import { coverSrc } from '@/lib/cover-src';
 import { Cat } from '../pocket/Cat';
-import { Pause, Play, SkipBack, SkipForward } from '../Kubai';
+import { Pause, Play, SkipBack, SkipForward } from '../KubaiCore';
 import { useRouteNavigation } from './RouteMotion';
 import './listening.css';
 
@@ -67,13 +67,13 @@ export function ListeningCat() {
         </span>
       </button>
       <section id={id} className="cat-player" data-open={open} inert={!open} aria-label="迷你播放器">
-        {state !== 'idle' && <MiniPlayer />}
+        {state !== 'idle' && <MiniPlayer active={open} />}
       </section>
     </div>
   );
 }
 
-function MiniPlayer() {
+function MiniPlayer({ active }: { active: boolean }) {
   const {
     currentSong: song,
     audioRef,
@@ -82,7 +82,7 @@ function MiniPlayer() {
     handleNextSong,
     handlePrevSong,
   } = useMusicPlayer();
-  const { elapsed, duration, seek } = usePlaybackTime(audioRef, song?.url);
+  const { elapsed, duration, seek } = usePlaybackTime(audioRef, song?.url, active ? 'clock' : 'idle');
   const navigate = useRouteNavigation();
   if (!song) return null;
   const total = duration || song.duration || 0;

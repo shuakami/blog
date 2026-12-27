@@ -52,13 +52,13 @@ export function useRouteNavigation() {
               // shouldn't be followed by another full-length animation.
               if (page && id === navigation) {
                 const elapsed = performance.now() - started;
-                const duration = Math.round(Math.max(170, Math.min(270, 310 - elapsed)));
+                const duration = Math.round(Math.max(150, Math.min(210, 240 - elapsed)));
                 root.style.setProperty('--page-time', duration + 'ms');
               }
               resolve();
             };
             // Never freeze a slow route or wait for the playlist network request.
-            const timer = setTimeout(finish, page ? 220 : 340);
+            const timer = setTimeout(finish, page ? 100 : 180);
             pending = { finish };
             if (back) router.back();
             else router.push(to as never);
@@ -97,14 +97,15 @@ export function RouteMotion({ path }: { path: string }) {
       }
       // Don't capture a one-frame loading cat for a streaming route.
       // The same deadline still releases the snapshot on a slow network.
-      if (main?.querySelector('.wake-up')) {
+      const loading = () => main?.querySelector('.wake-up:not([hidden] *, [style*="display: none"] *, [style*="display: none"])');
+      if (main && loading()) {
         const observer = new MutationObserver(() => {
-          if (!main.querySelector('.wake-up')) {
+          if (!loading()) {
             observer.disconnect();
             ready();
           }
         });
-        observer.observe(main, { childList: true, subtree: true });
+        observer.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
         return () => observer.disconnect();
       }
       ready();
@@ -128,7 +129,7 @@ export function RouteMotion({ path }: { path: string }) {
       return;
     const page = document.querySelector<HTMLElement>('.studio > main');
     if (!page || page.querySelector('.wake-up')) return;
-    const enter = page.animate([{ opacity: 0.72 }, { opacity: 1 }], {
+    const enter = page.animate([{ opacity: 0.8 }, { opacity: 1 }], {
       duration: 180,
       easing: 'ease-out',
     });

@@ -1,7 +1,7 @@
 // A short patch lead curls around a charcoal terminal on a sunny white desk.
 // The amber cable enters the ribbed strain relief at (390,324). Its clear
 // disconnected plug shows each conductor, the retaining clip and gold contacts.
-import { Check } from '@/components/Kubai';
+import { Check } from '@/components/KubaiCore';
 function Lead({ behind = false }: { behind?: boolean }) {
   const path = behind
     ? 'M178 222C132 224 72 225 72 289'

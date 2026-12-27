@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTheme } from 'next-themes';
-import { Moon, Sun } from '@/components/Kubai';
+import { Moon, Sun } from '@/components/KubaiCore';
 import { triggerHaptic, HapticFeedback } from '@/utils/haptics';
 
 export function ThemeToggle({ className = '' }: { className?: string }) {

@@ -46,7 +46,7 @@ export default function MusicPage() {
   const tab = names.indexOf(view);
   const spring = reduced ? { duration: 0 } : glide;
   const song = mounted ? currentSong : null;
-  const { playing } = usePlaybackTime(audioRef, song?.url);
+  const { playing } = usePlaybackTime(audioRef, song?.url, 'playing');
   // Prepare the other layouts after the first fan-out. Keeping their image
   // nodes alive also preserves decoded artwork and each panel's scroll state.
   const available = !!song;

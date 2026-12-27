@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, X, Download, RotateCcw } from '@/components/Kubai';
+import { Pause, Play, X, Download, RotateCcw } from '@/components/KubaiCore';
 import { lake, type Touch } from './lake';
 
 export function SummerPrint({ aspect = 1.5, time = 0 }: { aspect?: number; time?: number }) {

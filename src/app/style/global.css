@@ -5,6 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @import './markdown.css';
+@source inline("gap-[0.16em] min-w-[1.6ch] pr-[0.08em]");
 
 @layer base {
   *,

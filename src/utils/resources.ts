@@ -77,7 +77,7 @@ export type ResourceSummary = Omit<Resource, 'sample'> & { code?: string };
 
 export async function getResources(): Promise<ResourceSummary[]> {
   'use cache';
-  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 30, expire: 3600 });
   cacheTag('obsidian', 'posts', 'obsidian-index');
   const slugs = await resourceSlugs();
   const posts = await Promise.all(slugs.map(slug => getPostBySlug<BlogPost>(slug)));

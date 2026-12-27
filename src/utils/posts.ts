@@ -8,7 +8,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 // Only cache reads for the published site. Webhook writers still read Redis directly.
 export async function publishedIndex() {
   'use cache';
-  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 30, expire: 3600 });
   cacheTag('obsidian', 'obsidian-index', 'posts', 'posts-index');
   return getObsidianIndex();
 }
@@ -26,7 +26,7 @@ const PER_PAGE = 10 as const; // 每页文章数
 // Sort once per published index, even when the archive spans many pages.
 export async function getAllBlogPosts(): Promise<BlogPost[]> {
   'use cache';
-  cacheLife({ stale: 30, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 30, expire: 3600 });
   cacheTag('obsidian', 'posts', 'obsidian-index', 'posts-index');
   const index = await publishedIndex();
   return (index?.posts ?? [])

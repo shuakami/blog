@@ -5,7 +5,7 @@ import { Cat } from './Cat';
 import Link from '@/components/shell/PageLink';
 import { Artwork } from './Artwork';
 import { collection } from './Collection';
-import { Mail, Rss } from '@/components/Kubai';
+import { Mail, Rss } from '@/components/KubaiCore';
 
 import { formatShortDate } from '@/lib/format';
 

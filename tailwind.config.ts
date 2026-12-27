@@ -7,15 +7,6 @@ export default {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  safelist: [
-    {
-      pattern: /^(bg|text|border)-(zinc|gray|teal|rose|amber|green)-(50|100|200|300|400|500|600|700|800|900)$/,
-      variants: ['hover', 'dark', 'dark:hover'],
-    },
-    'gap-[0.16em]',
-    'min-w-[1.6ch]',
-    'pr-[0.08em]',
-  ],
   theme: {
   	colors: {
   		transparent: 'transparent',

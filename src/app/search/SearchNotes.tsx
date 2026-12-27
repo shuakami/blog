@@ -1,18 +1,17 @@
 'use client';
 
 import Link from '@/components/shell/PageLink';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronRight, Search, X, RotateCcw } from '@/components/Kubai';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronRight, Search, X } from '@/components/Kubai';
 import { formatShortDate } from '@/lib/format';
 import { collection } from '@/components/pocket/Collection';
 import { Artwork } from '@/components/pocket/Artwork';
 import { Cat } from '@/components/pocket/Cat';
 import { FRIENDS, hostOf } from '../friends/data';
+import { buildSearchIndex, searchPosts, type SearchNote } from '@/lib/search';
 import './search.css';
 
-type Note = { slug: string; title: string; date: string; excerpt?: string };
-type Props = { recent: Note[]; games: { id: string; title: string; photo: string }[] };
-type Reply = { term: string; posts: Note[]; failed?: boolean };
+type Props = { notes: SearchNote[]; games: { id: string; title: string; photo: string }[] };
 const clean = (s: string) =>
   s
     .toLowerCase()
@@ -31,17 +30,15 @@ function highlighted(s: string, q: string) {
     .map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
 }
 
-export default function SearchNotes({ recent, games }: Props) {
+export default function SearchNotes({ notes, games }: Props) {
   const [query, change] = useState('');
-  const [reply, setReply] = useState<Reply | null>(null);
-  const [retry, again] = useState(0);
   const [composing, compose] = useState(false);
   const [cursor, point] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const term = query.trim();
-  const pending = !!term && reply?.term !== term;
-  const posts = term ? (pending ? [] : (reply?.posts ?? [])) : recent;
+  const index = useMemo(() => buildSearchIndex(notes), [notes]);
+  const posts = useMemo(() => term ? searchPosts(index, term) : notes.slice(0, 5), [index, notes, term]);
   const matches = (...text: string[]) =>
     clean(term)
       .split(' ')
@@ -60,28 +57,6 @@ export default function SearchNotes({ recent, games }: Props) {
     if (matchMedia('(pointer:fine)').matches) input.current?.focus({ preventScroll: true });
     return () => window.removeEventListener('popstate', restore);
   }, []);
-  useEffect(() => {
-    if (!term || composing) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch('/api/search?q=' + encodeURIComponent(term), { signal: controller.signal });
-        if (!res.ok) throw Error('search');
-        const data = await res.json();
-        if (!controller.signal.aborted) {
-          setReply({ posts: data.results || [], term });
-          point(-1);
-        }
-      } catch {
-        if (!controller.signal.aborted) setReply({ posts: [], term, failed: true });
-      }
-    }, 135);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [term, composing, retry]);
-
   function update(text: string) {
     point(-1);
     change(text);
@@ -167,26 +142,13 @@ export default function SearchNotes({ recent, games }: Props) {
         ref={results}
         className="finder-list"
         id="finder-list"
-        aria-busy={pending}
         onPointerMove={() => {
           if (cursor >= 0) point(-1);
         }}
       >
         {term && (
           <div className="finder-state" role="status">
-            {pending ? (
-              'Searching'
-            ) : reply?.failed ? (
-              <button
-                onClick={() => {
-                  setReply(null);
-                  again((i) => i + 1);
-                }}
-              >
-                <RotateCcw size={14} />
-                Retry
-              </button>
-            ) : total ? (
+            {total ? (
               total + (total === 1 ? ' entry' : ' entries')
             ) : (
               'Nothing answereth to that name.'

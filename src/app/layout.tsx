@@ -35,7 +35,7 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
   display: 'swap',
-  preload: true,
+  preload: false,
 });
 
 const notoSansSC = Noto_Sans_SC({
@@ -80,7 +80,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <link rel="preload" href="/type/front.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script src="https://stats.axtn.net/api/script.js" data-site-id="2dd9cfab9c53" defer />
       </head>
       <body className={`${inter.variable} ${geistMono.variable} ${notoSansSC.variable} font-sans antialiased`}>
