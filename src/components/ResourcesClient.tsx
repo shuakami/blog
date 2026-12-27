@@ -5,6 +5,7 @@ import { Atlas, isAtlas } from './resources/Atlas';
 import { LiveCodeRenderer } from './LiveCodeRenderer';
 import type { Resource } from '@/utils/resources';
 import { GlassSwitch } from './shell/GlassSwitch';
+import { CategoryMenu } from './CategoryMenu';
 import { CodeFeedback } from './CodeFeedback';
 import { Search, Download, ChevronDown, ChevronRight, X } from '@/components/Kubai';
 import '../app/style/reference.css';
@@ -199,23 +200,16 @@ export default function ResourcesClient({ resources }: { resources: Resource[] }
               </button>
             )}
             {tab === 2 && tags.length > 0 && (
-              <label>
-                {tag || 'All'}
-                <ChevronDown size={15} />
-                <select
-                  value={tag}
-                  onChange={(e) => {
-                    filter(e.target.value);
-                    select(null);
-                  }}
-                  aria-label="标签"
-                >
-                  <option value="">All</option>
-                  {tags.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
+              <CategoryMenu
+                label="标签"
+                value={tag}
+                total={sections[tab].length}
+                options={tags.map((name) => [name, sections[tab].filter((r) => r.tags?.includes(name)).length])}
+                onChange={(value) => {
+                  filter(value);
+                  select(null);
+                }}
+              />
             )}
           </div>
         )}

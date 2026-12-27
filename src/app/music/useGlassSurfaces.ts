@@ -32,7 +32,7 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
   for (let i = 0; i < w; i++) {
     const u = (i + 0.5) / w;
     normals[i] = narrow
-      ? (u - 0.5) * 0.105 + 0.31 * (u ** 5 - (1 - u) ** 5)
+      ? (u - 0.5) * 0.21 + 0.1 * (u ** 7 - (1 - u) ** 7)
       : (u - 0.5) * 0.025 + 0.34 * (u ** 134 - (1 - u) ** 134);
   }
   for (let j = 0; j < h; j++) {
@@ -53,21 +53,22 @@ function trace(canvas: HTMLCanvasElement, box: DOMRect, eyeX: number, eyeY: numb
       }
       const rx = (x + k * nx) / (k - 1);
       const ry = (y + k * ny) / (k - 1);
-      // Intersect the reflected ray with two sloping strip lights and
-      // a high window. Roll off at the sides of the studio softboxes.
-      const s = rx + 0.54 * ry;
-      const left = (s + 0.43) / 0.083;
-      const right = (s - 0.32) / 0.044;
-      const sky = (ry + 0.49) / 0.13;
-      const key = 3.1 / (1 + fourth(left)) + 2.1 / (1 + fourth(right));
-      let light = key / (1 + fourth((ry + 0.215) * 3.5)) + 3.1 / (1 + fourth(sky));
+      let light: number;
       if (narrow) {
-        // Tall side windows just outside the camera frustum are visible
-        // only in the curved portions, with a broad falloff toward the floor.
-        const windowX = rx - 0.12 * ry;
-        const bounce = 4.2 / (1 + fourth((windowX + 0.64) / 0.19))
-          + 2.7 / (1 + fourth((windowX - 0.69) / 0.23));
-        light = 1.28 * light + bounce / (1 + fourth((ry + 0.135) * 2.75));
+        // A broad overhead window seen through satin acetate. Integrate
+        // the reflection over a soft lobe instead of imaging each lamp.
+        const across = (rx + 0.72 * ry + 0.14) / 0.47;
+        const above = (ry + 0.18 - 0.1 * rx) / 0.29;
+        const window = 5.6 / (1 + across * across + above * above);
+        const room = 1.35 / (1 + fourth((ry + 0.34) / 0.24));
+        light = window + room;
+      } else {
+        const s = rx + 0.54 * ry;
+        const left = (s + 0.43) / 0.083;
+        const right = (s - 0.32) / 0.044;
+        const sky = (ry + 0.49) / 0.13;
+        const key = 3.1 / (1 + fourth(left)) + 2.1 / (1 + fourth(right));
+        light = key / (1 + fourth((ry + 0.215) * 3.5)) + 3.1 / (1 + fourth(sky));
       }
       const cosine = dot / Math.sqrt(len * (1 + x * x + y * y));
       const fresnel = 0.04 + 0.96 * fourth(1 - cosine) * (1 - cosine);

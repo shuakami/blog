@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useLayoutEffect, useCallback, useMemo, startTransition } from 'react';
+import { memo, useEffect, useState, useLayoutEffect, useCallback, useMemo, startTransition } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { MusicWait } from './MusicWait';
 import { useRouteNavigation } from '@/components/shell/RouteMotion';
@@ -14,6 +14,13 @@ import { Covers, Shelf, Tracks } from './Collection';
 const views = { Covers, Shelf, Tracks };
 type View = keyof typeof views;
 const names = Object.keys(views) as View[];
+
+// Retain decoded images and scroll position, but skip the two hidden trees
+// while the active gallery changes records.
+const Panel = memo(function Panel({ name, ...props }: React.ComponentProps<typeof Covers> & { name: View }) {
+  const Gallery = views[name];
+  return <Gallery {...props} />;
+}, (prev, next) => !prev.active && !next.active);
 const glide = { type: 'spring', stiffness: 365, damping: 26, mass: 0.84 } as const;
 export default function MusicPage() {
   const transition = useRouteNavigation();
@@ -92,12 +99,7 @@ export default function MusicPage() {
           onClick={() => void loadMoreSongsForUI()}
         >
           <span aria-hidden>More</span>
-          <span aria-hidden>
-            Loading
-            <i />
-            <i />
-            <i />
-          </span>
+          <MusicWait />
         </button>
       ),
     [hasMore, isLoading, loadMoreSongsForUI],
@@ -166,7 +168,6 @@ export default function MusicPage() {
       {song ? (
         <div className="music-body">
           {names.map((name, i) => {
-            const Gallery = views[name];
             const active = view === name;
             if (!active && !ready) return null;
             return (
@@ -177,15 +178,17 @@ export default function MusicPage() {
                 inert={!active}
                 data-side={Math.sign(i - tab)}
               >
-                <Gallery
+                <Panel
+                  name={name}
                   tracks={playlist}
                   index={currentSongIndex}
                   playing={playing}
                   choose={pick}
                   active={active}
+                  onNearEnd={hasMore ? loadMoreSongsForUI : undefined}
                 >
                   {name === 'Tracks' && moreButton}
-                </Gallery>
+                </Panel>
               </div>
             );
           })}

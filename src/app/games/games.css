@@ -96,14 +96,15 @@
 .game-visual > .paper-stage {
   grid-area: 1 / 1;
 }
-.game-visual > .paper-stage {
-  z-index: 1;
-}
+/* Only the still fades. Its native-size, fully opaque final frame covers
+   the entire moving object, so there is no second edge to settle. */
+.game-visual > .stills { z-index: 1; }
+.game-visual > .paper-stage { z-index: 0; }
+.game-visual > .paper-stage[inert] { visibility: hidden; }
 /* Inert handles focus immediately. Keep both layers painted throughout a
    reversal, including when the pointer moves off the rotating object. */
 .game-visual > [inert] { pointer-events: none; }
-.game-visual > .stills[inert],
-.game-visual .paper-stage[inert] > .souvenir { opacity: 0; }
+.game-visual > .stills[inert] { opacity: 0; }
 
 /* A fixed contact shadow sits under the moving shell. Refiltering every
    clipped and tilted child used to stall the first frames of a return. */
@@ -126,18 +127,21 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .game-visual > .stills {
-    transition: opacity .33s cubic-bezier(.26,.1,.24,1);
+    transition: opacity .255s cubic-bezier(.3,.04,.22,1);
   }
   .game-visual[data-object='true'] > .stills {
-    transition: opacity .32s ease;
+    transition: opacity .30s cubic-bezier(.38,0,.3,1);
+  }
+  .game-visual > .paper-stage[inert] {
+    transition: visibility 0s linear .27s;
   }
   .game-visual .paper-stage > .souvenir {
     transform: perspective(980px) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1);
-    transition: transform .55s cubic-bezier(.18,.78,.22,1), opacity .28s ease .06s;
+    transition: transform .46s cubic-bezier(.18,.78,.22,1);
   }
   .game-visual[data-object='false'] .paper-stage > .souvenir {
-    transform: perspective(980px) translateY(5%) rotateX(10deg) rotateZ(-3deg) scale(.79);
-    transition: transform .45s cubic-bezier(.22,.53,.24,1), opacity .38s cubic-bezier(.34,0,.18,1) .055s;
+    transform: perspective(980px) translateY(3%) rotateX(6deg) rotateZ(-2deg) scale(.85);
+    transition: transform .26s cubic-bezier(.22,.52,.4,1);
   }
   .game-object-toggle .tiny-souvenir.souvenir,
   .game-object-toggle .game-photo-thumb {

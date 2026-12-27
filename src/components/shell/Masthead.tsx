@@ -9,7 +9,6 @@ import { Ellipsis, Search, Images, Gamepad2, Files, Music, MessageCircle } from 
 import { GlassSwitch } from './GlassSwitch';
 import { ThemeToggle } from './ThemeToggle';
 import { ListeningCat } from './ListeningCat';
-import { NowPlayingRow } from './NowPlayingRow';
 import { warmMusicCovers } from '@/hooks/use-music-player';
 import { ENABLED_NAV_ITEMS } from '@/lib/navigation';
 
@@ -71,7 +70,6 @@ export function Masthead() {
                   );
                 },
               )}
-              <NowPlayingRow />
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>

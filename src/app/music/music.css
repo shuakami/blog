@@ -416,8 +416,7 @@
 .cover-slot:not([inert]) .cover-shade i {
   will-change: opacity;
 }
-.cover-run[data-moving] .cover-slot,
-.cover-run[data-drag='true'] .cover-slot {
+.cover-slot:not([inert]) {
   will-change: transform;
 }
 .cover-slot[data-main='true'] .cover-face {
@@ -452,12 +451,16 @@
   grid-area: 1 / 1;
   width: 92%;
   height: auto;
-  transition: opacity .14s ease, transform .22s var(--arrive);
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition: opacity .16s ease-out .055s, transform .28s var(--jump) .04s;
 }
 .disc-action[data-playing='true'] [data-kubai='play'],
 .disc-action[data-playing='false'] [data-kubai='pause'] {
   opacity: 0;
-  transform: scale(.65);
+  transform: scale(.68);
+  transition: opacity .12s ease-in, transform .15s ease-in;
 }
 :is(.cover-slot, .large-art):focus-visible .disc-action {
   opacity: 1;
@@ -785,12 +788,15 @@
 }
 .audio-shelf {
   --sheight: min(53svh, 510px, 51vw);
-  --spine: clamp(47px, 4.2vw, 68px);
+  --spine: 54px;
   padding: 0;
   min-width: 0;
   width: 100%;
   position: relative;
   top: -6px;
+}
+@supports (width: round(nearest, 3px, 2px)) {
+  .audio-shelf { --spine: clamp(48px, round(nearest, 4.2vw, 2px), 68px); }
 }
 .shelf-scroll {
   position: relative;
@@ -879,7 +885,7 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, #06091724, transparent 17% 69%, #0a0c1621),
+    linear-gradient(100deg, #ffffff09, transparent 44%, #13132512),
     linear-gradient(172deg, #ffffff10, transparent 34%, #100e211e 88%);
 }
 .shelf-cell[data-open='true'] .album-sleeve::before {
@@ -900,9 +906,13 @@
 }
 .sleeve-spine {
   position: absolute;
+  /* Keep type above the additive light pass on an unscaled pixel grid. */
+  z-index: 1;
   top: 20px;
-  inset-block: 0;
-  margin-block: auto;
+  left: calc((var(--spine) - 22px) / 2);
+  font-weight: 400;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
   width: 22px;
   line-height: 22px;
   writing-mode: vertical-rl;
@@ -910,6 +920,7 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   height: calc(100% - var(--spine) - 30px);
+  text-rendering: optimizeLegibility;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -917,17 +928,17 @@
   color: var(--ink-print, #fbfbfd);
   transition: opacity 0.2s ease-out 0.21s;
 }
-.sleeve-spine b {
-  font-size: 16px;
+.sleeve-spine .spine-title {
+  font-size: 15px;
   letter-spacing: 0;
-  font-weight: 550;
+  font-weight: 500;
   max-height: 67%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sleeve-spine span {
+.sleeve-spine .spine-artist {
   font-size: 12px;
-  opacity: 0.8;
+  color: color-mix(in srgb, currentColor 82%, transparent);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1122,23 +1133,15 @@
 }
 .audio-more:hover { background: #ffffff21; }
 .audio-more:active { transform: scale(.96); }
-.audio-more span {
+.audio-more > span {
   grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: opacity .16s ease, transform .26s var(--arrive);
 }
-.audio-more[aria-busy='true'] span:first-child,
-.audio-more[aria-busy='false'] span:last-child { opacity: 0; transform: translateY(4px) scale(.96); }
-.audio-more i { margin-left: 2px; height: 3px; width: 3px; background: currentColor; border-radius: 50%; }
-.audio-more i:first-child { margin-left: 6px; }
-@media (prefers-reduced-motion: no-preference) {
-  .audio-more[aria-busy='true'] i { animation: dot-flight .84s ease-in-out infinite; }
-  .audio-more[aria-busy='true'] i:nth-child(2) { animation-delay: .1s; }
-  .audio-more[aria-busy='true'] i:nth-child(3) { animation-delay: .2s; }
-  @keyframes dot-flight { 0%, 70%, 100% { opacity: .5; } 35% { transform: translateY(-3px); opacity: 1; } }
-}
+.audio-more .music-wait { width: 34px; margin-inline: auto; }
+.audio-more .cat-meter { height: 9px; }
+.audio-more[aria-busy='true'] > span:first-child,
+.audio-more[aria-busy='false'] > .music-wait { opacity: 0; transform: scale(.88); }
+.audio-more[aria-busy='false'] .cat-meter i { animation: none; }
 .single-lyrics {
   min-width: 0;
   align-self: center;
@@ -1357,10 +1360,10 @@
     padding-inline: max(14px, calc((100vw - var(--sheight) + 46px) / 2));
     justify-content: flex-start;
   }
-  .sleeve-spine b {
+  .sleeve-spine .spine-title {
     font-size: 14px;
   }
-  .sleeve-spine span {
+  .sleeve-spine .spine-artist {
     font-size: 11px;
   }
   .sleeve-caption {

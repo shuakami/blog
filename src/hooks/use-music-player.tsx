@@ -24,6 +24,9 @@ const PROGRESS_SAVE_INTERVAL_MS = 3000
 const LRC_UPDATE_MIN_INTERVAL_MS = 80
 const FADE_IN = 0.23
 const FADE_OUT = 0.15
+const NEXT_PAGE_AT = 9
+// All surfaces share one playlist, including a pending page at the boundary.
+let pageRequest: Promise<void> | undefined
 
 /* ========= IndexedDB 异步存储（替代 localStorage 同步阻塞） ========= */
 const openIDB = (): Promise<IDBDatabase> =>
@@ -146,19 +149,20 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       setSavedTime: (t) => set({ savedTime: Math.max(0, t) }),
       setPendingPlay: (flag) => set({ pendingPlay: flag }),
 
-      loadMoreSongs: async (initial = false) => {
-        const { isLoading, hasMore, offset } = get()
-        if (isLoading || (!initial && !hasMore)) return
+      loadMoreSongs: (initial = false) => {
+        if (pageRequest) return pageRequest
+        if (!initial && !get().hasMore) return Promise.resolve()
+        const start = initial ? 0 : get().offset
         set({ isLoading: true })
-        try {
-          const start = initial ? 0 : offset
-          const songs = await getPlaylistSongs(20, start)
-          // Preserve any URLs and lyrics that resolved while the request was in flight.
+        pageRequest = getPlaylistSongs(20, start).then(songs => {
           set(state => {
-            const seen = new Set(state.playlist.map(song => song.id))
+            // IndexedDB can restore a longer queue during the initial fetch.
+            if (initial && state.playlist.length) return state
+            const seen = new Set(state.playlist.map(song => String(song.id)))
             const added = songs.filter(song => {
-              if (seen.has(song.id)) return false
-              seen.add(song.id)
+              const id = String(song.id)
+              if (seen.has(id)) return false
+              seen.add(id)
               return true
             })
             return {
@@ -167,11 +171,13 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
               hasMore: added.length > 0,
             }
           })
-        } catch (e) {
-          console.error("[ZUSTAND] loadMoreSongs failed:", e)
-        } finally {
+        }).catch(error => {
+          console.error("[Player] Could not extend the queue:", error)
+        }).finally(() => {
+          pageRequest = undefined
           set({ isLoading: false })
-        }
+        })
+        return pageRequest
       },
 
       loadMoreSongsForUI: async () => {
@@ -190,14 +196,21 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
         })
       },
 
-      handleNextSong: () => {
-        const { playlist, currentSongIndex } = get()
+      handleNextSong: async () => {
+        const { playlist, currentSongIndex, hasMore } = get()
         if (!playlist.length) return
-        set({ 
-          currentSongIndex: (currentSongIndex + 1) % playlist.length, 
-          pendingPlay: false,
-          savedTime: 0, // 切歌时重置进度
-        })
+        const next = currentSongIndex + 1
+        if (next === playlist.length && hasMore) {
+          await get().loadMoreSongs()
+          // A later selection or a second Next may already have advanced.
+          if (get().currentSongIndex !== currentSongIndex) return
+          if (next >= get().playlist.length && get().hasMore) {
+            // Keep the queue position on a transient error so Next can retry.
+            set({ isPlaying: false, pendingPlay: false })
+            return
+          }
+        }
+        get().handleSongChange(next)
       },
 
       handlePrevSong: () => {
@@ -219,24 +232,8 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       },
 
       initializePlayer: async () => {
-        const { playlist } = get()
-        if (!playlist.length) {
-          set({ isLoading: true })
-          try {
-            const newSongs = await getPlaylistSongs(20, 0)
-            if (newSongs.length) {
-              set({ playlist: newSongs, offset: newSongs.length, hasMore: true })
-            } else {
-              set({ hasMore: false })
-            }
-          } catch (e) {
-            console.error("[ZUSTAND] initializePlayer failed:", e)
-          } finally {
-            set({ isLoading: false })
-          }
-        } else {
-          set({ isLoading: false })
-        }
+        if (!get().playlist.length) await get().loadMoreSongs(true)
+        else if (!pageRequest) set({ isLoading: false })
       },
 
       handleSongError: () => {
@@ -256,7 +253,8 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       merge: (saved, current) => {
         const state = saved as Partial<MusicPlayerState> | null
         const playlist = state?.playlist?.map(({ url, ...metadata }) => metadata) ?? current.playlist
-        return { ...current, ...state, playlist }
+        // A previously exhausted playlist may have grown since the last visit.
+        return { ...current, ...state, playlist, hasMore: true }
       },
       partialize: (s) => ({
         // Signed media URLs expire. Only persist the metadata and lyrics.
@@ -590,11 +588,21 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     }
   }, [source, isPlaying, currentSongId, setPendingPlay])
 
-  // Only load once at the threshold. A failed response should wait for a
-  // manual retry or another track change, not loop as isLoading flips.
+  // Leave enough songs for a fast swipe through the whole visible fan.
+  // Retry transient failures once, without polling an exhausted playlist.
   useEffect(() => {
-    if (hasMore && playlist.length > 0 && currentSongIndex >= playlist.length - 5) {
-      void loadMoreSongs(false)
+    if (!hasMore || !playlist.length || playlist.length - currentSongIndex > NEXT_PAGE_AT) return
+    let cancelled = false
+    let retry: number | undefined
+    void loadMoreSongs().then(() => {
+      const latest = useMusicPlayerStore.getState()
+      if (!cancelled && latest.hasMore && latest.playlist.length === playlist.length) {
+        retry = window.setTimeout(() => void loadMoreSongs(), 2200)
+      }
+    })
+    return () => {
+      cancelled = true
+      clearTimeout(retry)
     }
   }, [currentSongIndex, playlist.length, hasMore, loadMoreSongs])
 

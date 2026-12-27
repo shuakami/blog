@@ -83,7 +83,34 @@
   font: 460 13.5px/1.5 var(--font-inter), var(--font-noto-sans-sc), sans-serif;
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
   user-select: none;
-  scrollbar-width: thin;
+}
+.more-menu {
+  max-height: min(420px, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:is(.category-menu, .more-menu) {
+  --scroll-thumb: rgb(var(--ink-rgb), .15);
+  scroll-padding-block: 8px;
+}
+:is(.category-menu, .more-menu):hover { --scroll-thumb: rgb(var(--ink-rgb), .24); }
+@supports selector(::-webkit-scrollbar) {
+  :is(.category-menu, .more-menu)::-webkit-scrollbar { width: 9px; }
+  :is(.category-menu, .more-menu)::-webkit-scrollbar-track { margin-block: 12px; }
+  :is(.category-menu, .more-menu)::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background: var(--scroll-thumb) padding-box;
+  }
+  :is(.category-menu, .more-menu)::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--ink-rgb), .42);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  :is(.category-menu, .more-menu) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 .category-menu [role='menuitemradio'] {
   cursor: pointer;
@@ -101,8 +128,13 @@
 .category-menu [aria-checked='true'] { color: var(--ink); font-weight: 580; }
 .category-menu svg { color: var(--signal); }
 @media (prefers-reduced-motion: no-preference) {
-  .category-menu[data-state='open'] { animation: category-in .24s var(--arrive); }
-  .category-menu[data-state='closed'] { animation: category-in .13s ease-in reverse; }
+  :is(.category-menu, .more-menu)[data-state='open'] { animation: category-in .24s var(--arrive); }
+  /* Radix keeps the portal mounted for a distinct exit animation. */
+  :is(.category-menu, .more-menu)[data-state='closed'] {
+    pointer-events: none;
+    animation: category-out .16s ease-out forwards;
+  }
+  @keyframes category-out { to { opacity: 0; transform: scale(.965); } }
   @keyframes category-in { from { opacity: 0; transform: translateY(-3px) scale(.96); } }
 }
 .folio .archive-list .years {

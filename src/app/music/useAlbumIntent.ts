@@ -20,7 +20,16 @@ export function useAlbumIntent(root: RefObject<HTMLDivElement | null>, active: b
       clear();
       blockedUntil = performance.now() + 95;
     }
+    function press(e: PointerEvent) {
+      // A transport click must preserve the button through the audio fade.
+      const main = (e.target as Element).closest<HTMLElement>('.cover-slot[data-main="true"]');
+      if (!main || e.pointerType !== 'mouse') return block();
+      clear();
+      target = main;
+      main.dataset.preview = 'true';
+    }
     function move(e: PointerEvent) {
+      if (strip?.dataset.drag === 'true') return clear();
       if (
         e.pointerType !== 'mouse' ||
         e.buttons ||
@@ -42,13 +51,13 @@ export function useAlbumIntent(root: RefObject<HTMLDivElement | null>, active: b
       }, 92);
     }
     strip.addEventListener('pointermove', move, { passive: true });
-    strip.addEventListener('pointerdown', block);
+    strip.addEventListener('pointerdown', press);
     strip.addEventListener('pointerleave', clear);
     strip.addEventListener('scroll', block, { passive: true });
     return () => {
       clear();
       strip.removeEventListener('pointermove', move);
-      strip.removeEventListener('pointerdown', block);
+      strip.removeEventListener('pointerdown', press);
       strip.removeEventListener('pointerleave', clear);
       strip.removeEventListener('scroll', block);
     };

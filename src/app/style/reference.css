@@ -2,7 +2,6 @@
   cursor: pointer;
 }
 .reference-filter,
-.reference-filter label,
 .reference-index button,
 .reference-links,
 .reference-links > * {
@@ -26,18 +25,6 @@
 }
 .reference-filter input::-webkit-search-cancel-button {
   display: none;
-}
-.reference-filter label {
-  position: relative;
-  gap: 7px;
-  font-size: 13px;
-}
-.reference-filter select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .reference-index > div > button {
   width: 100%;

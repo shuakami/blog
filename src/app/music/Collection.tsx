@@ -13,6 +13,7 @@ type CollectionProps = {
   index: number;
   playing: boolean;
   choose: (index: number) => void;
+  onNearEnd?: () => Promise<boolean>;
 };
 
 export const Covers = memo(function Covers({ tracks, index, playing, choose, active }: CollectionProps) {
@@ -112,7 +113,14 @@ function tintSleeve(image: HTMLImageElement) {
       }
     }
     const tone = chosen.map((c) => Math.round(c * 0.81 + 25));
-    const light = tone[0] * 0.25 + tone[1] * 0.65 + tone[2] * 0.1 > 151;
+    // Estimate the colour under the title, including the upper wash, so
+    // lighter jackets use dark ink without changing colour on pointer moves.
+    const base = tone[0] * 0.25 + tone[1] * 0.65 + tone[2] * 0.1;
+    let upper = 0;
+    for (let i = 0; i < 32 * 4; i += 4) {
+      upper += pixels[i] * 0.25 + pixels[i + 1] * 0.65 + pixels[i + 2] * 0.1;
+    }
+    const light = base * 0.6 + (upper / 32) * 0.4 > 116;
     cell.style.setProperty('--ink-stock', 'rgb(' + tone.join(' ') + ')');
     cell.style.setProperty('--ink-print', light ? '#17191e' : '#fcfcfe');
   } catch {
@@ -122,7 +130,26 @@ function tintSleeve(image: HTMLImageElement) {
   }
 }
 
-export const Shelf = memo(function Shelf({ tracks, index, choose, playing, active: visible }: CollectionProps) {
+// Use actual visible records so the shelf and the mobile page can page
+// forward even when the playing record hasn't changed.
+function useMoreWhenVisible<T extends HTMLElement>(visible: boolean, load: CollectionProps['onNearEnd'], length: number) {
+  const nearEnd = useRef<T>(null);
+  useLayoutEffect(() => {
+    const item = nearEnd.current;
+    if (!item || !visible || !load) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void load();
+    });
+    observer.observe(item);
+    return () => observer.disconnect();
+  }, [length, visible, load]);
+  return nearEnd;
+}
+
+export const Shelf = memo(function Shelf({ tracks, index, choose, playing, active: visible, onNearEnd }: CollectionProps) {
+  const nearEnd = useMoreWhenVisible<HTMLButtonElement>(visible, onNearEnd, tracks.length);
   const shelf = useGlassSurfaces(visible ? tracks.length : 0);
   useAlbumIntent(shelf, visible, index);
   const active = useRef<HTMLDivElement>(null);
@@ -164,7 +191,7 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
     });
     observer.observe(rack);
     return () => observer.disconnect();
-  }, [index, tracks.length, shelf, visible]);
+  }, [index, shelf, visible]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = drag.current;
     if (!g || g.id !== e.pointerId) return;
@@ -236,6 +263,7 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
                 type="button"
                 aria-pressed={selected}
                 aria-label={(selected && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
+                ref={i === tracks.length - 2 ? nearEnd : null}
                 className="album-sleeve"
                 onLoadCapture={(event) => {
                   if (event.target instanceof HTMLImageElement) tintSleeve(event.target);
@@ -244,8 +272,8 @@ export const Shelf = memo(function Shelf({ tracks, index, choose, playing, activ
               >
                 {sleeve}
                 <span className="sleeve-spine">
-                  <b>{song.title}</b>
-                  <span>{song.artist}</span>
+                  <span className="spine-title">{song.title}</span>
+                  <span className="spine-artist">{song.artist}</span>
                 </span>
                 {selected && (
                   <span className="sleeve-caption">
@@ -276,7 +304,9 @@ export const Tracks = memo(function Tracks({
   playing,
   children,
   active: visible,
+  onNearEnd,
 }: CollectionProps) {
+  const nearEnd = useMoreWhenVisible<HTMLSpanElement>(visible, onNearEnd, tracks.length);
   const feature = useGlassSurfaces(visible ? 1 : 0);
   const current = tracks[index];
   const active = useRef<HTMLButtonElement>(null);
@@ -362,7 +392,7 @@ export const Tracks = memo(function Tracks({
               onClick={() => choose(i)}
               aria-label={(i === index && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
             >
-              <span className="row-art">
+              <span className="row-art" ref={i === tracks.length - 3 ? nearEnd : null}>
                 <Artwork song={song} lazy={Math.abs(i - index) > 6} />
               </span>
               <span className="row-title">
