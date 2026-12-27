@@ -271,11 +271,10 @@ body {
   gap: 10px;
 }
 .folio .desk-project .showpiece {
-  cursor: pointer;
+  pointer-events: none;
   flex: none;
   width: 43px;
   margin: 0 -3px 0 -5px;
-  transition: transform 0.32s var(--jump);
 }
 .folio .desk-project > span {
   font-weight: 475;
@@ -286,9 +285,6 @@ body {
   font-weight: 400;
   font-size: 13px;
   color: var(--ink-3);
-}
-.folio .desk-project:hover .showpiece {
-  transform: scale(1.34) rotate(-5deg);
 }
 .folio .desk-footer {
   gap: 16px;
@@ -1059,8 +1055,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .work-wall .work-tile:hover .showpiece,
-  .folio .desk-project:hover .showpiece {
+  .work-wall .work-tile:hover .showpiece {
     transform: none;
   }
 }

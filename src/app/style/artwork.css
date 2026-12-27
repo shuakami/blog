@@ -205,26 +205,25 @@
 }
 .diff-block {
   font: 15em/1.7 monospace;
-  border-block: 1px solid #ecebf0;
+  padding-inline: 1.3em;
 }
 .diff-block > * {
   display: block;
-  padding: 0 1.3em;
 }
 .diff-block small {
-  background: #faf9fc;
+  color: #716f76;
   font-size: 0.9em;
   line-height: 2.5;
 }
 .diff-block code {
-  background: #e1f9e8;
+  color: #216a4b;
 }
 .diff-block code:first-of-type {
-  background: #ffebe8;
+  color: #b44642;
 }
 .diff-block b {
-  background: #b5f1c4;
-  font-weight: 500;
+  color: #10623e;
+  font-weight: 600;
 }
 .review-diff footer {
   font-size: 14em;

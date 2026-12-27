@@ -300,14 +300,6 @@ body:has(.coast[open]) {
   .coast-view canvas {
     animation: dawn 0.4s ease both;
   }
-  .desk-section > a {
-    transition:
-      translate 0.35s var(--arrive),
-      color 0.2s;
-  }
-  .desk-section > a:hover {
-    translate: 6px 0;
-  }
 }
 @keyframes hop {
   0% {
