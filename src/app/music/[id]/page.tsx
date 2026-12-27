@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MusicWait } from '../MusicWait';
 import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, RotateCcw } from '@/components/Kubai';
 import { useMusicPlayer } from '@/hooks/use-music-player';
-import { getLyric, getMusicUrl, getSongDetail } from '@/lib/music';
+import { cachedTrack, getLyric, getMusicUrl, getSongDetail, invalidateMusicUrl } from '@/lib/music';
 import type { LyricLine, UnifiedSong } from '@/lib/types';
 import { Artwork, CoverTitle, Fullscreen, Light, PlayerBar, usePlaybackTime } from '../AlbumPlayer';
 
@@ -32,52 +32,92 @@ export default function MusicSharePage() {
 
 function SharedTrack({ id }: { id: string }) {
   const transition = useMusicNavigation();
-  const { isPlaying: playlistPlaying, handleTogglePlay: togglePlaylist } = useMusicPlayer();
-  const [song, setSong] = useState<UnifiedSong | null>(null);
-  const [lyrics, setLyrics] = useState<LyricLine[]>([]);
+  const {
+    playlist,
+    currentSong,
+    isPlaying: playlistPlaying,
+    handleTogglePlay: togglePlaylist,
+    audioRef: player,
+    setPlaylist,
+  } = useMusicPlayer();
+  const shared = !!currentSong && String(currentSong.id) === id;
+  const listed = playlist.find((track) => String(track.id) === id);
+  const [data, setData] = useState(() => cachedTrack(id));
   const [loading, setLoading] = useState(true);
   const [attempt, retry] = useState(0);
   const [requested, setRequested] = useState(false);
   const [mediaError, setMediaError] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const local = useRef<HTMLAudioElement>(null);
+  const audioRef = shared ? player : local;
   const activeLyric = useRef<HTMLButtonElement>(null);
-  const { elapsed, duration, playing, seek } = usePlaybackTime(audioRef, song?.url);
-  const currentLine = lyrics.findLastIndex((line) => line.time <= elapsed);
-  const canPlay = !!song?.url && !mediaError;
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    async function loadTrack() {
-      try {
-        const key = Number(id);
-        if (!Number.isSafeInteger(key) || key <= 0) return;
-        const detail = await getSongDetail(key);
-        if (!active || !detail) return;
-        const [audio, lines] = await Promise.allSettled([getMusicUrl(key), getLyric(key)]);
-        if (!active) return;
-        setSong({
+  const { detail, lyric } = data;
+  const url = shared ? currentSong?.url : data.url;
+  const song: UnifiedSong | null = listed
+    ? { ...listed, url }
+    : detail
+      ? {
           id,
           title: detail.name,
           artist: detail.ar?.map((artist) => artist.name).join(', ') || detail.singer || 'Unknown',
           album: detail.al?.name || detail.album || '',
           coverUrl: detail.al?.picUrl || detail.picimg || '',
           duration: detail.dt ? Math.floor(detail.dt / 1000) : 0,
-          url: audio.status === 'fulfilled' ? audio.value?.url : undefined,
-        });
-        setLyrics(lines.status === 'fulfilled' ? parseLyrics(lines.value?.lrc || '') : []);
-      } finally {
-        if (active) setLoading(false);
-      }
+          url,
+        }
+      : null;
+  const lrc = listed?.lyrics?.original ?? lyric?.lrc;
+  const lyrics = useMemo(() => parseLyrics(lrc || ''), [lrc]);
+  const { elapsed, duration, playing, seek } = usePlaybackTime(audioRef, url);
+  const currentLine = lyrics.findLastIndex((line) => line.time <= elapsed);
+  const canPlay = !!url && !mediaError;
+
+  useEffect(() => {
+    const key = Number(id);
+    if (!Number.isSafeInteger(key) || key <= 0) {
+      setLoading(false);
+      return;
     }
-    void loadTrack().catch(() => {});
+    let active = true;
+    setLoading(true);
+    async function hydrate() {
+      const requests: Promise<void>[] = [];
+      if (!listed && !detail)
+        requests.push(
+          getSongDetail(key).then((detail) => {
+            if (active) setData((prev) => ({ ...prev, detail }));
+          }),
+        );
+      if (lrc === undefined)
+        requests.push(
+          getLyric(key).then((lyric) => {
+            if (active) setData((prev) => ({ ...prev, lyric }));
+          }),
+        );
+      if (!url)
+        requests.push(
+          getMusicUrl(key).then((result) => {
+            if (!active || !result?.url) return;
+            if (shared) {
+              setPlaylist((old) =>
+                old.map((track) => (String(track.id) === id ? { ...track, url: result.url } : track)),
+              );
+            } else {
+              setData((prev) => ({ ...prev, url: result.url }));
+            }
+          }),
+        );
+      await Promise.allSettled(requests);
+      if (active) setLoading(false);
+    }
+    void hydrate();
     return () => {
       active = false;
     };
-  }, [id, attempt]);
+  }, [id, attempt, !!listed, !!detail, lrc !== undefined, !!url, shared, setPlaylist]);
 
   useEffect(() => {
-    if (playlistPlaying) audioRef.current?.pause();
+    if (playlistPlaying) local.current?.pause();
+    return () => local.current?.pause();
   }, [playlistPlaying]);
 
   useEffect(() => {
@@ -91,11 +131,16 @@ function SharedTrack({ id }: { id: string }) {
 
   function start() {
     if (!canPlay || !audioRef.current) return;
+    if (shared) {
+      if (!playlistPlaying) togglePlaylist();
+      return;
+    }
     if (playlistPlaying) togglePlaylist();
     void audioRef.current.play().catch(() => setRequested(false));
   }
 
   function toggle() {
+    if (shared) return togglePlaylist();
     if (audioRef.current?.paused) start();
     else audioRef.current?.pause();
   }
@@ -113,14 +158,15 @@ function SharedTrack({ id }: { id: string }) {
         </div>
       </header>
       <audio
-        ref={audioRef}
-        src={song?.url}
+        ref={local}
+        src={shared ? undefined : url}
         preload="metadata"
         onPlay={() => setRequested(true)}
         onPause={() => setRequested(false)}
         onEnded={() => setRequested(false)}
         onError={() => {
           setRequested(false);
+          invalidateMusicUrl(id);
           setMediaError(true);
         }}
       />
@@ -133,7 +179,7 @@ function SharedTrack({ id }: { id: string }) {
             elapsed={elapsed}
             duration={duration || song.duration}
             playable={canPlay}
-            requested={requested}
+            requested={shared ? playlistPlaying : requested}
             seekable={duration > 0}
             onSeek={seek}
             onPlay={toggle}
@@ -152,7 +198,18 @@ function SharedTrack({ id }: { id: string }) {
                 <CoverTitle shared song={song}>
                   {song.album && song.title !== song.album && <small>{song.album}</small>}
                 </CoverTitle>
-                {!canPlay && <p role="status">暂时无法播放</p>}
+                {!canPlay && !loading && (
+                  <button
+                    onClick={() => {
+                      invalidateMusicUrl(id);
+                      setMediaError(false);
+                      setData((prev) => ({ ...prev, url: undefined }));
+                      retry((n) => n + 1);
+                    }}
+                  >
+                    重新获取播放地址
+                  </button>
+                )}
               </div>
               <section className="single-lyrics" aria-label="歌词">
                 {lyrics.length ? (
@@ -175,7 +232,7 @@ function SharedTrack({ id }: { id: string }) {
                     ))}
                   </ul>
                 ) : (
-                  <p>暂无歌词</p>
+                  !loading && <p>暂无歌词</p>
                 )}
               </section>
             </div>

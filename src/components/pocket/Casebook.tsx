@@ -21,10 +21,10 @@ export function Casebook({ index }: { index: number }) {
     window.scrollTo(0, 0);
   }, [id]);
   return (
-    <div className="work-page">
+    <div className="work-page" data-work={id}>
       <article>
         <div className="case-turn">
-          <Link onNavigate={() => rememberWork(id, 'wall')} href={`/works#${id}`}>
+          <Link onNavigate={() => rememberWork(id, 'wall')} scroll={false} href={`/works#${id}`}>
             <ChevronLeft size={16} />
             Works
           </Link>

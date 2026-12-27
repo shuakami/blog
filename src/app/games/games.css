@@ -127,11 +127,11 @@
     transition: transform .56s cubic-bezier(.2,.83,.24,1.035);
   }
   .game-visual[data-object='false'] > .paper-stage {
-    transition: opacity .19s ease, visibility 0s .19s;
+    transition: opacity .29s ease .085s, visibility 0s .38s;
   }
   .game-visual[data-object='false'] .paper-stage > .souvenir {
     transform: perspective(900px) translateY(13%) rotateX(22deg) rotateZ(-7deg) scale(.74);
-    transition-duration: .32s;
+    transition: transform .43s cubic-bezier(.37,.05,.3,1);
   }
   .game-object-toggle .tiny-souvenir.souvenir,
   .game-object-toggle .game-photo-thumb {

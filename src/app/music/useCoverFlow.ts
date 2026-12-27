@@ -31,6 +31,8 @@ export function useCoverFlow(
   const grip = useRef<Grip | null>(null);
   const pending = useRef(0);
   const radius = useRef(buffer);
+  const slots = useRef<{ node: HTMLButtonElement; shade: HTMLElement; at: number }[]>([]);
+  const anchor = useRef(index);
   const suppress = useRef(false);
   const fling = useRef<number | null>(null);
   const reduced = useReducedMotion();
@@ -42,16 +44,16 @@ export function useCoverFlow(
 
   function paint(value: number) {
     if (!root.current) return;
-    for (const node of root.current.children) {
-      if (!(node instanceof HTMLButtonElement)) continue;
-      const pos = relative(Number(node.dataset.index) - value, length);
+    for (const { node, shade, at } of slots.current) {
+      const pos = relative(at - value, length);
       const d = Math.abs(pos);
       const edge = Math.min(length / 2, radius.current);
       const opacity = length < 3 ? 1 : Math.min(1, Math.max(0, (edge - d) * 2));
       const style = node.style;
       if (node.inert !== (opacity === 0)) node.inert = opacity === 0;
       if (!opacity && style.opacity === '0') continue;
-      style.opacity = String(opacity);
+      const alpha = String(opacity);
+      if (style.opacity !== alpha) style.opacity = alpha;
       if (!opacity) continue;
 
       // Separate the two leading edges just before they exchange depth.
@@ -61,14 +63,17 @@ export function useCoverFlow(
       const scale = 1 - turn * 0.145 - d * 0.041;
       const angle = side * (turn * 36 + d * 2);
       style.transform = `translate3d(${x}%,${turn * 3.2 + d * 0.13}%,0) perspective(calc(var(--record) * 3.2)) rotateY(${angle}deg) scale(${scale})`;
-      style.zIndex = String(30 - Math.round(d * 2));
+      const layer = String(30 - Math.round(d * 2));
+      if (style.zIndex !== layer) style.zIndex = layer;
       if (root.current.dataset.opening === 'true') style.setProperty('--fan', String(-x * 0.73) + '%');
-      (node.firstElementChild as HTMLElement).style.setProperty(
-        '--shade',
-        Math.min(0.54, turn * 0.105 + d * 0.079).toFixed(3),
-      );
+      shade.style.opacity = Math.min(0.54, turn * 0.105 + d * 0.079).toFixed(3);
     }
-    if (length > count && Math.abs(value - center) >= 1.5) setCenter(Math.round(value));
+    // Recycle only offscreen records. Never force layout during a pointer move.
+    const slack = Math.max(1.5, buffer - radius.current - 1);
+    if (length > count && Math.abs(value - anchor.current) >= slack) {
+      anchor.current = Math.round(value);
+      setCenter(anchor.current);
+    }
   }
 
   useMotionValueEvent(position, 'change', paint);
@@ -86,23 +91,38 @@ export function useCoverFlow(
     resize.observe(strip);
     measure();
     return () => resize.disconnect();
-  }, [length, center, active]);
+  }, [length, active]);
   useLayoutEffect(() => {
+    if (!root.current) return;
+    slots.current = Array.from(root.current.querySelectorAll<HTMLButtonElement>('.cover-slot'), (node) => ({
+      node,
+      at: Number(node.dataset.index),
+      shade: node.querySelector<HTMLElement>('.cover-shade i')!,
+    }));
     paint(position.get());
   }, [center, length]);
 
   function settle(target: number, velocity = 0) {
-    if (reduced) position.jump(target);
-    else
-      animate(position, target, {
-        type: 'spring',
-        stiffness: 370,
-        damping: 29,
-        mass: 0.89,
-        restDelta: 0.0003,
-        restSpeed: 0.005,
-        velocity,
-      });
+    const strip = root.current;
+    if (!strip) return;
+    if (reduced || (Math.abs(target - position.get()) < 0.0003 && !velocity)) {
+      position.jump(target);
+      delete strip.dataset.moving;
+      return;
+    }
+    strip.dataset.moving = 'true';
+    animate(position, target, {
+      onComplete: () => {
+        delete strip.dataset.moving;
+      },
+      type: 'spring',
+      stiffness: 370,
+      damping: 29,
+      mass: 0.89,
+      restDelta: 0.0003,
+      restSpeed: 0.005,
+      velocity,
+    });
   }
 
   useLayoutEffect(() => {
@@ -111,7 +131,10 @@ export function useCoverFlow(
       grip.current = null;
       cancelAnimationFrame(pending.current);
       pending.current = 0;
-      if (root.current) root.current.dataset.drag = 'false';
+      if (root.current) {
+        root.current.dataset.drag = 'false';
+        delete root.current.dataset.moving;
+      }
       position.jump(index);
       return;
     }
@@ -123,7 +146,7 @@ export function useCoverFlow(
     if (Math.abs(distance) > 4 || Math.abs(from - index) >= length) {
       position.jump(index - clamp(1, distance));
     }
-    if (position.get() !== index) {
+    if (position.get() !== index || root.current?.dataset.moving) {
       const target = position.get() + relative(index - position.get(), length);
       settle(target, clamp(7, launch));
     }
@@ -142,7 +165,7 @@ export function useCoverFlow(
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0 || length < 2) return;
     suppress.current = false;
-    const step = Math.max(92, Math.min(220, e.currentTarget.firstElementChild!.clientWidth * 0.48));
+    const step = Math.max(110, e.currentTarget.firstElementChild!.clientWidth * 0.72);
     grip.current = {
       id: e.pointerId,
       start: e.clientX,
@@ -164,6 +187,7 @@ export function useCoverFlow(
       g.origin = position.get();
       e.currentTarget.setPointerCapture(e.pointerId);
       e.currentTarget.dataset.drag = 'true';
+      e.currentTarget.dataset.moving = 'true';
     }
     const dt = e.timeStamp - g.time;
     if (dt > 0) {
@@ -191,7 +215,7 @@ export function useCoverFlow(
     const speed = g.speed * Math.exp(-Math.max(0, e.timeStamp - g.time) / 65);
     const target =
       e.type === 'pointerup'
-        ? Math.round(value + clamp(1.4, speed * 0.135))
+        ? Math.round(value + clamp(1.35, speed * 0.16))
         : value + relative(index - value, length);
     const next = wrap(Math.round(target), length);
     if (next === index) settle(target, speed);

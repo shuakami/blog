@@ -1,56 +1,47 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
+import { MUSIC_API } from '@/lib/music-config';
 
-import { MUSIC_API } from '@/lib/music-config'
+const providers = [
+  ['https://netease-api.mocn.top', true],
+  ['https://music.goku.top', false],
+  ['https://api-enhancedtestnagisaki.vercel.app', true],
+  ['https://api-enhanced-virid-eight.vercel.app', true],
+  ['https://api-enhanced-nine-cyan.vercel.app', true],
+  [MUSIC_API, false],
+] as const;
 
-/**
- * GET - 获取歌曲播放地址
- */
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
-  try {
-    const id = searchParams.get('id')
-    const level = searchParams.get('level') || 'exhigh'
-
-    if (!id || !/^\d+$/.test(id)) {
-      return NextResponse.json(
-        { error: '歌曲 ID 无效' },
-        { status: 400 }
-      )
-    }
-
-    // 请求播放地址 API
-    const url = `${MUSIC_API}/song/url/v1?id=${encodeURIComponent(id)}&level=${encodeURIComponent(level)}`
-
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const data = await response.json()
-
-    if (data.code !== 200 || !data.data?.[0]?.url) {
-      return NextResponse.json(
-        { error: '获取播放地址失败' },
-        { status: 404 }
-      )
-    }
-
-    const musicData = data.data[0]
-    return NextResponse.json({
-      success: true,
-      url: {
-        id: musicData.id,
-        url: musicData.url?.replace(/^http:\/\//i, 'https://'),
-        br: musicData.br,
-        level: musicData.level,
-      },
-    })
-  } catch (error) {
-    console.error('[!] 获取播放地址失败:', error)
-    return NextResponse.json(
-      { error: '获取失败，请稍后重试' },
-      { status: 500 }
-    )
+  const id = request.nextUrl.searchParams.get('id');
+  const level = request.nextUrl.searchParams.get('level') || 'exhigh';
+  if (!id || !/^\d+$/.test(id)) {
+    return NextResponse.json({ error: '歌曲 ID 无效' }, { status: 400 });
   }
+
+  // Try one provider at a time. A slow first host must leave time for the rest.
+  const deadline = AbortSignal.timeout(14500);
+  for (const [origin, randomCNIP] of providers) {
+    if (deadline.aborted || request.signal.aborted) break;
+    const query = new URLSearchParams({ id, level });
+    if (randomCNIP) query.set('randomCNIP', 'true');
+    try {
+      const response = await fetch(origin + '/song/url/v1?' + query, {
+        cache: 'no-store',
+        signal: AbortSignal.any([request.signal, deadline, AbortSignal.timeout(2400)]),
+      });
+      if (!response.ok) continue;
+      const data = await response.json();
+      const item = data.data?.[0];
+      if (data.code !== 200 || !item?.url || (item.id != null && String(item.id) !== id)) continue;
+      const link = new URL(item.url);
+      if (!['https:', 'http:'].includes(link.protocol) || link.username || link.password) continue;
+      link.protocol = 'https:';
+      return NextResponse.json(
+        { success: true, url: { id: item.id ?? Number(id), url: link.href, br: item.br, level: item.level } },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    } catch {
+      // Timeouts, malformed JSON and invalid URLs are local to this provider.
+    }
+  }
+  return NextResponse.json({ error: '获取播放地址失败' }, { status: 502 });
 }

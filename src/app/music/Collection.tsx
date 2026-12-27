@@ -1,5 +1,6 @@
 'use client';
 import { memo, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useAlbumIntent } from './useAlbumIntent';
 import { useCoverFlow } from './useCoverFlow';
 import { useGlassSurfaces } from './useGlassSurfaces';
 import { Pause, Play } from '@/components/Kubai';
@@ -17,6 +18,7 @@ type CollectionProps = {
 
 export const Covers = memo(function Covers({ tracks, index, playing, choose, active }: CollectionProps) {
   const { root, entries, events } = useCoverFlow(index, tracks.length, choose, active);
+  useAlbumIntent(root, active, index);
   const [opening, setOpening] = useState(active);
   return (
     <div className="cover-view">
@@ -56,6 +58,9 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
             >
               <span className="cover-face">
                 <Artwork song={song} priority={priority} />
+                <span className="cover-shade" aria-hidden>
+                  <i />
+                </span>
               </span>
               <span aria-hidden className="art-reflection">
                 <Artwork song={song} priority={priority} />
@@ -108,9 +113,17 @@ export const Shelf = memo(function Shelf({
   active: visible,
 }: CollectionProps) {
   const shelf = useGlassSurfaces(visible ? tracks.length : 0);
+  useAlbumIntent(shelf, visible, index);
   const active = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; start: number; left: number; moved: boolean } | null>(null);
   const previous = useRef(index);
+  const pendingScroll = useRef(0);
+  const scrollTo = useRef(0);
+  useLayoutEffect(() => () => {
+    cancelAnimationFrame(pendingScroll.current);
+    pendingScroll.current = 0;
+    drag.current = null;
+  }, [visible]);
   useLayoutEffect(() => {
     const rack = shelf.current;
     const sleeve = active.current;
@@ -148,7 +161,13 @@ export const Shelf = memo(function Shelf({
       e.currentTarget.setPointerCapture(g.id);
       e.currentTarget.dataset.drag = 'true';
     }
-    e.currentTarget.scrollLeft = g.left - delta;
+    scrollTo.current = g.left - delta;
+    if (!pendingScroll.current) {
+      pendingScroll.current = requestAnimationFrame(() => {
+        pendingScroll.current = 0;
+        if (shelf.current) shelf.current.scrollLeft = scrollTo.current;
+      });
+    }
   }
   function end(e: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id !== e.pointerId) return;
@@ -183,7 +202,8 @@ export const Shelf = memo(function Shelf({
             <>
               <canvas className="sleeve-tint" width={16} height={16} aria-hidden />
               <span className="sleeve-art">
-                <Artwork song={song} lazy={Math.abs(i - index) > 8} />
+                <Artwork song={song} lazy={Math.abs(i - index) > 12}
+                  priority={selected ? 'high' : 'low'} />
               </span>
             </>
           );

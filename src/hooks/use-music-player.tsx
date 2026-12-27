@@ -17,7 +17,7 @@ import { create } from "zustand"
 import { persist, createJSONStorage, StateStorage } from "zustand/middleware"
 import { useShallow } from "zustand/react/shallow"
 import { UnifiedSong } from "@/lib/types"
-import { getPlaylistSongs, getMusicUrl, getLyric } from "@/lib/music"
+import { getPlaylistSongs, getMusicUrl, getLyric, invalidateMusicUrl } from "@/lib/music"
 
 /* ========= 调优参数 ========= */
 const PROGRESS_SAVE_INTERVAL_MS = 3000
@@ -257,6 +257,7 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
         const { playlist, currentSongIndex } = get()
         if (!playlist.length) return
         const cur = playlist[currentSongIndex]
+        invalidateMusicUrl(cur.id)
         const next = [...playlist]
         next[currentSongIndex] = { ...cur, url: undefined as string | undefined }
         set({ playlist: next })
@@ -266,8 +267,14 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       name: "music-player-v1",
       version: 1,
       storage: createJSONStorage(() => idbStorage),
+      merge: (saved, current) => {
+        const state = saved as Partial<MusicPlayerState> | null
+        const playlist = state?.playlist?.map(({ url, ...metadata }) => metadata) ?? current.playlist
+        return { ...current, ...state, playlist }
+      },
       partialize: (s) => ({
-        playlist: s.playlist,
+        // Signed media URLs expire. Only persist the metadata and lyrics.
+        playlist: s.playlist.map(({ url, ...metadata }) => metadata),
         currentSongIndex: s.currentSongIndex,
         volume: s.volume,
         savedTime: s.savedTime,
@@ -389,7 +396,6 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   /* ---- 运行时控制 ---- */
   const didInit = useRef(false)
   const retryCount = useRef(0)
-  const isPageVisible = useRef(true)
   const hasRestoredProgress = useRef(false)
   const lastRestoredSongId = useRef<string | number | null>(null)
 
@@ -439,25 +445,16 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     }
   }, [isPlaying])
 
-  // 可见性改变时，尽量恢复 AudioContext（同时做淡入/淡出）
+  // Returning to a tab may resume the audio context, but never changes the gain.
   useEffect(() => {
-    const onVis = () => {
-      const ac = acRef.current
-      const gain = gainRef.current
-      if (!ac || !gain) return
-      void ac.resume()
-      gain.gain.setValueAtTime(gain.gain.value, ac.currentTime)
-      if (document.hidden) {
-        gain.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, volume * 0.5)), ac.currentTime + 1.5)
-        isPageVisible.current = false
-      } else {
-        gain.gain.linearRampToValueAtTime(volume, ac.currentTime + 1.5)
-        isPageVisible.current = true
+    const resume = () => {
+      if (!document.hidden && useMusicPlayerStore.getState().isPlaying) {
+        void acRef.current?.resume().catch(() => {})
       }
     }
-    document.addEventListener("visibilitychange", onVis)
-    return () => document.removeEventListener("visibilitychange", onVis)
-  }, [volume])
+    document.addEventListener("visibilitychange", resume)
+    return () => document.removeEventListener("visibilitychange", resume)
+  }, [])
 
   // 初次加载歌单
   useEffect(() => {
@@ -499,27 +496,39 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     }
   }, [currentSong, parseLyrics, setParsedLyrics, setCurrentLyricIndex])
 
-  /* ---- 拉取歌曲 URL + 歌词（去重并发） ---- */
-  const inflight = useRef<Set<number | string>>(new Set())
+  // Playback and lyrics are independent. A slow lyrics request never blocks playback.
   useEffect(() => {
-    const run = async () => {
-      if (!currentSongId || hasSongUrl) return
-      if (inflight.current.has(currentSongId)) return
-      inflight.current.add(currentSongId)
-      try {
-        const [urlData, lyricData] = await Promise.all([getMusicUrl(Number(currentSongId)), getLyric(Number(currentSongId))])
-        const lyrics = { original: lyricData?.lrc ?? "", translated: lyricData?.tlyric ?? "" }
-        useMusicPlayerStore.setState((prev) => ({
-          playlist: prev.playlist.map((s) => (s.id === currentSongId ? { ...s, url: urlData?.url, lyrics } : s)),
-        }))
-      } catch (e) {
-        console.error("[FETCH] song details failed:", e)
-      } finally {
-        inflight.current.delete(currentSongId)
-      }
-    }
-    void run()
+    if (!currentSongId || hasSongUrl) return
+    let active = true
+    void getMusicUrl(Number(currentSongId)).then(data => {
+      if (!active || !data?.url) return
+      useMusicPlayerStore.setState(prev => {
+        if (prev.playlist[prev.currentSongIndex]?.url === data.url) return prev
+        return { playlist: prev.playlist.map(s => s.id === currentSongId ? { ...s, url: data.url } : s) }
+      })
+    }).catch(() => {})
+    return () => { active = false }
   }, [currentSongId, hasSongUrl])
+
+  const hasLyrics = currentSong?.lyrics?.original !== undefined
+  const following = playlist[(currentSongIndex + 1) % playlist.length]
+  const nextLyric = following && !following.lyrics ? following.id : null
+  useEffect(() => {
+    if (!currentSongId || hasLyrics) return
+    void getLyric(Number(currentSongId)).then(data => {
+      if (!data) return
+      const lyrics = { original: data.lrc, translated: data.tlyric }
+      useMusicPlayerStore.setState(prev => ({
+        playlist: prev.playlist.map(s => s.id === currentSongId ? { ...s, lyrics } : s),
+      }))
+    }).catch(() => {})
+  }, [currentSongId, hasLyrics])
+
+  useEffect(() => {
+    if (!nextLyric || nextLyric === currentSongId || !isPlaying) return
+    const timer = window.setTimeout(() => { void getLyric(Number(nextLyric)).catch(() => {}) }, 1200)
+    return () => clearTimeout(timer)
+  }, [currentSongId, nextLyric, isPlaying])
 
   /* ---- 播放控制（关键点：先 crossOrigin，再设 src；WebAudio 与元素声道并存） ---- */
   useEffect(() => {
@@ -601,7 +610,7 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     }
 
     return () => audio.removeEventListener("canplay", onCanPlay)
-  }, [currentSong, isPlaying, pendingPlay, setPendingPlay, savedTime, currentSongId])
+  }, [currentSong?.url, isPlaying, pendingPlay, setPendingPlay, currentSongId])
 
   /* ---- 懒加载 ---- */
   useEffect(() => {
@@ -752,12 +761,14 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     audio.addEventListener("timeupdate", onTime)
     audio.addEventListener("pause", flushProgress)
     window.addEventListener("beforeunload", flushProgress)
-    document.addEventListener("visibilitychange", () => { if (document.hidden) flushProgress() })
+    const saveIfHidden = () => { if (document.hidden) flushProgress() }
+    document.addEventListener("visibilitychange", saveIfHidden)
 
     return () => {
       audio.removeEventListener("timeupdate", onTime)
       audio.removeEventListener("pause", flushProgress)
       window.removeEventListener("beforeunload", flushProgress)
+      document.removeEventListener("visibilitychange", saveIfHidden)
     }
   }, [parsedLyrics])
 

@@ -84,10 +84,8 @@
 .landing .hello {
   position: relative;
   z-index: 4;
-  pointer-events: none;
-}
-.landing .hello a {
-  pointer-events: auto;
+  width: fit-content;
+  max-width: 100%;
 }
 .landing .wake-up {
   display: none;
@@ -273,6 +271,14 @@ body:has(.coast[open]) {
   }
   .landing .panel canvas {
     animation: power-on 0.65s 0.68s var(--arrive) backwards;
+  }
+  .hello .play-link svg {
+    transform-origin: 15% 50%;
+    transition: color .24s, transform .38s var(--arrive);
+  }
+  .hello:has(h1:hover, .cat-landing:focus-visible, .play-link:hover) .play-link svg {
+    color: var(--ink-2);
+    transform: scaleX(1.045) translateY(1px);
   }
   .play-link path {
     stroke-dasharray: 1;

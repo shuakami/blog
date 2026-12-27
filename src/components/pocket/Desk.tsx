@@ -24,7 +24,18 @@ export function Desk({ posts }: { posts: Writing[] }) {
   return (
     <div className="desk landing">
       <div className="desk-left">
-        <section className="hello">
+        <section
+          className="hello"
+          onPointerEnter={event => {
+            if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const line = event.currentTarget.querySelector('.play-link path');
+            if (!line || line.getAnimations().some(a => a.playState === 'running')) return;
+            line.animate(
+              [{ strokeDashoffset: '0' }, { strokeDashoffset: '-2' }],
+              { duration: 520, easing: 'cubic-bezier(.44,0,.22,1)' },
+            );
+          }}
+        >
           <h1>
             My name is{' '}
             <span className="hello-name">

@@ -34,8 +34,10 @@ export function Shelf() {
           }}
           style={{ '--delay': Math.min(7, i) * 34 + 'ms' } as React.CSSProperties}
         >
-          <div className="showpiece">
-            <Artwork slug={slug} />
+          <div className="work-frame">
+            <div className="showpiece">
+              <Artwork slug={slug} />
+            </div>
           </div>
           <div className="tile-caption">
             <span>{title}</span>

@@ -351,11 +351,14 @@ body {
   scroll-margin-block: 80px;
   min-width: 0;
 }
+.work-frame {
+  width: 100%;
+}
 .work-tile .showpiece {
   width: 100%;
   margin: 0;
   cursor: pointer;
-  transition: transform 0.4s var(--arrive);
+  transition: transform .44s cubic-bezier(.3,.08,.22,1);
 }
 .work-tile .showpiece .exhibit {
   animation: none;

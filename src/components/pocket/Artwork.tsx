@@ -10,7 +10,7 @@ function Backup() {
     <div className="backup">
       <div className="folio-back fibre" />
       <div className="photo-print contact-print fibre">
-        <img src="/works/fuji.webp" alt="" draggable={false} />
+        <img src="/works/gaga-paws.webp" alt="" draggable={false} />
       </div>
       <div className="chat-print fibre">
         <strong>聊天记录</strong>
@@ -25,7 +25,7 @@ function Backup() {
         </div>
       </div>
       <div className="photo-print fibre">
-        <img src="/works/kyoto.webp" alt="" draggable={false} />
+        <img src="/works/gaga-peek.webp" alt="" draggable={false} />
       </div>
       <div className="folio-cover fibre">
         <div className="folder-tab">
@@ -196,7 +196,7 @@ function Clipzy() {
         <i />
       </div>
       <div className="clip-photo fibre">
-        <img src="/works/cat.webp" alt="" draggable={false} />
+        <img src="/works/gaga-nap.webp" alt="" draggable={false} />
       </div>
       <div className="clip-note fibre">
         <b>分享给你</b>
