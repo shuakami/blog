@@ -186,28 +186,66 @@
   text-decoration-color: var(--ink);
 }
 
-.markdown-body table {
-  display: block;
-  width: 100%;
+.markdown-body .reading-table {
+  margin: 1.75em 0 1.95em;
+  max-width: 100%;
   overflow-x: auto;
-  margin: 1.8em 0;
-  font-size: 0.86em;
-  border-collapse: collapse;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-rgb), .18) transparent;
+  border-radius: 10px;
 }
-.markdown-body th {
-  padding: 0.6em 1em 0.6em 0;
-  text-align: left;
-  font-weight: 650;
-  color: var(--ink);
+.reading-table:focus-visible {
+  outline: 2px solid var(--signal-soft);
+  outline-offset: 4px;
 }
-.markdown-body td {
-  padding: 0.6em 1em 0.6em 0;
-  color: var(--ink-body);
-  vertical-align: top;
+.markdown-body .reading-table table {
+  width: 100%;
+  margin: 0;
+  border-spacing: 0;
+  border-collapse: separate;
+  font: 425 14.5px/1.72 var(--font-inter), var(--font-noto-sans-sc), sans-serif;
+  letter-spacing: -.008em;
   font-variant-numeric: tabular-nums;
+  text-align: left;
 }
-.markdown-body tbody tr:nth-child(odd) td {
-  background: rgba(var(--ink-rgb), 0.025);
+.markdown-body .reading-table :is(th, td) {
+  padding: 14px 15px;
+  vertical-align: top;
+  min-width: 6.75em;
+  text-wrap: pretty;
+  line-break: strict;
+}
+.markdown-body .reading-table th {
+  font-weight: 550;
+  text-align: inherit;
+  color: var(--ink-2);
+  padding-block: 9px;
+  font-size: .91em;
+  background: rgb(var(--ink-rgb), .045);
+}
+.reading-table th:first-child { border-radius: 9px 0 0 9px; }
+.reading-table th:last-child { border-radius: 0 9px 9px 0; }
+.reading-table td:first-child { color: var(--ink); font-weight: 500; }
+.reading-table tbody tr + tr td { border-top: 1px solid var(--line-soft); }
+.markdown-body .reading-table td[align=right],
+.markdown-body .reading-table th[align=right] { text-align: right; }
+.markdown-body .reading-table [align=center] { text-align: center; }
+.markdown-body .reading-table td code {
+  font-size: .88em;
+  color: var(--note);
+  background: transparent;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .reading-table td { transition: background-color .16s; }
+  .reading-table tr:hover td { background: rgb(var(--ink-rgb), .024); }
+}
+@media (max-width: 600px) {
+  .markdown-body .reading-table table { font-size: 13.5px; }
+  .markdown-body .reading-table :is(th, td) { padding: 10px 12px; min-width: 8.2em; }
+  .markdown-body .reading-table :is(th, td):nth-child(n+2) { min-width: 12em; }
 }
 
 .markdown-body img {

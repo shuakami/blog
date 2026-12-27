@@ -1,3 +1,4 @@
+import { wrapReadingTables } from '@/utils/reading-tables';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -107,7 +108,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
             <DesignPreview code={resource.sample} title={resource.title} />
           ) : (
             <>
-              <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: resource.sample }} />
+              <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: wrapReadingTables(resource.sample) }} />
               <CodeCopyButton />
             </>
           )}

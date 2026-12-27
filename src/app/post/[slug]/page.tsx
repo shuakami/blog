@@ -1,4 +1,5 @@
 // src/app/post/[slug]/page.tsx
+import { wrapReadingTables } from '@/utils/reading-tables';
 import { getBlogPosts, getPostBySlug } from '@/utils/posts';
 import { calculateReadingTime } from '@/utils/readingTime';
 import { extractHeadings, uniqueHeadingIds } from '@/utils/markdown';
@@ -162,7 +163,7 @@ export default async function PostPage({ params, searchParams }: PageProps) {
           </details>
         )}
         <LinkPreviewProvider>
-          <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: content }} />
+          <div className="markdown-body plain" dangerouslySetInnerHTML={{ __html: wrapReadingTables(content) }} />
         </LinkPreviewProvider>
         <CodeCopyButton />
         <p className="finis">Finis.</p>
