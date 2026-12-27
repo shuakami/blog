@@ -1,5 +1,6 @@
 'use client';
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCoverFlow } from './useCoverFlow';
 import { useGlassSurfaces } from './useGlassSurfaces';
 import { Pause, Play } from '@/components/Kubai';
 import type { UnifiedSong } from '@/lib/types';
@@ -8,103 +9,60 @@ import { Artwork, CoverTitle, formatTime } from './AlbumPlayer';
 type CollectionProps = {
   tracks: UnifiedSong[];
   children?: React.ReactNode;
+  active: boolean;
   index: number;
   playing: boolean;
   choose: (index: number) => void;
 };
 
-export function Covers({ tracks, index, playing, choose }: CollectionProps) {
-  const drag = useRef<{ x: number; id: number; moved: boolean } | null>(null);
-  const [opening, setOpening] = useState(true);
-  const [offset, move] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const length = tracks.length;
-  const wrap = (value: number) => ((value % length) + length) % length;
-  const reach = Math.min(5, Math.floor(length / 2));
-  const start = -Math.min(reach, Math.floor((length - 1) / 2));
-  function onMove(event: PointerEvent<HTMLDivElement>) {
-    const down = drag.current;
-    if (!down || down.id !== event.pointerId) return;
-    const dx = event.clientX - down.x;
-    if (!down.moved && Math.abs(dx) < 6) return;
-    if (!down.moved) {
-      down.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
-    }
-    const step = Math.min(195, event.currentTarget.clientWidth * 0.28);
-    move(Math.min(1, Math.max(-1, dx / step)));
-  }
-  function release(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.id !== event.pointerId) return;
-    drag.current.id = -1;
-    if (drag.current.moved && event.type === 'pointerup' && Math.abs(offset) > 0.26 && length > 1)
-      choose(wrap(index - Math.sign(offset)));
-    setDragging(false);
-    move(0);
-  }
+export const Covers = memo(function Covers({ tracks, index, playing, choose, active }: CollectionProps) {
+  const { root, entries, events } = useCoverFlow(index, tracks.length, choose, active);
+  const [opening, setOpening] = useState(active);
   return (
     <div className="cover-view">
       <div
+        ref={root}
         className="cover-run"
-        data-drag={dragging}
+        data-drag="false"
         data-opening={opening}
-        onAnimationEnd={(event) => {
-          if (event.animationName === 'fan-records') setOpening(false);
+        onAnimationEnd={(e) => {
+          if (e.animationName === 'fan-records') setOpening(false);
         }}
         role="group"
         aria-label="浏览封面"
+        {...events}
         onPointerDown={(e) => {
-          setOpening(false);
-          if (e.isPrimary && e.button === 0) drag.current = { x: e.clientX, id: e.pointerId, moved: false };
-        }}
-        onPointerMove={onMove}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onClickCapture={(e) => {
-          if (e.detail && drag.current?.moved) e.stopPropagation();
+          if (opening) setOpening(false);
+          events.onPointerDown(e);
         }}
       >
-        {Array.from({ length: reach - start + 1 }, (_, n) => {
-          const slot = start + n;
-          const at = wrap(index + slot);
+        {entries.map((at) => {
           const song = tracks[at];
-          const pos = slot + offset;
-          const distance = Math.abs(pos);
-          const side = Math.sign(pos);
-          const turn = Math.min(1, distance);
-          // The centre sleeve is flat. Further sleeves step back along an arc.
-          const x = side * (turn * 0.69 + Math.max(0, distance - 1) * 0.325);
-          const style = {
-            '--place': x * 100 + '%',
-            '--fall': Math.min(13, turn * 3.2 + distance * 0.13) + '%',
-            '--yaw': side * (turn * 36 + distance * 2) + 'deg',
-            '--size': 1 - turn * 0.145 - distance * 0.041,
-            '--cut-left': pos > 0 && distance > 1 ? '25%' : '0%',
-            '--cut-right': pos < 0 && distance > 1 ? '25%' : '0%',
-            '--shade': Math.max(0.46, 1 - turn * 0.105 - distance * 0.079),
-            zIndex: Math.round(100 - 10 * distance),
-          } as CSSProperties;
+          const main = at === index;
+          const gap = Math.abs(at - index);
+          const priority = main ? 'high' : Math.min(gap, tracks.length - gap) > 4 ? 'low' : 'auto';
           return (
             <button
               key={song.id + '-' + at}
               type="button"
               className="cover-slot"
-              style={style}
-              data-main={slot === 0}
-              aria-pressed={slot === 0}
+              data-index={at}
+              data-main={main}
+              aria-pressed={main}
               aria-label={
-                slot === 0 ? (playing ? '暂停' : '播放') + song.title : '切换到 ' + song.title + '，' + song.artist
+                main ? (playing ? '暂停' : '播放') + song.title : '切换到 ' + song.title + '，' + song.artist
               }
               onClick={() => choose(at)}
             >
               <span className="cover-face">
-                <Artwork song={song} />
+                <Artwork song={song} priority={priority} />
               </span>
               <span aria-hidden className="art-reflection">
-                <Artwork song={song} />
+                <Artwork song={song} priority={priority} />
               </span>
-              {slot === 0 && <span className="disc-action">{playing ? <Pause size={43} /> : <Play size={43} />}</span>}
+              {main && (
+                <span className="disc-action">{playing ? <Pause size={43} /> : <Play size={43} />}</span>
+              )}
             </button>
           );
         })}
@@ -112,7 +70,7 @@ export function Covers({ tracks, index, playing, choose }: CollectionProps) {
       <CoverTitle song={tracks[index]} />
     </div>
   );
-}
+});
 
 // Downsample the cover once on load. Only the small texture is scaled as
 // the sleeve opens. Drawing, without reading pixels, also works for CDN art.
@@ -142,42 +100,106 @@ function tintSleeve(image: HTMLImageElement) {
   }
 }
 
-export function Shelf({ tracks, index, choose, playing }: CollectionProps) {
-  const shelf = useGlassSurfaces(tracks.length);
+export const Shelf = memo(function Shelf({
+  tracks,
+  index,
+  choose,
+  playing,
+  active: visible,
+}: CollectionProps) {
+  const shelf = useGlassSurfaces(visible ? tracks.length : 0);
   const active = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; start: number; left: number; moved: boolean } | null>(null);
+  const previous = useRef(index);
   useLayoutEffect(() => {
+    const rack = shelf.current;
     const sleeve = active.current;
-    const rack = sleeve?.parentElement;
-    if (!sleeve || !rack) return;
-    // Centre the opened sleeve inside its own scroller, even after a resize.
-    const observer = new ResizeObserver(() => {
-      rack.scrollLeft = sleeve.offsetLeft + (sleeve.offsetWidth - rack.clientWidth) / 2;
+    if (!rack || !sleeve) return;
+    const changed = previous.current !== index && visible;
+    previous.current = index;
+    function center(smooth: boolean) {
+      if (!rack || !sleeve || (drag.current?.moved && drag.current.id !== -1)) return;
+      const css = getComputedStyle(rack);
+      // Measure a closed spine, not the changing width of the opening record.
+      const rule = rack.querySelector<HTMLElement>('.shelf-rule')!.getBoundingClientRect();
+      const stride = rule.width + parseFloat(css.columnGap);
+      const left = parseFloat(css.paddingInlineStart) + index * stride + (rule.height - rack.clientWidth) / 2;
+      rack.scrollTo({
+        left,
+        behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
+      });
+    }
+    center(changed);
+    let width: number | undefined;
+    const observer = new ResizeObserver((entries) => {
+      if (width !== undefined && entries[0].contentRect.width !== width) center(false);
+      width = entries[0].contentRect.width;
     });
-    observer.observe(sleeve);
     observer.observe(rack);
     return () => observer.disconnect();
-  }, [index]);
+  }, [index, tracks.length, shelf]);
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const g = drag.current;
+    if (!g || g.id !== e.pointerId) return;
+    const delta = e.clientX - g.start;
+    if (!g.moved && Math.abs(delta) < 5) return;
+    if (!g.moved) {
+      g.moved = true;
+      e.currentTarget.setPointerCapture(g.id);
+      e.currentTarget.dataset.drag = 'true';
+    }
+    e.currentTarget.scrollLeft = g.left - delta;
+  }
+  function end(e: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current.id = -1;
+    e.currentTarget.dataset.drag = 'false';
+  }
   return (
     <div className="audio-shelf">
-      <div ref={shelf} className="shelf-scroll" role="group" aria-label="唱片架">
+      <div
+        ref={shelf}
+        className="shelf-scroll"
+        role="group"
+        aria-label="唱片架"
+        onPointerDown={(e) => {
+          drag.current =
+            e.pointerType === 'mouse' && e.button === 0
+              ? { id: e.pointerId, start: e.clientX, left: e.currentTarget.scrollLeft, moved: false }
+              : null;
+        }}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onLostPointerCapture={end}
+        onClickCapture={(e) => {
+          if (drag.current?.moved && e.detail) e.stopPropagation();
+        }}
+      >
+        <span aria-hidden className="shelf-rule" />
         {tracks.map((song, i) => {
           const selected = i === index;
           const sleeve = (
             <>
               <canvas className="sleeve-tint" width={16} height={16} aria-hidden />
               <span className="sleeve-art">
-                <Artwork song={song} lazy={!selected} />
+                <Artwork song={song} lazy={Math.abs(i - index) > 8} />
               </span>
             </>
           );
           return (
-            <div className="shelf-cell" key={song.id + '-' + i} ref={selected ? active : undefined} data-open={selected}>
+            <div
+              className="shelf-cell"
+              key={song.id + '-' + i}
+              ref={selected ? active : undefined}
+              data-open={selected}
+            >
               <button
                 type="button"
                 aria-pressed={selected}
                 aria-label={(selected && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
                 className="album-sleeve"
-                onLoadCapture={event => {
+                onLoadCapture={(event) => {
                   if (event.target instanceof HTMLImageElement) tintSleeve(event.target);
                 }}
                 onClick={() => choose(i)}
@@ -207,43 +229,30 @@ export function Shelf({ tracks, index, choose, playing }: CollectionProps) {
       </div>
     </div>
   );
-}
+});
 
-export function Tracks({ tracks, index, choose, playing, children }: CollectionProps) {
-  const feature = useGlassSurfaces(1);
+export const Tracks = memo(function Tracks({
+  tracks,
+  index,
+  choose,
+  playing,
+  children,
+  active: visible,
+}: CollectionProps) {
+  const feature = useGlassSurfaces(visible ? 1 : 0);
   const current = tracks[index];
   const active = useRef<HTMLButtonElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const list = rows.current;
     if (!list) return;
-    // Mask only the rows crossing a viewport edge. A mask on the whole
-    // scroll container isolates every title from the coloured backdrop.
-    const faded = new Set<HTMLElement>();
+    // The two edge fades have constant cost even for a very long playlist.
     function feather() {
       if (!list) return;
-      const height = list.clientHeight;
       const start = list.scrollTop;
-      const end = list.scrollHeight - height - start;
-      const head = Math.max(0, Math.min(68, start));
-      const tail = Math.max(0, Math.min(72, end));
-      const edge = [];
-      for (const row of list.children) {
-        if (!(row instanceof HTMLElement)) continue;
-        const y = row.offsetTop - start;
-        if (y >= height) break;
-        const h = row.offsetHeight;
-        if (y + h > 0 && (y < head || y + h > height - tail)) edge.push({ row, y });
-      }
-      const frame = list.parentElement;
-      frame?.style.setProperty('--head', head + 'px');
-      frame?.style.setProperty('--tail', tail + 'px');
-      for (const row of faded) row.style.removeProperty('mask-image');
-      faded.clear();
-      for (const { row, y } of edge) {
-        row.style.maskImage = `linear-gradient(to bottom, transparent ${-y}px, black ${head - y}px, black ${height - y - tail}px, transparent ${height - y}px)`;
-        faded.add(row);
-      }
+      const end = list.scrollHeight - list.clientHeight - start;
+      list.parentElement?.style.setProperty('--head', Math.max(0, Math.min(68, start)) + 'px');
+      list.parentElement?.style.setProperty('--tail', Math.max(0, Math.min(72, end)) + 'px');
     }
     const observer = new ResizeObserver(feather);
     observer.observe(list);
@@ -251,7 +260,6 @@ export function Tracks({ tracks, index, choose, playing, children }: CollectionP
     feather();
     return () => {
       observer.disconnect();
-      for (const row of faded) row.style.removeProperty('mask-image');
       list.removeEventListener('scroll', feather);
     };
   }, [tracks.length, !!children]);
@@ -271,7 +279,7 @@ export function Tracks({ tracks, index, choose, playing, children }: CollectionP
           onClick={() => choose(index)}
           aria-label={playing ? '暂停当前歌曲' : '播放当前歌曲'}
         >
-          <Artwork key={current.coverUrl} song={current} />
+          <Artwork song={current} />
           <canvas className="specular" aria-hidden />
           <span className="disc-action">{playing ? <Pause size={43} /> : <Play size={43} />}</span>
         </button>
@@ -292,7 +300,7 @@ export function Tracks({ tracks, index, choose, playing, children }: CollectionP
               aria-label={(i === index && playing ? '暂停 ' : '播放 ') + song.title + '，' + song.artist}
             >
               <span className="row-art">
-                <Artwork song={song} lazy />
+                <Artwork song={song} lazy={Math.abs(i - index) > 6} />
               </span>
               <span className="row-title">
                 <strong>{song.title}</strong>
@@ -315,4 +323,4 @@ export function Tracks({ tracks, index, choose, playing, children }: CollectionP
       </section>
     </div>
   );
-}
+});

@@ -8,10 +8,21 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, Maximize2, X } from '@/components/Kubai';
+import {
+  Music,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  X,
+} from '@/components/Kubai';
 import type { UnifiedSong } from '@/lib/types';
 import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
+import { coverSrc } from '@/lib/cover-src';
 import './music.css';
 
 export function formatTime(seconds: number) {
@@ -71,7 +82,15 @@ export function usePlaybackTime(audioRef: RefObject<HTMLAudioElement | null>, so
   };
 }
 
-export function Artwork({ song, lazy = false }: { song: UnifiedSong; lazy?: boolean }) {
+export function Artwork({
+  song,
+  lazy = false,
+  priority,
+}: {
+  song: UnifiedSong;
+  lazy?: boolean;
+  priority?: 'high' | 'low' | 'auto';
+}) {
   const [broken, setBroken] = useState('');
   if (!song.coverUrl || broken === song.coverUrl)
     return (
@@ -84,7 +103,13 @@ export function Artwork({ song, lazy = false }: { song: UnifiedSong; lazy?: bool
       className="art-image"
       draggable={false}
       alt=""
-      src={song.coverUrl}
+      src={coverSrc(song.coverUrl)}
+      decoding={lazy ? 'async' : 'auto'}
+      onLoad={(event) => {
+        // Finish decoding nearby art before a hidden panel is brought forward.
+        if (!lazy) void event.currentTarget.decode().catch(() => {});
+      }}
+      fetchPriority={priority}
       loading={lazy ? 'lazy' : 'eager'}
       onError={() => setBroken(song.coverUrl)}
     />
@@ -122,7 +147,11 @@ export function Fullscreen() {
   );
 }
 
-function Slider({ value, max, ...props }: InputHTMLAttributes<HTMLInputElement> & { value: number; max: number }) {
+function Slider({
+  value,
+  max,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { value: number; max: number }) {
   const fraction = Math.max(0, Math.min(1, value / max));
   return (
     <span className="audio-slider" style={{ '--level': fraction } as CSSProperties}>

@@ -107,7 +107,7 @@
 .study-list button:hover span:first-of-type,
 .friends-index .post-office a:hover strong {
   text-decoration: underline;
-  text-decoration-color: var(--signal);
+  text-decoration-color: var(--hover-line);
   text-underline-offset: 5px;
   text-decoration-thickness: 1px;
 }

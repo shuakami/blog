@@ -217,9 +217,13 @@ body {
   margin-top: 8px;
 }
 .folio :is(.bio, .intro-copy) a {
+  transition: text-decoration-color 0.18s;
   text-decoration-color: rgba(var(--ink-rgb), 0.2);
   margin-inline: 0;
   text-underline-offset: 3px;
+}
+.folio .bio a:hover {
+  text-decoration-color: var(--hover-line);
 }
 .folio .desk-section {
   margin-top: 36px;

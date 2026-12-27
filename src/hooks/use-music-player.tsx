@@ -12,6 +12,7 @@ import React, {
   useContext,
 } from "react"
 import { preload } from "react-dom"
+import { coverSrc } from "@/lib/cover-src"
 import { create } from "zustand"
 import { persist, createJSONStorage, StateStorage } from "zustand/middleware"
 import { useShallow } from "zustand/react/shallow"
@@ -286,9 +287,9 @@ const AudioCtx = createContext<AudioContextType | null>(null)
 export function warmMusicCovers() {
   const { playlist, currentSongIndex } = useMusicPlayerStore.getState()
   if (!playlist.length || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
-  for (const offset of [0, -1, 1, -2, 2, -3, 3]) {
+  for (const offset of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
     const cover = playlist[(currentSongIndex + offset % playlist.length + playlist.length) % playlist.length]?.coverUrl
-    if (cover) preload(cover, { as: "image", fetchPriority: offset === 0 ? "high" : "low" })
+    if (cover) preload(coverSrc(cover), { as: "image", fetchPriority: offset === 0 ? "high" : "low" })
   }
 }
 

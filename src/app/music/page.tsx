@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useLayoutEffect } from 'react';
+import { useEffect, useState, useLayoutEffect, useCallback, useMemo, startTransition } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { MusicWait } from './MusicWait';
 import { useMusicNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
@@ -12,6 +13,8 @@ import { Covers, Shelf, Tracks } from './Collection';
 
 const views = { Covers, Shelf, Tracks };
 type View = keyof typeof views;
+const names = Object.keys(views) as View[];
+const glide = { type: 'spring', stiffness: 365, damping: 26, mass: 0.84 } as const;
 export default function MusicPage() {
   const transition = useMusicNavigation();
   const {
@@ -31,10 +34,21 @@ export default function MusicPage() {
   } = useMusicPlayer();
   const [mounted, setMounted] = useState(false);
   const [more, setMore] = useState(false);
+  const reduced = useReducedMotion();
   const [view, setView] = useState<View>('Covers');
+  const [ready, setReady] = useState(false);
+  const tab = names.indexOf(view);
+  const spring = reduced ? { duration: 0 } : glide;
   const song = mounted ? currentSong : null;
   const { elapsed, duration, seek, playing } = usePlaybackTime(audioRef, song?.url);
-  const Gallery = views[view];
+  // Prepare the other layouts after the first fan-out. Keeping their image
+  // nodes alive also preserves decoded artwork and each panel's scroll state.
+  const available = !!song;
+  useEffect(() => {
+    if (!available || ready) return;
+    const timer = window.setTimeout(() => startTransition(() => setReady(true)), 880);
+    return () => clearTimeout(timer);
+  }, [available, ready]);
 
   useLayoutEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -42,7 +56,10 @@ export default function MusicPage() {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.repeat) return;
       const target = event.target as HTMLElement;
-      if (target.closest('input,textarea,dialog,[contenteditable=true]') || document.querySelector('dialog[open]'))
+      if (
+        target.closest('input,textarea,dialog,[contenteditable=true]') ||
+        document.querySelector('dialog[open]')
+      )
         return;
       if (event.key === 'ArrowRight') handleNextSong();
       else if (event.key === 'ArrowLeft') handlePrevSong();
@@ -55,14 +72,39 @@ export default function MusicPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [song, handleNextSong, handlePrevSong, handleTogglePlay]);
 
-  function pick(index: number) {
-    triggerHaptic(HapticFeedback.Light);
-    if (index === currentSongIndex) handleTogglePlay();
-    else {
-      handleSongChange(index);
-      if (!isPlaying) handleTogglePlay();
-    }
-  }
+  const pick = useCallback(
+    (index: number) => {
+      triggerHaptic(HapticFeedback.Light);
+      if (index === currentSongIndex) handleTogglePlay();
+      else {
+        handleSongChange(index);
+        if (!isPlaying) handleTogglePlay();
+      }
+    },
+    [currentSongIndex, handleSongChange, handleTogglePlay, isPlaying],
+  );
+
+  const moreButton = useMemo(
+    () =>
+      hasMore && (
+        <button
+          type="button"
+          className="audio-more"
+          disabled={more || isLoading}
+          onClick={async () => {
+            setMore(true);
+            try {
+              await loadMoreSongsForUI();
+            } finally {
+              setMore(false);
+            }
+          }}
+        >
+          {more ? 'Loading…' : 'More'}
+        </button>
+      ),
+    [hasMore, more, isLoading, loadMoreSongsForUI],
+  );
 
   return (
     <div className="audio-room" data-view={view}>
@@ -74,8 +116,36 @@ export default function MusicPage() {
         </Link>
         {song && (
           <nav aria-label="显示方式" className="music-switch">
-            {(Object.keys(views) as View[]).map((name) => (
-              <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}>
+            <motion.span
+              aria-hidden
+              className="music-indicator"
+              initial={false}
+              animate={{ x: tab * 100 + '%' }}
+              transition={spring}
+            >
+              <motion.span
+                className="indicator-labels"
+                initial={false}
+                animate={{ x: -tab * 100 + '%' }}
+                transition={spring}
+              >
+                {names.map((name) => (
+                  <span key={name}>{name}</span>
+                ))}
+              </motion.span>
+            </motion.span>
+            {names.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={view === name}
+                onClick={() => {
+                  if (name !== view) {
+                    setReady(true);
+                    setView(name);
+                  }
+                }}
+              >
                 {name}
               </button>
             ))}
@@ -87,7 +157,10 @@ export default function MusicPage() {
               className="audio-tool"
               aria-label="随机播放一首"
               onClick={() =>
-                pick((currentSongIndex + 1 + Math.floor(Math.random() * (playlist.length - 1))) % playlist.length)
+                pick(
+                  (currentSongIndex + 1 + Math.floor(Math.random() * (playlist.length - 1))) %
+                    playlist.length,
+                )
               }
             >
               <Shuffle size={19} />
@@ -98,26 +171,31 @@ export default function MusicPage() {
       </header>
       {song ? (
         <>
-          <div className="music-body" key={view}>
-            <Gallery tracks={playlist} index={currentSongIndex} playing={playing} choose={pick}>
-              {view === 'Tracks' && hasMore && (
-                <button
-                  type="button"
-                  className="audio-more"
-                  disabled={more || isLoading}
-                  onClick={async () => {
-                    setMore(true);
-                    try {
-                      await loadMoreSongsForUI();
-                    } finally {
-                      setMore(false);
-                    }
-                  }}
+          <div className="music-body">
+            {names.map((name, i) => {
+              const Gallery = views[name];
+              const active = view === name;
+              if (!active && !ready) return null;
+              return (
+                <div
+                  key={name}
+                  className="music-panel"
+                  data-panel={name}
+                  inert={!active}
+                  data-side={Math.sign(i - tab)}
                 >
-                  {more ? 'Loading…' : 'More'}
-                </button>
-              )}
-            </Gallery>
+                  <Gallery
+                    tracks={playlist}
+                    index={currentSongIndex}
+                    playing={playing}
+                    choose={pick}
+                    active={active}
+                  >
+                    {name === 'Tracks' && moreButton}
+                  </Gallery>
+                </div>
+              );
+            })}
           </div>
           <PlayerBar
             song={song}

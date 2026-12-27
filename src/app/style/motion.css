@@ -482,7 +482,7 @@ body:has(.coast[open]) {
     position: absolute;
     inset: auto 0 6px;
     height: 1.5px;
-    background: var(--signal);
+    background: var(--hover-line);
     transform-origin: left;
     transform: scaleX(0);
     transition: transform 0.22s var(--arrive);

@@ -3,6 +3,7 @@
 // The album lights a dark listening room through rippled glass. A soft wash
 // remains under the refraction pass. Both move together when the track changes.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { coverSrc } from '@/lib/cover-src';
 import type { UnifiedSong } from '@/lib/types';
 
 // Keep the direction consistent when returning to an album.
@@ -13,7 +14,7 @@ function lens(src: string) {
 }
 
 export function Light({ song }: { song?: UnifiedSong }) {
-  const url = song?.coverUrl || '';
+  const url = coverSrc(song?.coverUrl || '');
   const [layers, setLayers] = useState<string[]>([]);
   const light = useRef<HTMLDivElement>(null);
 
@@ -47,7 +48,7 @@ export function Light({ song }: { song?: UnifiedSong }) {
     const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     let frame = 0;
     function aim(event: PointerEvent) {
-      if (!motion.matches || event.pointerType !== 'mouse' || frame) return;
+      if (!motion.matches || event.buttons || event.pointerType !== 'mouse' || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         node?.style.setProperty('--parallax', ((event.clientX / innerWidth - 0.5) * 4).toFixed(2) + '%');

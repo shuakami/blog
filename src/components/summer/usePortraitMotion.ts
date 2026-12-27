@@ -65,28 +65,28 @@ export function usePortraitMotion(selected: number) {
     const height = altitude.current;
     const lift = channel(0);
     let active: number | null = null;
-    let cursor = middle;
-    let moved = -Infinity;
+    let leave: number | undefined;
     let marked: number | null = null;
     let frame = 0;
     let previous = 0;
     let bounds: DOMRect | undefined;
 
     function draw(now: number) {
-      const dt = reduced.matches ? 1 : Math.min(0.05, Math.max(0, (now - previous) / 1000));
+      const dt = reduced.matches ? 1 : Math.min(0.05, Math.max(0.001, (now - previous) / 1000));
       previous = now;
       if (marked !== active) {
         if (marked !== null) mark(marked, false);
         if (active !== null) mark(active, true);
         marked = active;
       }
-      const settle = reduced.matches ? 1 : ease(clamp((now - moved - 32) / 100));
-      const target = active === null ? middle : cursor + (active - cursor) * settle;
-      const x = follow(axis, close ? middle : target, dt, 38);
+      // Aim at a stable seat, never the live pointer position within a face.
+      const target = active ?? middle;
+      const destination = close ? middle : target;
+      const x = follow(axis, destination, dt, 21);
       const speed = Math.abs(axis.velocity);
       // Flight depends on current momentum, not a timer for each crossed face.
-      const jump = follow(lift, reduced.matches ? 0 : 5.6 * clamp(speed / 10), dt, 32);
-      let moving = settle < 1 || axis.velocity !== 0 || lift.velocity !== 0;
+      const jump = follow(lift, reduced.matches ? 0 : 4.4 * clamp(speed / 9), dt, 25);
+      let moving = x !== destination || axis.velocity !== 0 || lift.velocity !== 0;
       let rim = 0;
       for (let i = 0; i < faces.length; i++) {
         const face = faces[i];
@@ -94,8 +94,8 @@ export function usePortraitMotion(selected: number) {
         const strength = active === null || i === selected ? 0 : ease(clamp(1 - distance));
         const offset = close || active === null ? 0 :
           Math.sign(i - target) * ease(clamp(distance)) * Math.max(0, 5 - distance * 1.1);
-        const weight = follow(face.weight, strength, dt, 31);
-        const push = follow(face.push, offset, dt, 31);
+        const weight = follow(face.weight, strength, dt, 25);
+        const push = follow(face.push, offset, dt, 25);
         const rise = close ? 0 : -2.4 * weight;
         const scale = 1 + (close ? 0.25 : 0.18) * weight;
         const top = face.y + rise - (face.size * scale) / 2;
@@ -112,7 +112,7 @@ export function usePortraitMotion(selected: number) {
 
     function wake() {
       if (frame) return;
-      previous = performance.now();
+      previous = performance.now() - 1000 / 120;
       frame = requestAnimationFrame(draw);
     }
 
@@ -123,22 +123,29 @@ export function usePortraitMotion(selected: number) {
       if (name) name.dataset.lit = String(lit);
     }
 
-    steer.current = (index, clientX) => {
-      if (index === active && (clientX === undefined || close)) return;
-      const tracked = index !== null && clientX !== undefined && !close && !reduced.matches;
-      let next = index ?? middle;
-      if (tracked) {
-        bounds ??= stage.getBoundingClientRect();
-        const raw = middle + (((clientX - bounds.left) / bounds.width) * 100 - 50) / spacing;
-        next = Math.min(faces.length - 1, Math.max(0, raw));
-      }
-      // Keep a resting cat still through tiny adjustments near a portrait's edge.
-      if (index === active && (next === cursor || (!frame && Math.abs(next - cursor) < 0.08))) return;
+    function select(index: number | null) {
+      if (active === index) return;
       active = index;
-      cursor = next;
-      moved = tracked ? performance.now() : -Infinity;
-      if (index === null) bounds = undefined;
       wake();
+    }
+
+    steer.current = (index, clientX) => {
+      window.clearTimeout(leave);
+      if (index === null) {
+        // Crossing the gap between the portraits and their labels is one move.
+        leave = window.setTimeout(() => select(null), reduced.matches ? 0 : 85);
+        bounds = undefined;
+        return;
+      }
+      if (active === index) return;
+      if (active !== null && clientX !== undefined && !close) {
+        bounds ??= stage.getBoundingClientRect();
+        const step = bounds.width * spacing / 100;
+        const center = bounds.left + bounds.width / 2 + (active - middle) * step;
+        // A narrow overlap keeps a resting cat from alternating across a seam.
+        if (Math.abs(clientX - center) < step * 0.5 + 6) return;
+      }
+      select(index);
     };
     const invalidate = () => {
       bounds = undefined;
@@ -147,6 +154,7 @@ export function usePortraitMotion(selected: number) {
     wake();
     return () => {
       window.removeEventListener('resize', invalidate);
+      window.clearTimeout(leave);
       cancelAnimationFrame(frame);
       if (marked !== null) mark(marked, false);
     };

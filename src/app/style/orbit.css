@@ -77,7 +77,7 @@
 }
 .folio .intro-copy a:hover {
   color: var(--ink);
-  text-decoration-color: var(--signal);
+  text-decoration-color: var(--hover-line);
 }
 .folio .intro-copy :is(a, .keep-together) {
   white-space: nowrap;

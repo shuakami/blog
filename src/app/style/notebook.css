@@ -13,6 +13,7 @@
   --ink-input: #58585c;
   --line: rgba(var(--ink-rgb), 0.1);
   --line-soft: rgba(var(--ink-rgb), 0.05);
+  --hover-line: color-mix(in srgb, var(--ink) 62%, transparent);
   --signal: #427ff0;
   --signal-soft: #427ff02b;
   --selection: #d5e6ff;
