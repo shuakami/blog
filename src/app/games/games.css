@@ -126,19 +126,18 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .game-visual > .stills {
-    transition: opacity .36s ease .07s, transform .54s var(--arrive);
+    transition: opacity .33s cubic-bezier(.26,.1,.24,1);
   }
   .game-visual[data-object='true'] > .stills {
-    transform: scale(1.045);
-    transition: opacity .32s ease, transform .5s var(--arrive);
+    transition: opacity .32s ease;
   }
   .game-visual .paper-stage > .souvenir {
     transform: perspective(980px) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1);
     transition: transform .55s cubic-bezier(.18,.78,.22,1), opacity .28s ease .06s;
   }
   .game-visual[data-object='false'] .paper-stage > .souvenir {
-    transform: perspective(980px) translateY(7%) rotateX(14deg) rotateZ(-5deg) scale(.68);
-    transition: transform .48s cubic-bezier(.28,.04,.28,1), opacity .32s cubic-bezier(.4,0,.45,1) .11s;
+    transform: perspective(980px) translateY(5%) rotateX(10deg) rotateZ(-3deg) scale(.79);
+    transition: transform .45s cubic-bezier(.22,.53,.24,1), opacity .38s cubic-bezier(.34,0,.18,1) .055s;
   }
   .game-object-toggle .tiny-souvenir.souvenir,
   .game-object-toggle .game-photo-thumb {

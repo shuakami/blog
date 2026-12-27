@@ -13,9 +13,22 @@ function lens(src: string) {
   return 1 + ((key % 9) - 4) * 0.024;
 }
 
+// Project only six colour samples. No full-size image or facial detail is
+// present in either light pass, even when CSS filters are disabled.
+function Pigment({ image, diffuse = false }: { image: HTMLImageElement; diffuse?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, 3, 2);
+  }, [image]);
+  return <canvas width={3} height={2} ref={canvas} className={diffuse ? 'room-diffuse' : undefined} />;
+}
+
 export function Light({ song }: { song?: UnifiedSong }) {
   const url = coverSrc(song?.coverUrl || '');
-  const [layers, setLayers] = useState<string[]>([]);
+  const [layers, setLayers] = useState<HTMLImageElement[]>([]);
   const light = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +44,7 @@ export function Light({ song }: { song?: UnifiedSong }) {
     image.decode().then(
       () => {
         if (!active) return;
-        setLayers((old) => (old.at(-1) === url ? old : [...old.slice(-1), url]));
+        setLayers((old) => (old.at(-1)?.src === image.src ? old : [...old.slice(-1), image]));
       },
       () => {
         if (active) setLayers([]);
@@ -63,21 +76,21 @@ export function Light({ song }: { song?: UnifiedSong }) {
 
   return (
     <div className="cover-light" ref={light} aria-hidden>
-      {layers.map((src) => (
+      {layers.map((image) => (
         <div
-          key={src}
+          key={image.src}
           className="room-exposure"
-          style={{ '--angle': lens(src), '--sleeve': 'url(' + JSON.stringify(src) + ')' } as CSSProperties}
+          style={{ '--angle': lens(image.src) } as CSSProperties}
           onAnimationEnd={(event) => {
             if (event.animationName === 'expose' && event.currentTarget === event.target) {
-              setLayers((old) => (old.length > 1 && old.at(-1) === src ? [src] : old));
+              setLayers((old) => (old.length > 1 && old.at(-1) === image ? [image] : old));
             }
           }}
         >
-          <div className="room-diffuse" />
+          <Pigment image={image} diffuse />
           <div className="room-arc" />
           <div className="room-refraction">
-            <div />
+            <Pigment image={image} />
           </div>
         </div>
       ))}

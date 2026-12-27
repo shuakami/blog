@@ -1251,8 +1251,7 @@ body:has(.daydream[open]) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .info-sheet > header,
-  .info-sheet > section,
-  .resource-paper > header {
+  .info-sheet > section {
     animation: type-in 0.55s var(--arrive) backwards;
   }
   .info-sheet > section {

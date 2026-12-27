@@ -65,7 +65,7 @@
   }
 }
 .room-diffuse,
-.room-refraction > div {
+.room-refraction > canvas {
   position: absolute;
   top: -18%;
   left: -12%;
@@ -73,7 +73,7 @@
   height: 15.5%;
   transform-origin: top left;
   transform: scale(8);
-  background: var(--sleeve) 50% 32% / cover;
+  max-width: none;
   filter: blur(11px) saturate(1.5);
   opacity: 0.68;
 }
@@ -106,7 +106,7 @@
   visibility: hidden;
   transition-duration: 1.25s, 0.2s, 0.2s;
 }
-.room-refraction > div {
+.room-refraction > canvas {
   filter: blur(9px) brightness(1.35) saturate(1.26);
   mix-blend-mode: plus-lighter;
   opacity: 0.66;
@@ -654,7 +654,21 @@
   border-radius: 50%;
 }
 .audio-keys .audio-main svg {
+  grid-area: 1/1;
   transform: scale(1.32);
+  transition: opacity .15s ease, transform .24s var(--arrive);
+}
+.audio-main[data-playing='true'] [data-kubai='play'],
+.audio-main[data-playing='false'] [data-kubai='pause'] {
+  opacity: 0;
+  transform: scale(.75);
+}
+.bar-art { position: relative; }
+.art-layer { position: absolute; inset: -1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .art-layer[data-incoming='true'] { animation: cover-dissolve .32s ease-out backwards; }
+  .bar-copy { animation: music-wash .26s var(--arrive) backwards; }
+  @keyframes cover-dissolve { from { opacity: 0; transform: scale(1.018); } }
 }
 .audio-keys button:active,
 .audio-volume button:active {
@@ -841,14 +855,14 @@
   width: var(--spine);
   height: var(--sheight);
   border-radius: 8px;
-  background: #17171b;
+  background: var(--ink-stock, #17171b);
   transition:
-    border-radius 0.35s var(--arrive),
+    background-color .32s ease, border-radius 0.35s var(--arrive),
     width 0.48s var(--arrive),
     height 0.48s var(--arrive),
     translate 0.3s var(--arrive);
 }
-/* The 16px pigment sample is shared with the reflection. */
+/* Non-readable artwork uses a two-tone wash under the same print finish. */
 .sleeve-tint {
   position: absolute;
   top: 50%;
@@ -864,15 +878,20 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(172deg, #0c0d184d, #08091368);
+  background: linear-gradient(170deg, #ffffff0b, transparent 48%, #16151e0d);
 }
 .shelf-cell[data-open='true'] .album-sleeve::before {
-  background: linear-gradient(172deg, #0c0d1829, #090a144d);
+  background: linear-gradient(170deg, transparent, #14121c21 60%, #10101875);
 }
 .shelf-cell .specular { opacity: .28; }
 .shelf-cell .sleeve-tint {
   transition: transform 0.48s var(--arrive);
+  opacity: .68;
 }
+.music-panel[inert] :is(.album-sleeve, .sleeve-tint, .sleeve-art, .sleeve-spine, .shelf-mirror) {
+  transition: none;
+}
+.shelf-cell { contain: layout style; }
 .shelf-cell[data-open='true'] .sleeve-tint {
   transform: scale(1.06);
 }
@@ -892,7 +911,7 @@
   align-items: center;
   gap: 12px;
   white-space: nowrap;
-  color: #fbfbfd;
+  color: var(--ink-print, #fbfbfd);
   transition: opacity 0.2s ease-out 0.21s;
 }
 .sleeve-spine b {
@@ -999,8 +1018,8 @@
   border-radius: 18px;
   overflow: hidden;
   box-shadow:
-    0 20px 45px -24px #01030abc,
-    0 1px 6px #0001;
+    0 13px 34px -20px rgb(6 8 18 / .25),
+    0 2px 7px -3px rgb(6 8 18 / .08);
 }
 .track-feature .cover-title {
   margin-top: 24px;
@@ -1051,6 +1070,9 @@
   align-items: center;
   height: 20px;
 }
+.live-bars { transition: opacity .2s ease, transform .25s var(--arrive); }
+.live-bars[data-playing=false] { opacity: 0; transform: scaleY(.16); }
+.live-bars[data-playing=false] i { animation-play-state: paused; }
 .live-bars i {
   width: 2px;
   height: 7px;
@@ -1082,9 +1104,37 @@
     scale: 1 1.15;
   }
 }
-.audio-more {
+.audio-room .audio-more {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0 14px;
+  width: 100px;
+  height: 38px;
   font-size: 13px;
   margin: 12px auto 4px;
+  opacity: 1;
+  transition: background .2s, transform .2s var(--arrive);
+  overflow-anchor: none;
+}
+.audio-more:hover { background: #ffffff21; }
+.audio-more:active { transform: scale(.96); }
+.audio-more span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity .16s ease, transform .26s var(--arrive);
+}
+.audio-more[aria-busy='true'] span:first-child,
+.audio-more[aria-busy='false'] span:last-child { opacity: 0; transform: translateY(4px) scale(.96); }
+.audio-more i { margin-left: 2px; height: 3px; width: 3px; background: currentColor; border-radius: 50%; }
+.audio-more i:first-child { margin-left: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .audio-more[aria-busy='true'] i { animation: dot-flight .84s ease-in-out infinite; }
+  .audio-more[aria-busy='true'] i:nth-child(2) { animation-delay: .1s; }
+  .audio-more[aria-busy='true'] i:nth-child(3) { animation-delay: .2s; }
+  @keyframes dot-flight { 0%, 70%, 100% { opacity: .5; } 35% { transform: translateY(-3px); opacity: 1; } }
 }
 .single-lyrics {
   min-width: 0;

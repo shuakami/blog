@@ -22,7 +22,8 @@ import { getPlaylistSongs, getMusicUrl, getLyric, invalidateMusicUrl } from "@/l
 /* ========= 调优参数 ========= */
 const PROGRESS_SAVE_INTERVAL_MS = 3000
 const LRC_UPDATE_MIN_INTERVAL_MS = 80
-const FADE_MS = 300
+const FADE_IN = 0.23
+const FADE_OUT = 0.15
 
 /* ========= IndexedDB 异步存储（替代 localStorage 同步阻塞） ========= */
 const openIDB = (): Promise<IDBDatabase> =>
@@ -146,16 +147,26 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       setPendingPlay: (flag) => set({ pendingPlay: flag }),
 
       loadMoreSongs: async (initial = false) => {
-        const { isLoading, hasMore, offset, playlist } = get()
-        if ((!initial && isLoading) || !hasMore) return
+        const { isLoading, hasMore, offset } = get()
+        if (isLoading || (!initial && !hasMore)) return
         set({ isLoading: true })
         try {
-          const newSongs = await getPlaylistSongs(20, initial ? 0 : offset)
-          if (newSongs.length > 0) {
-            set({ playlist: [...playlist, ...newSongs], offset: (initial ? 0 : offset) + 20 })
-          } else {
-            set({ hasMore: false })
-          }
+          const start = initial ? 0 : offset
+          const songs = await getPlaylistSongs(20, start)
+          // Preserve any URLs and lyrics that resolved while the request was in flight.
+          set(state => {
+            const seen = new Set(state.playlist.map(song => song.id))
+            const added = songs.filter(song => {
+              if (seen.has(song.id)) return false
+              seen.add(song.id)
+              return true
+            })
+            return {
+              playlist: added.length ? [...state.playlist, ...added] : state.playlist,
+              offset: start + songs.length,
+              hasMore: added.length > 0,
+            }
+          })
         } catch (e) {
           console.error("[ZUSTAND] loadMoreSongs failed:", e)
         } finally {
@@ -164,34 +175,9 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
       },
 
       loadMoreSongsForUI: async () => {
-        const { isLoading, hasMore, playlist } = get()
-        // 如果正在加载或没有更多歌曲，返回false
-        if (isLoading || !hasMore) return false
-        
-        try {
-          // 根据当前播放列表长度计算offset，确保不重复加载
-          const currentOffset = playlist.length
-          
-          const newSongs = await getPlaylistSongs(20, currentOffset)
-          if (newSongs.length > 0) {
-            // 去重：过滤掉已存在的歌曲
-            const existingIds = new Set(playlist.map(song => song.id))
-            const uniqueNewSongs = newSongs.filter(song => !existingIds.has(song.id))
-            
-            if (uniqueNewSongs.length > 0) {
-              set({ 
-                playlist: [...playlist, ...uniqueNewSongs], 
-                offset: Math.max(get().offset, currentOffset + newSongs.length)
-              })
-              return true
-            }
-          } else {
-            set({ hasMore: false })
-          }
-        } catch (e) {
-          console.error("[ZUSTAND] loadMoreSongsForUI failed:", e)
-        }
-        return false
+        const count = get().playlist.length
+        await get().loadMoreSongs()
+        return get().playlist.length > count
       },
 
       handleSongChange: (newIndex: number) => {
@@ -239,7 +225,7 @@ const useMusicPlayerStore = create<MusicPlayerState>()(
           try {
             const newSongs = await getPlaylistSongs(20, 0)
             if (newSongs.length) {
-              set({ playlist: newSongs, offset: 20, hasMore: true })
+              set({ playlist: newSongs, offset: newSongs.length, hasMore: true })
             } else {
               set({ hasMore: false })
             }
@@ -387,10 +373,10 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
   )
 
   const {
-    playlist, currentSongIndex, isPlaying, isLoading, hasMore, offset,
-    parsedLyrics, volume, savedTime, pendingPlay,
-    setParsedLyrics, setCurrentLyricIndex, setSavedTime, setPendingPlay,
-    initializePlayer, loadMoreSongs, loadMoreSongsForUI, handleNextSong,
+    playlist, currentSongIndex, isPlaying, hasMore,
+    parsedLyrics, volume, savedTime,
+    setParsedLyrics, setCurrentLyricIndex, setPendingPlay,
+    initializePlayer, loadMoreSongs, handleNextSong,
   } = state
 
   /* ---- 运行时控制 ---- */
@@ -530,90 +516,87 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     return () => clearTimeout(timer)
   }, [currentSongId, nextLyric, isPlaying])
 
-  /* ---- 播放控制（关键点：先 crossOrigin，再设 src；WebAudio 与元素声道并存） ---- */
+  // Keep one gain envelope per transport. A new intent cancels the pending
+  // pause/source swap and picks up at the instantaneous gain, even mid-ramp.
+  const fadingUntil = useRef(0)
+  const source = currentSong?.url
   useEffect(() => {
     const audio = audioRef.current
-    if (!audio) return
+    const ac = acRef.current
+    const gain = gainRef.current?.gain
+    if (!audio || !ac || !gain) return
 
-    const onCanPlay = async () => {
-      const ac = acRef.current
-      const gain = gainRef.current
-      if (ac && gain) {
-        await ac.resume().catch(() => {})
-        // 使用 WebAudio 的淡入（音频线程执行）
-        gain.gain.setValueAtTime(0, ac.currentTime)
-        gain.gain.linearRampToValueAtTime(useMusicPlayerStore.getState().volume, ac.currentTime + FADE_MS / 1000)
+    let timer = 0
+    const changed = loadedSongId.current !== currentSongId || !source || audio.src !== source
+    const ramp = (value: number, duration: number) => {
+      const now = ac.currentTime
+      if (typeof gain.cancelAndHoldAtTime === "function") gain.cancelAndHoldAtTime(now)
+      else {
+        const level = gain.value
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(level, now)
       }
-      
-      if (loadedSongId.current !== currentSongId) return
-      // Only the initial load may restore a saved position. Switching songs
-      // can also fire pause and timeupdate from the previous source.
-      if (!hasRestoredProgress.current) {
-        hasRestoredProgress.current = true
-        if (savedTime > 0 && Number.isFinite(savedTime)) audio.currentTime = savedTime
-      }
-
-      // 更新 Media Session 播放位置
-      if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession) {
-        try {
-          if (audio.duration && !isNaN(audio.duration)) {
-            navigator.mediaSession.setPositionState({
-              duration: audio.duration,
-              playbackRate: audio.playbackRate,
-              position: Math.min(audio.currentTime, audio.duration),
-            })
-          }
-        } catch (e) {
-          // Position state may fail if audio is not ready
-        }
-      }
-      
-      // 不静音 <audio>，确保即使 CDN 缺少 CORS 头，仍有直播放音兜底
-      if (useMusicPlayerStore.getState().isPlaying || useMusicPlayerStore.getState().pendingPlay) {
-        try { await audio.play() } catch (e) { console.error("[Audio] play() rejected:", e) }
+      if (duration > 0) gain.linearRampToValueAtTime(value, now + duration)
+      else gain.setValueAtTime(value, now)
+    }
+    const reveal = () => {
+      if (isPlaying && !audio.paused && loadedSongId.current === currentSongId) {
+        ramp(useMusicPlayerStore.getState().volume, FADE_IN)
         if (useMusicPlayerStore.getState().pendingPlay) setPendingPlay(false)
       }
     }
-
-    const song = currentSong
-    if (song?.url) {
-      if (audio.src !== song.url) {
-        // 关键顺序：任何时候设置新 src 之前，确保 crossOrigin 已存在
-        if (!audio.crossOrigin) audio.crossOrigin = "anonymous" // 必须先于 src 设置。
-        audio.removeEventListener("canplay", onCanPlay)
-        audio.preload = "auto"
-        loadedSongId.current = song.id
-        audio.src = song.url
-        audio.addEventListener("canplay", onCanPlay, { once: true })
-        audio.load()
-      } else {
-        if (isPlaying || pendingPlay) {
-          const ac = acRef.current
-          const gain = gainRef.current
-          if (ac && gain) {
-            ac.resume().catch(() => {})
-            gain.gain.setValueAtTime(gain.gain.value, ac.currentTime)
-            gain.gain.linearRampToValueAtTime(useMusicPlayerStore.getState().volume, ac.currentTime + 0.05)
-          }
-          audio.play().catch(e => console.error("[Audio] play() rejected:", e))
-          if (pendingPlay) setPendingPlay(false)
-        } else {
-          audio.pause()
-        }
-      }
-    } else {
-      if (!pendingPlay) audio.pause()
+    const restore = () => {
+      if (hasRestoredProgress.current || loadedSongId.current !== currentSongId) return
+      hasRestoredProgress.current = true
+      if (savedTime > 0 && Number.isFinite(savedTime)) audio.currentTime = savedTime
     }
+    const commit = () => {
+      fadingUntil.current = 0
+      if (changed || !isPlaying) {
+        audio.pause()
+        ramp(0, 0)
+      }
+      if (!source || currentSongId == null) return
+      if (changed) {
+        loadedSongId.current = currentSongId
+        audio.preload = "auto"
+        audio.src = source
+        audio.load()
+      }
+      if (audio.readyState >= 1) restore()
+      else audio.addEventListener("loadedmetadata", restore, { once: true })
+      if (!isPlaying) return
+      if (audio.paused) {
+        ramp(0, 0)
+        audio.addEventListener("playing", reveal, { once: true })
+        void audio.play().catch(error => {
+          if (error.name !== "AbortError") console.error("[Audio] play() rejected:", error)
+        })
+      } else reveal()
+    }
+    if (!audio.paused && !audio.ended && (changed || !isPlaying) && ac.state === "running") {
+      const now = performance.now()
+      if (!fadingUntil.current) {
+        fadingUntil.current = now + FADE_OUT * 1000
+        ramp(0, FADE_OUT)
+      }
+      timer = window.setTimeout(commit, Math.max(0, fadingUntil.current - now))
+    } else commit()
 
-    return () => audio.removeEventListener("canplay", onCanPlay)
-  }, [currentSong?.url, isPlaying, pendingPlay, setPendingPlay, currentSongId])
+    return () => {
+      clearTimeout(timer)
+      audio.removeEventListener("loadedmetadata", restore)
+      audio.removeEventListener("playing", reveal)
+    }
+  }, [source, isPlaying, currentSongId, setPendingPlay])
 
-  /* ---- 懒加载 ---- */
+  // Only load once at the threshold. A failed response should wait for a
+  // manual retry or another track change, not loop as isLoading flips.
   useEffect(() => {
-    if (!isLoading && hasMore && playlist.length > 0 && currentSongIndex >= playlist.length - 5) {
+    if (hasMore && playlist.length > 0 && currentSongIndex >= playlist.length - 5) {
       void loadMoreSongs(false)
     }
-  }, [currentSongIndex, playlist.length, isLoading, hasMore, offset, loadMoreSongs])
+  }, [currentSongIndex, playlist.length, hasMore, loadMoreSongs])
 
   /* ---- Media Session API（Chrome 原生媒体控制） ---- */
   useEffect(() => {
@@ -645,11 +628,11 @@ export function MusicPlayerProvider({ children }: MusicPlayerProviderProps) {
     const { handleTogglePlay, handlePrevSong, handleNextSong } = useMusicPlayerStore.getState()
 
     navigator.mediaSession.setActionHandler("play", () => {
-      handleTogglePlay()
+      if (!useMusicPlayerStore.getState().isPlaying) handleTogglePlay()
     })
     
     navigator.mediaSession.setActionHandler("pause", () => {
-      handleTogglePlay()
+      if (useMusicPlayerStore.getState().isPlaying) handleTogglePlay()
     })
     
     navigator.mediaSession.setActionHandler("previoustrack", () => {

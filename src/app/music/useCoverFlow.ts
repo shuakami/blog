@@ -111,10 +111,23 @@ export function useCoverFlow(
       return;
     }
     strip.dataset.moving = 'true';
+    const distance = Math.abs(target - position.get());
+    const onComplete = () => {
+      delete strip.dataset.moving;
+    };
+    // A fixed spring launches a distant cover at several times the speed of
+    // a neighbouring one. Budget travel time for the intermediate covers.
+    if (distance > 1.35) {
+      animate(position, target, {
+        type: 'tween',
+        duration: Math.min(.83, .32 + distance * .076),
+        ease: [.24, .08, .24, 1],
+        onComplete,
+      });
+      return;
+    }
     animate(position, target, {
-      onComplete: () => {
-        delete strip.dataset.moving;
-      },
+      onComplete,
       type: 'spring',
       stiffness: 370,
       damping: 29,
@@ -143,8 +156,9 @@ export function useCoverFlow(
     fling.current = null;
     const from = position.get();
     const distance = relative(index - from, length);
-    if (Math.abs(distance) > 4 || Math.abs(from - index) >= length) {
-      position.jump(index - clamp(1, distance));
+    if (Math.abs(distance) > buffer) {
+      // A shuffle beyond the mounted deck can skip only the invisible middle.
+      position.jump(index - clamp(3, distance));
     }
     if (position.get() !== index || root.current?.dataset.moving) {
       const target = position.get() + relative(index - position.get(), length);

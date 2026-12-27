@@ -33,7 +33,6 @@ export default function MusicPage() {
     loadMoreSongsForUI,
   } = useMusicPlayer();
   const [mounted, setMounted] = useState(false);
-  const [more, setMore] = useState(false);
   const reduced = useReducedMotion();
   const [view, setView] = useState<View>('Covers');
   const [ready, setReady] = useState(false);
@@ -56,10 +55,7 @@ export default function MusicPage() {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.repeat) return;
       const target = event.target as HTMLElement;
-      if (
-        target.closest('input,textarea,dialog,[contenteditable=true]') ||
-        document.querySelector('dialog[open]')
-      )
+      if (target.closest('input,textarea,dialog,[contenteditable=true]') || document.querySelector('dialog[open]'))
         return;
       if (event.key === 'ArrowRight') handleNextSong();
       else if (event.key === 'ArrowLeft') handlePrevSong();
@@ -90,20 +86,21 @@ export default function MusicPage() {
         <button
           type="button"
           className="audio-more"
-          disabled={more || isLoading}
-          onClick={async () => {
-            setMore(true);
-            try {
-              await loadMoreSongsForUI();
-            } finally {
-              setMore(false);
-            }
-          }}
+          aria-busy={isLoading}
+          aria-label={isLoading ? 'Loading' : 'More'}
+          disabled={isLoading}
+          onClick={() => void loadMoreSongsForUI()}
         >
-          {more ? 'Loading…' : 'More'}
+          <span aria-hidden>More</span>
+          <span aria-hidden>
+            Loading
+            <i />
+            <i />
+            <i />
+          </span>
         </button>
       ),
-    [hasMore, more, isLoading, loadMoreSongsForUI],
+    [hasMore, isLoading, loadMoreSongsForUI],
   );
 
   return (
@@ -157,10 +154,7 @@ export default function MusicPage() {
               className="audio-tool"
               aria-label="随机播放一首"
               onClick={() =>
-                pick(
-                  (currentSongIndex + 1 + Math.floor(Math.random() * (playlist.length - 1))) %
-                    playlist.length,
-                )
+                pick((currentSongIndex + 1 + Math.floor(Math.random() * (playlist.length - 1))) % playlist.length)
               }
             >
               <Shuffle size={19} />

@@ -4,7 +4,7 @@ import { useAlbumIntent } from './useAlbumIntent';
 import { useCoverFlow } from './useCoverFlow';
 import { useGlassSurfaces } from './useGlassSurfaces';
 import type { UnifiedSong } from '@/lib/types';
-import { DiscAction, Artwork, CoverTitle, formatTime } from './AlbumPlayer';
+import { DiscAction, Artwork, ChangingArt, CoverTitle, formatTime } from './AlbumPlayer';
 
 type CollectionProps = {
   tracks: UnifiedSong[];
@@ -74,47 +74,50 @@ export const Covers = memo(function Covers({ tracks, index, playing, choose, act
   );
 });
 
-// Downsample the cover once on load. Only the small texture is scaled as
-// the sleeve opens. Drawing, without reading pixels, also works for CDN art.
+// Print each spine in one of the cover's inks. Choose a representative
+// swatch rather than blending every colour into a brown or grey average.
 function tintSleeve(image: HTMLImageElement) {
-  const cell = image.closest('.shelf-cell');
+  const cell = image.closest<HTMLElement>('.shelf-cell');
   if (!cell) return;
-  // Give the blur a full margin of pigment. Transparent pixels outside a
-  // 16px canvas used to darken both sides of every spine like a raised bevel.
   const sample = document.createElement('canvas');
-  sample.width = sample.height = 48;
-  const ctx = sample.getContext('2d');
+  sample.width = sample.height = 8;
+  const ctx = sample.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(image, 16, 16, 16, 16);
-  for (const x of [0, 32]) ctx.drawImage(sample, x ? 31 : 16, 16, 1, 16, x, 16, 16, 16);
-  for (const y of [0, 32]) ctx.drawImage(sample, 0, y ? 31 : 16, 48, 1, 0, y, 48, 16);
-  const texture = document.createElement('canvas');
-  texture.width = texture.height = 16;
-  const brush = texture.getContext('2d');
-  if (!brush) return;
-  if ('filter' in brush) brush.filter = 'blur(5px) saturate(1.15)';
-  brush.drawImage(sample, -16, -16);
-  for (const surface of cell.querySelectorAll<HTMLCanvasElement>('.sleeve-tint')) {
-    const out = surface.getContext('2d');
-    if (!out) continue;
-    out.clearRect(0, 0, 16, 16);
-    out.drawImage(texture, 0, 0);
-    if (!('filter' in brush)) {
-      surface.style.filter = 'blur(6px)';
-      surface.style.width = 'calc(100% + 32px)';
-      surface.style.height = 'calc(100% + 32px)';
+  ctx.drawImage(image, 0, 0, 8, 8);
+  try {
+    const pixels = ctx.getImageData(0, 0, 8, 8).data;
+    let best = -Infinity;
+    let chosen = [0, 0, 0];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i],
+        g = pixels[i + 1],
+        b = pixels[i + 2];
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      let support = 0;
+      for (let j = 0; j < pixels.length; j += 4) {
+        const d = Math.abs(r - pixels[j]) + Math.abs(g - pixels[j + 1]) + Math.abs(b - pixels[j + 2]);
+        support += Math.max(0, 1 - d / 154);
+      }
+      const score = Math.sqrt(support) + chroma / 28 - Math.abs((r + g + b) / 3 - 130) / 32;
+      if (score > best) {
+        chosen = [r, g, b];
+        best = score;
+      }
+    }
+    const tone = chosen.map((c) => Math.round(c * 0.81 + 25));
+    const light = tone[0] * 0.25 + tone[1] * 0.65 + tone[2] * 0.1 > 151;
+    cell.style.setProperty('--ink-stock', 'rgb(' + tone.join(' ') + ')');
+    cell.style.setProperty('--ink-print', light ? '#17191e' : '#fcfcfe');
+  } catch {
+    // CDN art without CORS can still be painted, just not read back.
+    for (const surface of cell.querySelectorAll<HTMLCanvasElement>('.sleeve-tint')) {
+      surface.getContext('2d')?.drawImage(sample, 0, 0, 1, 2);
     }
   }
 }
 
-export const Shelf = memo(function Shelf({
-  tracks,
-  index,
-  choose,
-  playing,
-  active: visible,
-}: CollectionProps) {
+export const Shelf = memo(function Shelf({ tracks, index, choose, playing, active: visible }: CollectionProps) {
   const shelf = useGlassSurfaces(visible ? tracks.length : 0);
   useAlbumIntent(shelf, visible, index);
   const active = useRef<HTMLDivElement>(null);
@@ -122,15 +125,18 @@ export const Shelf = memo(function Shelf({
   const previous = useRef(index);
   const pendingScroll = useRef(0);
   const scrollTo = useRef(0);
-  useLayoutEffect(() => () => {
-    cancelAnimationFrame(pendingScroll.current);
-    pendingScroll.current = 0;
-    drag.current = null;
-  }, [visible]);
+  useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(pendingScroll.current);
+      pendingScroll.current = 0;
+      drag.current = null;
+    },
+    [visible],
+  );
   useLayoutEffect(() => {
     const rack = shelf.current;
     const sleeve = active.current;
-    if (!rack || !sleeve) return;
+    if (!rack || !sleeve || !visible) return;
     const changed = previous.current !== index && visible;
     previous.current = index;
     function center(smooth: boolean) {
@@ -153,7 +159,7 @@ export const Shelf = memo(function Shelf({
     });
     observer.observe(rack);
     return () => observer.disconnect();
-  }, [index, tracks.length, shelf]);
+  }, [index, tracks.length, shelf, visible]);
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = drag.current;
     if (!g || g.id !== e.pointerId) return;
@@ -203,10 +209,14 @@ export const Shelf = memo(function Shelf({
           const selected = i === index;
           const sleeve = (
             <>
-              <canvas className="sleeve-tint" width={16} height={16} aria-hidden />
+              <canvas className="sleeve-tint" width={1} height={2} aria-hidden />
               <span className="sleeve-art">
-                <Artwork song={song} lazy={Math.abs(i - index) > 12}
-                  priority={selected ? 'high' : 'low'} />
+                <Artwork
+                  song={song}
+                  palette
+                  lazy={Math.abs(i - index) > 12}
+                  priority={selected ? 'high' : 'low'}
+                />
               </span>
             </>
           );
@@ -289,11 +299,36 @@ export const Tracks = memo(function Tracks({
   useLayoutEffect(() => {
     const row = active.current;
     const list = rows.current;
-    if (!list || !row || list.scrollHeight <= list.clientHeight) return;
+    if (!visible || !list || !row || list.scrollHeight <= list.clientHeight) return;
     const top = row.offsetTop - list.scrollTop;
     if (top < 60 || top + row.offsetHeight > list.clientHeight - 60)
-      list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
-  }, [index]);
+      list.scrollTo({
+        top: row.offsetTop - (list.clientHeight - row.offsetHeight) / 2,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+  }, [index, visible]);
+  const count = useRef(tracks.length);
+  useLayoutEffect(() => {
+    const first = count.current;
+    count.current = tracks.length;
+    const list = rows.current;
+    if (!visible || !list || tracks.length <= first || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const next = list.children[first] as HTMLElement;
+    if (list.clientHeight < list.scrollHeight && next.offsetTop <= list.scrollTop + list.clientHeight) {
+      // Bring the first few new rows past the bottom fade, keeping context above them.
+      list.scrollTo({ top: next.offsetTop - list.clientHeight * .56, behavior: 'smooth' });
+    }
+    for (let i = first; i < Math.min(first + 6, tracks.length); i++) {
+      list.children[i].animate(
+        [
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 280, delay: (i - first) * 32, fill: 'backwards', easing: 'cubic-bezier(.2,.74,.25,1)' },
+      );
+    }
+  }, [tracks.length, visible]);
   return (
     <div className="track-view">
       <div className="track-feature" ref={feature}>
@@ -302,7 +337,7 @@ export const Tracks = memo(function Tracks({
           onClick={() => choose(index)}
           aria-label={playing ? '暂停当前歌曲' : '播放当前歌曲'}
         >
-          <Artwork song={current} />
+          <ChangingArt song={current} />
           <canvas className="specular" aria-hidden />
           <DiscAction playing={playing} />
         </button>
@@ -329,8 +364,8 @@ export const Tracks = memo(function Tracks({
                 <strong>{song.title}</strong>
                 <small>{song.artist}</small>
               </span>
-              {i === index && playing && (
-                <span aria-hidden className="live-bars">
+              {i === index && (
+                <span aria-hidden className="live-bars" data-playing={playing}>
                   <i />
                   <i />
                   <i />

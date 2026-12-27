@@ -64,8 +64,8 @@ export function RouteMotion({ path }: { path: string }) {
       );
       return () => fade.cancel();
     }
-    // The reader fades in once, when the article (not the loading route) mounts.
-    if (path.startsWith('/post/')) return;
+    // Text pages share a single content entrance when the actual page mounts.
+    if (path === '/' || path.startsWith('/post/') || path.startsWith('/resources/')) return;
     if (from.startsWith('/works/') && path.startsWith('/works/')) return;
     // Works already moves the same object between the grid and its detail.
     if ((from === '/works' && path.startsWith('/works/')) || (path === '/works' && from.startsWith('/works/'))) return;

@@ -4,10 +4,12 @@
 // paws rest on the top rim of the selected portrait, including in close-up.
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { seat, usePortraitMotion } from './usePortraitMotion';
 import { FRIENDS, hostOf, type Friend } from '@/app/friends/data';
 import { ChevronLeft, ExternalLink, Cursor } from '@/components/Kubai';
+import { friendOrigin } from '@/lib/nav-trail';
+import { ENABLED_NAV_ITEMS } from '@/lib/navigation';
 import { Cat } from '@/components/pocket/Cat';
 
 const FocusFriend = createContext<(index: number | null) => void>(() => {});
@@ -39,6 +41,21 @@ function seatStyle(i: number, selected: number) {
   } as CSSProperties;
 }
 
+function ProfileReturn() {
+  const [href, setHref] = useState('/friends');
+  useLayoutEffect(() => setHref(friendOrigin()), []);
+  const base = href.split(/[?#]/)[0];
+  const label =
+    ENABLED_NAV_ITEMS.find((item) => base === item.href || base.startsWith(item.href + '/'))?.label ??
+    (base === '/search' ? 'Search' : 'Back');
+  return (
+    <Link href={href as never}>
+      <ChevronLeft size={16} />
+      {label}
+    </Link>
+  );
+}
+
 export function Portraits({ children }: { children: ReactNode }) {
   const segment = useSelectedLayoutSegment();
   const selected = FRIENDS.findIndex((f) => f.id === segment);
@@ -56,23 +73,19 @@ export function Portraits({ children }: { children: ReactNode }) {
           if (!e.currentTarget.contains(e.relatedTarget)) focus(null);
         }}
       >
-        <header>
-          {close ? (
-            <Link href="/friends">
-              <ChevronLeft size={16} />
-              Friends
-            </Link>
-          ) : (
-            <h1>Friends</h1>
-          )}
-        </header>
+        <header>{close ? <ProfileReturn /> : <h1>Friends</h1>}</header>
         <div className="portrait-stage" onPointerLeave={() => focus(null)}>
           <div
             className="portrait-line"
             aria-label="Friends"
             role="group"
             onKeyDown={(e) => {
-              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey)
+              if (
+                !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) ||
+                e.altKey ||
+                e.ctrlKey ||
+                e.metaKey
+              )
                 return;
               const links = Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>('.portrait-seat'));
               const index = links.indexOf(document.activeElement as HTMLAnchorElement);

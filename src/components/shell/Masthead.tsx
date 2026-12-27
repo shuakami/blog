@@ -8,6 +8,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Ellipsis, Search, Images, Gamepad2, Files, Music, MessageCircle } from '@/components/Kubai';
 import { GlassSwitch } from './GlassSwitch';
 import { ThemeToggle } from './ThemeToggle';
+import { ListeningCat } from './ListeningCat';
 import { NowPlayingRow } from './NowPlayingRow';
 import { warmMusicCovers } from '@/hooks/use-music-player';
 import { ENABLED_NAV_ITEMS } from '@/lib/navigation';
@@ -75,6 +76,7 @@ export function Masthead() {
           </Menu.Portal>
         </Menu.Root>
       </nav>
+      {path === '/' && <ListeningCat />}
       <div className="utilities">
         <Link href="/search" aria-label="Search">
           <Search size={18} strokeWidth={1.8} />

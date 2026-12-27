@@ -1,0 +1,166 @@
+.listening-cat {
+  position: fixed;
+  bottom: 86px;
+  left: calc(var(--edge) - 3px);
+}
+.cat-radio {
+  cursor: pointer;
+  height: 40px;
+  gap: 7px;
+  color: var(--ink);
+}
+.cat-radio .ink-cat { width: 35px; }
+.cat-radio span { display: flex; align-items: center; gap: 2px; height: 16px; color: var(--signal); }
+.cat-radio i { width: 2px; height: 12px; background: currentColor; border-radius: 4px; }
+.cat-radio i:nth-child(1), .cat-radio i:nth-child(5) { height: 6px; }
+.cat-radio i:nth-child(3) { height: 16px; }
+.listening-cat[data-playing=false] i { height: 3px; }
+.cat-player {
+  position: fixed;
+  inset: auto auto 135px var(--edge);
+  margin: 0;
+  width: min(282px, calc(100vw - 36px));
+  height: 232px;
+  padding: 0 18px 10px;
+  isolation: isolate;
+  border: 0;
+  border-radius: 25px;
+  overflow: hidden;
+  color: #fff;
+  background: #16171b;
+  box-shadow: 0 3px 8px #09152b0d, 0 16px 35px -12px #10192f3b;
+  font: 500 14px/1.3 var(--font-inter), var(--font-noto-sans-sc), sans-serif;
+  transform-origin: 20px bottom;
+  user-select: none;
+}
+.cat-player:popover-open { display: flex; flex-direction: column; justify-content: flex-end; }
+.cat-scene, .cat-player::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  z-index: -2;
+  pointer-events: none;
+}
+.cat-scene {
+  filter: blur(31px) saturate(1.35);
+  transform: scale(1.4);
+  opacity: .9;
+}
+.radio-horizon {
+  position: absolute;
+  inset: 21px 0 auto;
+  height: 40px;
+  color: #fff;
+}
+.radio-horizon > svg:first-child {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  fill: none;
+  opacity: .6;
+  mask-image: linear-gradient(90deg, transparent, black 35%, black 65%, transparent);
+}
+.radio-horizon > svg:first-child path + path { opacity: .62; }
+.radio-horizon .ink-cat {
+  position: absolute;
+  width: 46px;
+  left: calc(50% - 20px);
+  bottom: 19px;
+  color: #161822;
+  --signal: #84baff;
+  filter: drop-shadow(0 1px 0 #ffffff24);
+}
+.studio .mast .cat-player .cat-keys svg { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .listening-cat[data-playing=true] .radio-horizon > svg:first-child path {
+    transform-origin: 50% 21px;
+    animation: radio-swell 1.4s ease-in-out infinite alternate;
+  }
+  .listening-cat[data-playing=true] .radio-horizon > svg:first-child path + path { animation-delay: -.8s; }
+  @keyframes radio-swell { from { transform: scaleY(.38); } to { transform: scaleY(1.2); } }
+}
+.cat-player::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(transparent 0%, #0c0d1320 18%, #0d0e15bf 56%, #121318f5);
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(transparent 12%, black 54%);
+}
+.cat-track { display: flex; gap: 12px; align-items: center; min-height: 58px; }
+.cat-track img { width: 54px; height: 54px; border-radius: 11px; box-shadow: 0 3px 10px #0002; }
+.cat-track span { min-width: 0; display: grid; gap: 3px; }
+.cat-track :is(strong,small) { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.cat-track strong { color: #fff; font-size: 17px; font-weight: 620; letter-spacing: -.03em; }
+.cat-track small { color: #fffc; font-size: 13px; }
+.cat-time { display: flex; align-items: center; gap: 10px; margin: 8px 0 1px; }
+.cat-time time { color: #fffb; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cat-time input {
+  min-width: 0;
+  flex: 1;
+  appearance: none;
+  height: 27px;
+  cursor: pointer;
+  background: transparent;
+  --track-fill: linear-gradient(to right, white var(--played), #ffffff47 var(--played));
+}
+.cat-time input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track-fill);
+}
+.cat-time input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track-fill);
+}
+.cat-time input::-webkit-slider-thumb { appearance: none; width: 0; }
+.cat-time input::-moz-range-thumb { width: 0; border: 0; }
+
+.cat-keys { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.cat-keys button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; }
+.cat-keys svg { grid-area: 1/1; }
+.cat-keys svg > g > g:first-child { display: none; }
+.cat-keys button:hover { background: #ffffff16; }
+.listening-cat[data-playing=true] [data-kubai=play],
+.listening-cat[data-playing=false] [data-kubai=pause] { opacity: 0; transform: scale(.6); }
+@media (max-width: 960px) {
+  .listening-cat {
+    bottom: max(22px, env(safe-area-inset-bottom));
+    left: 16px;
+    z-index: 30;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--surface) 91%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 0 0 1px var(--line-soft), 0 4px 18px #070b1912;
+  }
+  .cat-radio { padding-inline: 10px; }
+  .cat-player { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 54px); left: 18px; }
+}
+@media (max-width: 410px) {
+  .cat-radio span { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cat-radio .ink-cat, .cat-keys svg, .cat-keys button { transition: transform .23s var(--arrive), opacity .16s; }
+  .cat-radio:hover .ink-cat { transform: rotate(-6deg); }
+  .cat-keys button:active { transform: scale(.88); }
+  .listening-cat[data-playing=true] i { animation: cat-listening .55s ease-in-out infinite alternate; }
+  .cat-radio i:nth-child(2n) { animation-delay: -.47s; }
+  .cat-radio i:nth-child(3n) { animation-delay: -.27s; }
+  @keyframes cat-listening { to { transform: scaleY(.32); } }
+  .cat-player {
+    opacity: 0;
+    transform: scale(.92) translateY(5px);
+    transition: opacity .15s, transform .2s var(--arrive), overlay .2s allow-discrete, display .2s allow-discrete;
+  }
+  .cat-player:popover-open { opacity: 1; transform: none; transition-duration: .2s, .36s, .36s, .36s; }
+  @starting-style {
+    .cat-player:popover-open { opacity: 0; transform: translateY(6px) scale(.92); }
+  }
+  @keyframes fresh-art { from { opacity: .35; } }
+  .cat-scene, .cat-track { animation: fresh-art .3s var(--arrive); }
+}

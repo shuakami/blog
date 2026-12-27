@@ -233,34 +233,23 @@ body:has(.coast[open]) {
     display: grid;
     animation: wake 820ms var(--arrive) both;
   }
-  .landing .mast,
-  .landing .hello h1,
-  .landing .hello p,
-  .landing .bio,
-  .landing .desk-section,
   .shelf-heading,
   .about-copy > * {
     animation: type-in 0.68s var(--arrive) backwards;
   }
-  .landing .mast {
-    animation-delay: 0.32s;
+  /* Use sibling groups, never animate both a heading and its parent. */
+  .landing :is(.hello, .bio, .desk-section),
+  .reader-copy > :not(.reader-tools),
+  .resource-paper > :not(nav) {
+    animation: greeting .44s cubic-bezier(.22,.74,.24,1) .06s backwards;
   }
-  .landing .hello h1,
-  .landing .hello p {
-    animation: greeting 0.44s cubic-bezier(.22,.74,.24,1) 0.06s backwards;
+  .landing :is(.bio, .desk-section),
+  .reader-copy > :not(.reader-tools, .reader-heading),
+  .resource-paper > :not(nav, header) {
+    animation-delay: .115s;
   }
-  .landing .hello p {
-    animation-delay: 0.11s;
-  }
-  .landing .bio {
-    animation-delay: 0.19s;
-  }
-  .landing .desk-section {
-    animation-delay: 0.26s;
-  }
-  .landing .desk-projects {
-    animation-delay: 0.32s;
-  }
+  .landing .desk-section { animation-delay: .17s; }
+  .landing .desk-projects { animation-delay: .21s; }
   .landing .rig {
     animation: drop-in 1.07s 0.27s var(--arrive) backwards;
   }
@@ -292,13 +281,6 @@ body:has(.coast[open]) {
   .work-index a {
     animation: type-in 0.56s var(--arrive) backwards;
     animation-delay: calc(var(--n) * 34ms);
-  }
-  /* One exposure for the whole page, with every baseline already at rest. */
-  .reader-copy {
-    animation: reader-in 260ms cubic-bezier(.22,.65,.32,1);
-  }
-  @keyframes reader-in {
-    from { opacity: .22; }
   }
   .coast[open] {
     animation: to-sea 0.76s cubic-bezier(0.63, 0, 0.15, 1) both;
@@ -413,7 +395,7 @@ body:has(.coast[open]) {
 @keyframes greeting {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 /* Slow down at the tip, then flick back along the shorter second stroke. */

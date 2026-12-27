@@ -9,83 +9,18 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import {
-  Music,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  VolumeX,
-  Maximize2,
-  X,
-} from '@/components/Kubai';
+import { Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, Maximize2, X } from '@/components/Kubai';
 import type { UnifiedSong } from '@/lib/types';
 import { useRouteNavigation } from '@/components/shell/RouteMotion';
 import Link from 'next/link';
 import { coverSrc } from '@/lib/cover-src';
 import './music.css';
 
-export function formatTime(seconds: number) {
-  const time = Number.isFinite(seconds) ? Math.floor(Math.max(0, seconds)) : 0;
-  return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
-}
+export { formatTime, usePlaybackTime } from '@/hooks/use-playback-time';
+import { formatTime } from '@/hooks/use-playback-time';
 
 // The current track can change before the lyrics route finishes replacing its URL.
 export const FollowingTrack = createContext<string | null>(null);
-
-export function usePlaybackTime(audioRef: RefObject<HTMLAudioElement | null>, source?: string) {
-  const [position, setPosition] = useState({
-    source,
-    elapsed: 0,
-    duration: 0,
-    playing: false,
-  });
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    function update() {
-      if (!audio) return;
-      const expected = source && new URL(source, location.href).href;
-      const matches = expected && (audio.currentSrc === expected || audio.src === expected);
-      const duration = matches && Number.isFinite(audio.duration) ? audio.duration : 0;
-      setPosition({
-        source,
-        elapsed: matches ? Math.min(audio.currentTime, duration || Infinity) : 0,
-        duration,
-        playing: duration > 0 && !audio.paused && !audio.ended && audio.readyState >= 3,
-      });
-    }
-    const events = [
-      'timeupdate',
-      'loadedmetadata',
-      'playing',
-      'pause',
-      'waiting',
-      'seeking',
-      'seeked',
-      'durationchange',
-      'emptied',
-      'ended',
-      'error',
-    ];
-    events.forEach((event) => audio.addEventListener(event, update));
-    update();
-    return () => events.forEach((event) => audio.removeEventListener(event, update));
-  }, [audioRef, source]);
-
-  function seek(seconds: number) {
-    const audio = audioRef.current;
-    if (!audio || source !== position.source || position.duration <= 0) return;
-    audio.currentTime = Math.max(0, Math.min(seconds, position.duration));
-    setPosition((current) => ({ ...current, elapsed: audio.currentTime }));
-  }
-
-  return {
-    ...(position.source === source ? position : { elapsed: 0, duration: 0, playing: false }),
-    seek,
-  };
-}
 
 export function DiscAction({ playing }: { playing: boolean }) {
   return (
@@ -100,11 +35,14 @@ export function Artwork({
   song,
   lazy = false,
   priority,
+  palette = false,
 }: {
   song: UnifiedSong;
   lazy?: boolean;
   priority?: 'high' | 'low' | 'auto';
+  palette?: boolean;
 }) {
+  const [plain, setPlain] = useState('');
   const [broken, setBroken] = useState('');
   if (!song.coverUrl || broken === song.coverUrl)
     return (
@@ -114,9 +52,11 @@ export function Artwork({
     );
   return (
     <img
+      key={plain === song.coverUrl ? 'plain' : 'cover'}
       className="art-image"
       draggable={false}
       alt=""
+      crossOrigin={palette && plain !== song.coverUrl ? 'anonymous' : undefined}
       src={coverSrc(song.coverUrl)}
       decoding={lazy ? 'async' : 'auto'}
       onLoad={(event) => {
@@ -125,9 +65,45 @@ export function Artwork({
       }}
       fetchPriority={priority}
       loading={lazy ? 'lazy' : 'eager'}
-      onError={() => setBroken(song.coverUrl)}
+      onError={() => (palette && plain !== song.coverUrl ? setPlain(song.coverUrl) : setBroken(song.coverUrl))}
     />
   );
+}
+
+// Keep the last decoded cover underneath the incoming one until it settles.
+export function ChangingArt({ song }: { song: UnifiedSong }) {
+  const [layers, setLayers] = useState([song]);
+  const current = layers.at(-1)!;
+  useEffect(() => {
+    if (song.coverUrl === current.coverUrl) return;
+    let active = true;
+    const next = new Image();
+    next.src = coverSrc(song.coverUrl || '');
+    next.decode().then(
+      () => {
+        if (active)
+          setLayers((old) =>
+            matchMedia('(prefers-reduced-motion: reduce)').matches ? [song] : [...old.slice(-1), song],
+          );
+      },
+      () => {
+        if (active) setLayers([song]);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [song.coverUrl, current.coverUrl]);
+  return layers.map((item, i) => (
+    <span
+      key={item.coverUrl || item.id}
+      className="art-layer"
+      data-incoming={i > 0}
+      onAnimationEnd={() => setLayers((old) => (old.at(-1) === item ? [item] : old))}
+    >
+      <Artwork song={item} />
+    </span>
+  ));
 }
 
 export { Light } from './RoomLight';
@@ -161,11 +137,7 @@ export function Fullscreen() {
   );
 }
 
-function Slider({
-  value,
-  max,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { value: number; max: number }) {
+function Slider({ value, max, ...props }: InputHTMLAttributes<HTMLInputElement> & { value: number; max: number }) {
   const fraction = Math.max(0, Math.min(1, value / max));
   return (
     <span className="audio-slider" style={{ '--level': fraction } as CSSProperties}>
@@ -244,9 +216,9 @@ export function PlayerBar({
   const identity = (
     <>
       <span className="bar-art">
-        <Artwork song={song} />
+        <ChangingArt song={song} />
       </span>
-      <span className="bar-copy">
+      <span className="bar-copy" key={song.id}>
         <strong>{song.title}</strong>
         <span>{song.artist}</span>
       </span>
@@ -286,11 +258,13 @@ export function PlayerBar({
           <button
             type="button"
             className="audio-main"
+            data-playing={requested}
             onClick={onPlay}
             disabled={!playable}
             aria-label={requested ? '暂停' : '播放'}
           >
-            {requested ? <Pause size={35} /> : <Play size={35} />}
+            <Play size={35} />
+            <Pause size={35} />
           </button>
           {onNext && (
             <button type="button" onClick={onNext} aria-label="下一首">

@@ -12,7 +12,7 @@ import type { LyricLine, UnifiedSong } from '@/lib/types';
 import {
   FollowingTrack,
   DiscAction,
-  Artwork,
+  ChangingArt,
   CoverTitle,
   Fullscreen,
   Light,
@@ -59,6 +59,7 @@ function SharedTrack({ id }: { id: string }) {
   const [mediaError, setMediaError] = useState(false);
   const local = useRef<HTMLAudioElement>(null);
   const audioRef = shared ? player : local;
+  const fade = useRef({ frame: 0, level: 1 });
   const lyricPane = useRef<HTMLElement>(null);
   const { detail, lyric } = data;
   const url = shared ? currentSong?.url : data.url;
@@ -126,9 +127,38 @@ function SharedTrack({ id }: { id: string }) {
   }, [id, attempt, !!listed, !!detail, lrc !== undefined, !!url, shared, setPlaylist]);
 
   useEffect(() => {
-    if (playlistPlaying) local.current?.pause();
-    return () => local.current?.pause();
+    const audio = local.current;
+    if (playlistPlaying) audio?.pause();
   }, [playlistPlaying]);
+  useEffect(() => {
+    const audio = local.current;
+    return () => {
+      cancelAnimationFrame(fade.current.frame);
+      audio?.pause();
+    };
+  }, []);
+
+  // Standalone shared songs are outside the playlist's Web Audio graph.
+  function fadeLocal(audio: HTMLAudioElement, play: boolean) {
+    const f = fade.current;
+    if (f.frame) cancelAnimationFrame(f.frame);
+    else f.level = audio.volume;
+    const from = audio.paused ? 0 : audio.volume;
+    const to = play ? f.level : 0;
+    const start = performance.now();
+    function tick(now: number) {
+      const t = Math.max(0, Math.min(1, (now - start) / (play ? 230 : 150)));
+      audio.volume = from + (to - from) * t;
+      if (t < 1) f.frame = requestAnimationFrame(tick);
+      else {
+        f.frame = 0;
+        if (!play) audio.pause();
+        audio.volume = f.level;
+      }
+    }
+    setRequested(play);
+    tick(start);
+  }
 
   useLayoutEffect(() => {
     const pane = lyricPane.current;
@@ -171,13 +201,14 @@ function SharedTrack({ id }: { id: string }) {
       return;
     }
     if (playlistPlaying) togglePlaylist();
+    fadeLocal(audioRef.current, true);
     void audioRef.current.play().catch(() => setRequested(false));
   }
 
   function toggle() {
     if (shared) return togglePlaylist();
-    if (audioRef.current?.paused) start();
-    else audioRef.current?.pause();
+    if (!requested || audioRef.current?.paused) start();
+    else if (audioRef.current) fadeLocal(audioRef.current, false);
   }
 
   return (
@@ -230,7 +261,7 @@ function SharedTrack({ id }: { id: string }) {
                   onClick={toggle}
                   aria-label={(shared ? playlistPlaying : requested) ? '暂停' : '播放'}
                 >
-                  <Artwork song={song} />
+                  <ChangingArt song={song} />
                   <DiscAction playing={shared ? playlistPlaying : requested} />
                 </button>
                 <CoverTitle shared song={song}>
