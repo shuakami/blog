@@ -1,35 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { MUSIC_API, PLAYLIST_ID } from '@/lib/music-config'
+
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-// 硬编码音乐配置
-const MUSIC_CONFIG = {
-  playlistId: '8308939217',
-  neteaseBaseUrl: 'https://msapi.awup.cn',
-  wyapiBaseUrl: 'https://wyapi-1.toubiec.cn',
-  isEnabled: true,
-}
-
 /**
- * GET - 获取歌单歌曲列表（支持 ISR）
+ * GET - 获取歌单歌曲列表
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const limit = parseInt(searchParams.get('limit') || '20')
     const offset = parseInt(searchParams.get('offset') || '0')
-
-    if (!MUSIC_CONFIG.isEnabled) {
-      return NextResponse.json(
-        { error: '音乐功能未启用' },
-        { status: 404 }
-      )
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000 || !Number.isSafeInteger(offset) || offset < 0) {
+      return NextResponse.json({ error: '歌单分页参数无效' }, { status: 400 })
     }
 
     // 请求网易云 API
-    const url = `${MUSIC_CONFIG.neteaseBaseUrl}/playlist/track/all?id=${MUSIC_CONFIG.playlistId}&limit=${limit}&offset=${offset}`
-    const response = await fetch(url)
+    const url = `${MUSIC_API}/playlist/track/all?id=${PLAYLIST_ID}&limit=${limit}&offset=${offset}`
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
 
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`)
@@ -37,11 +27,8 @@ export async function GET(request: NextRequest) {
 
     const data = await response.json()
 
-    if (!data.songs) {
-      return NextResponse.json({
-        success: true,
-        songs: [],
-      })
+    if (!Array.isArray(data.songs)) {
+      return NextResponse.json({ error: '获取歌单失败' }, { status: 502 })
     }
 
     // 转换为统一格式
@@ -66,6 +53,3 @@ export async function GET(request: NextRequest) {
     )
   }
 }
-
-
-

@@ -20,7 +20,6 @@ interface Lyric {
 }
 
 // 所有音乐 API 现在通过我们的服务端代理
-// 配置从数据库读取，支持 ISR
 
 async function fetcher<T>(url: string): Promise<T> {
   try {

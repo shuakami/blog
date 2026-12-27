@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-const BASE_URL = 'https://msapi.awup.cn';
+import { MUSIC_API as BASE_URL } from '@/lib/music-config';
 
 // API响应接口
 interface PlaylistDetail {
@@ -91,7 +90,7 @@ async function asyncPool<T, U>(
   const executing = new Set<Promise<U>>();
   const results: U[] = [];
   
-  for (const item of array) {
+  for (const [index, item] of array.entries()) {
     const promise = Promise.resolve().then(() => iteratorFn(item));
     executing.add(promise);
     
@@ -99,7 +98,7 @@ async function asyncPool<T, U>(
     promise.then(
       result => {
         executing.delete(promise);
-        results.push(result);
+        results[index] = result;
       },
       error => {
         executing.delete(promise);
@@ -128,7 +127,6 @@ async function getSongUrl(id: string): Promise<string | null> {
       axios.get(`${BASE_URL}/song/url/v1?id=${id}&level=exhigh`)
     );
     
-    console.log('歌曲URL响应:', res.data);
     const data = res.data.data[0];
     
     // 检查是否需要VIP
@@ -215,7 +213,7 @@ export function getSavedPlaylist(): Track[] | null {
 
 // 获取歌单
 export async function getPlaylist(id: string, offset = 0, limit = 10, forceRefresh = false) {
-  const cacheKey = `playlist_${id}_${offset}_${limit}`;
+  const cacheKey = `${BASE_URL}:playlist_${id}_${offset}_${limit}`;
   
   // 如果不强制刷新且有缓存，使用缓存
   if (!forceRefresh) {
@@ -232,12 +230,13 @@ export async function getPlaylist(id: string, offset = 0, limit = 10, forceRefre
       params: { id, offset, limit }
     });
 
-    const tracks = response.data.songs.map((song: any) => ({
+    const tracks = await asyncPool(4, response.data.songs, async (song: SongDetail) => ({
       id: song.id,
       name: song.name,
-      artist: song.ar.map((artist: any) => artist.name).join('/'),
+      artist: song.ar.map((artist) => artist.name).join('/'),
       cover: song.al.picUrl,
-      src: `https://music.163.com/song/media/outer/url?id=${song.id}.mp3`
+      duration: Math.floor(song.dt / 1000),
+      src: await getSongUrl(String(song.id))
     }));
 
     const result = {
