@@ -30,18 +30,21 @@ float intensity(float x,float z){
   float fine=.45+.29*sin(103.*a+z*2.+w)+.21*cos(211.*a-2.*z);
   return gate*(.09+max(0.,broad)*(.12+.885*fine));
 }
-// At the folds of the wavefront the rays bunch together. A narrow white
-// core and a wide halo share the same moving ridgeline. Air to water
-// dispersion is deliberately magnified so it reads even at phone scale.
+// A glint is a short, open section of a shaft. Use distance to a
+// centreline, never an isoline of a 2D field (which closes into rings).
 vec3 focus(vec2 p) {
-  float w=wave(p.x,p.y,t);
-  vec2 q=p+vec2(.014*w+.013*sin(12.*p.y-.52*t),.012*w);
-  float a=sin(14.*q.x+5.5*q.y+t*.43)+.53*sin(24.*q.y-12.*q.x-t*.67)
-       +.30*cos(38.*q.x+29.*q.y+.81*t)+.14*cos(62.*q.y-14.*q.x-.87*t);
-  float b=cos(28.*q.x-15.*q.y-.5*t)+.67*sin(21.*q.y+7.*q.x+.76*t);
-  float crest=a+.52*b-.75;
-  float spread=.23+.175*sin(10.*q.x+7.*q.y-.43*t);
-  float gate=smoothstep(-.4,1.7,b+sin(7.*q.y+8.*q.x+t*.47));
+  float lane=floor(p.x*9.);
+  float id=lane*17.31;
+  float time=t*(.53+.14*sin(id));
+  float z=p.y-.46-.24*sin(time+id)-.17*sin(1.43*time+id*.56);
+  float slant=.165*sin(id+time*.37);
+  float centre=.5+.13*sin(time+id)+slant*sin(z*18.+.33*time)
+               +.047*sin(36.*z+id-.76*time);
+  float crest=fract(p.x*9.)-centre;
+  float aperture=exp(-z*z*(144.+68.*cos(id)));
+  float gate=aperture*smoothstep(.02,.96,.54+.46*sin(id-time*1.16));
+  float spread=.151+.055*sin(id+.65*time);
+  gate*=1.-smoothstep(.19,.33,abs(crest));
   vec3 sum=vec3(0.);
   // Overlapping bands give continuous colour at a focus, from deep
   // violet through cyan, yellow and amber to the longer wavelengths.
@@ -51,10 +54,10 @@ vec3 focus(vec2 p) {
     vec3 response=exp(-d*d);
     response.r+=.28*exp(-s*s*90.);
     float f=crest+(s*2.-1.)*spread;
-    sum+=response*(exp(-f*f*160.)+.16*exp(-f*f*13.));
+    sum+=response*(exp(-f*f*240.)+.14*exp(-f*f*41.));
   }
   vec3 spectrum=sum/vec3(2.92,2.36,2.42);
-  return gate*(spectrum+.48*exp(-crest*crest*240.));
+  return gate*(spectrum+.63*exp(-crest*crest*540.));
 }
 void main(){
   // A narrow strip stores low-frequency scattering. The remaining rows
@@ -62,8 +65,8 @@ void main(){
   float row=gl_FragCoord.y;
   float axis=(uv.x-.5)*2.6;
   if(row>=24.){
-    float y=1.16-(row-24.)/320.;
-    color=vec4(focus(vec2(axis*1.3,y*1.67)),1.);
+    float y=1.16-(row-24.)/128.;
+    color=vec4(focus(vec2(axis*1.15,y*1.08)),1.);
     return;
   }
   float y=1.16-row/24.;
@@ -93,7 +96,7 @@ void main(){
   float axis=(p.x+.53*aspect*(y-.12))/span;
   float phase=length(uv*size-touch.xy)-145.*touch.z;
   axis+=.026*sin(phase*.07)*exp(-phase*phase*.00022-1.45*touch.z);
-  vec2 at=vec2(.5+axis/2.6,(.5+23.*uv.y)/344.);
+  vec2 at=vec2(.5+axis/2.6,(.5+23.*uv.y)/152.);
   float gate=exp(-4.8*axis*axis-1.48*y);
   float intensity=exp(-1.65*y);
   float glow=exp(-dot(p,p)*6.);
@@ -102,10 +105,10 @@ void main(){
   float split=(.005+.013*y)*(.75+.25*sin(10.*axis+1.4*y+t*.7));
   float core=texture(aperture,at).r;
   vec3 beam=vec3(texture(aperture,at-vec2(split,0.)).r,core,texture(aperture,at+vec2(split,0.)).r);
-  vec3 flare=texture(aperture,vec2(at.x,(24.5+319.*(1.-uv.y))/344.)).rgb;
-  flare=flare*.95+.05*dot(flare,vec3(.333));
+  vec3 flare=texture(aperture,vec2(at.x,(24.5+127.*(1.-uv.y))/152.)).rgb;
+  flare=flare*.81+.19*dot(flare,vec3(.333));
   vec3 flux=(beam*.8+core*.36)*intensity
-             +flare*gate*1.75*(1.-smoothstep(.22,.71,uv.y));
+             +flare*gate*1.27*(1.-smoothstep(.22,.71,uv.y));
   float body=smoothstep(.15,.43,abs(uv.x-.5));
   float contrast=mix(.34,1.,body)*mix(1.,.7,mobile)*mix(smoothstep(.09,.57,uv.x),1.,mobile);
   float haze=.77*exp(-1.78*length(p))+.63*gate;
@@ -139,7 +142,7 @@ function createPool(gl: WebGL2RenderingContext) {
     return;
   }
   const width = 800,
-    height = 344;
+    height = 152;
   gl.bindTexture(gl.TEXTURE_2D, map);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);

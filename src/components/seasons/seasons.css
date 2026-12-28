@@ -19,3 +19,32 @@ body:has(.season-scene) { isolation: isolate; }
 @media print {
   .season-scene { display: none; }
 }
+
+body[data-season='spring'] .cat-landing .cat-sprout,
+body[data-season='autumn'] .cat-landing .cat-maple {
+  display: inline;
+}
+.cat-sprout, .cat-bloom {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+body[data-season='autumn'] .landing .desk-section h2 {
+  position: relative;
+}
+.landing .desk-section h2 .maple-bookmark {
+  position: absolute;
+  left: -19px;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-season='spring'] .cat-landing .cat-sprout {
+    animation: sprout-in .62s .57s cubic-bezier(.16,.84,.26,1.27) backwards;
+  }
+  @keyframes sprout-in {
+    from { transform: scale(.06) rotate(-18deg); opacity: 0; }
+  }
+}
