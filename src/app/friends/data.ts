@@ -23,7 +23,7 @@ export const FRIENDS: Friend[] = [
     id: 'darf',
     name: 'Darf',
     note: 'Xiaoxian',
-    avatar: '/friends/assets/avatars/darf.jpg',
+    avatar: 'https://static.xiaoxian.org/DeepArc.png',
     link: 'https://xiaoxian.org',
   },
   {

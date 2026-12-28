@@ -264,11 +264,11 @@ body:has(.coast[open]) {
   }
   /* Focus the landing page in reading order, without moving the baseline.
      Keep this separate from type-in, which is shared by route transitions. */
-  [data-greeting] .hello h1,
-  [data-greeting] .hello p,
-  [data-greeting] .bio,
-  [data-greeting] .desk-section,
-  [data-greeting] .desk-footer {
+  [data-greeting] .landing:not([data-greeting-replayed]) .hello h1,
+  [data-greeting] .landing:not([data-greeting-replayed]) .hello p,
+  [data-greeting] .landing:not([data-greeting-replayed]) .bio,
+  [data-greeting] .landing:not([data-greeting-replayed]) .desk-section,
+  [data-greeting] .landing:not([data-greeting-replayed]) .desk-footer {
     animation: home-focus .68s var(--arrive) backwards;
   }
   [data-greeting] .hello p { animation-delay: .09s; }
@@ -279,7 +279,7 @@ body:has(.coast[open]) {
   [data-greeting] .cat-landing {
     clip-path: inset(-100% -25% 0);
   }
-  [data-greeting] .cat-landing .ink-cat {
+  [data-greeting] .landing:not([data-greeting-replayed]) .cat-landing .ink-cat {
     animation: peek .56s .14s backwards;
   }
   @keyframes home-focus {
@@ -304,7 +304,7 @@ body:has(.coast[open]) {
   .play-link path {
     stroke-dasharray: 1;
   }
-  [data-greeting] .play-link path {
+  [data-greeting] .landing:not([data-greeting-replayed]) .play-link path {
     animation: pencil 0.46s 0.34s both;
   }
   .stage .desk-exhibit .exhibit,

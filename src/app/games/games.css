@@ -208,12 +208,25 @@ html:has(.game-viewer[open]) {
 }
 .game-glow {
   position: absolute;
-  inset: -12%;
+  inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: .31;
-  filter: blur(72px) saturate(1.26);
-  mask-image: linear-gradient(#000a, #000, #0005);
+  overflow: hidden;
+  background: #101117;
+}
+.game-glow-layer {
+  position: absolute;
+  inset: 0;
+}
+.game-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 30%, #090b1280 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-glow-layer:not(:first-child) { animation: game-light-in .55s ease-out both; }
+  @keyframes game-light-in { from { opacity: 0; } to { opacity: 1; } }
 }
 .game-viewer button {
   display: grid;
@@ -260,7 +273,7 @@ html:has(.game-viewer[open]) {
   aspect-ratio: 16/9;
   border-radius: 12px;
   background: #0a0b0e;
-  box-shadow: 0 16px 48px -14px #0005;
+  box-shadow: 0 8px 28px -16px #0003, 0 1px 0 #ffffff12;
   touch-action: pan-y pinch-zoom;
 }
 .viewer-frame .game-frames img { object-fit: contain; }

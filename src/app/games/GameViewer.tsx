@@ -77,6 +77,52 @@ type ViewerProps = Frame & {
   close: () => void;
 };
 
+// Sample a few colours from the local still rather than enlarging its shapes.
+// Keep the previous light until the next image is ready, just like the stills.
+function ViewerLight({ index, shot }: Frame) {
+  const [lights, setLights] = useState<{ id: number; background: string }[]>([]);
+  const sequence = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const image = new Image();
+    image.src = still(index, shot);
+    image.decode().then(() => {
+      if (!active) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 4;
+      canvas.height = 3;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(image, 0, 0, 4, 3);
+      const pixels = context.getImageData(0, 0, 4, 3).data;
+      const sample = (column: number, row: number, alpha: number) => {
+        const at = (row * 4 + column) * 4;
+        const floor = 14;
+        return `rgba(${Math.max(floor, pixels[at])}, ${Math.max(floor, pixels[at + 1])}, ${Math.max(floor, pixels[at + 2])}, ${alpha})`;
+      };
+      const background = [
+        `radial-gradient(ellipse 54% 50% at 17% 28%, ${sample(0, 0, 0.52)}, transparent 75%)`,
+        `radial-gradient(ellipse 55% 55% at 84% 29%, ${sample(3, 0, 0.48)}, transparent 75%)`,
+        `radial-gradient(ellipse 64% 44% at 50% 88%, ${sample(2, 2, 0.38)}, transparent 76%)`,
+        '#101117',
+      ].join(', ');
+      const light = { id: ++sequence.current, background };
+      setLights((previous) => [...previous.slice(-1), light]);
+    }).catch(() => { /* Keep the last complete light if the image cannot load. */ });
+    return () => { active = false; };
+  }, [index, shot]);
+
+  return (
+    <div className="game-glow" aria-hidden="true">
+      {lights.map((light) => (
+        <span key={light.id} className="game-glow-layer" style={{ background: light.background }}
+          onAnimationEnd={() => setLights((previous) => previous.at(-1)?.id === light.id ? [light] : previous)} />
+      ))}
+    </div>
+  );
+}
+
 export function GameViewer({ index, shot, startOn, move, select, close }: ViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [film, setFilm] = useState(startOn === 'trailer');
@@ -117,9 +163,7 @@ export function GameViewer({ index, shot, startOn, move, select, close }: Viewer
         }
       }}
     >
-      <div className="game-glow" aria-hidden="true">
-        <Still index={index} shot={shot} large />
-      </div>
+      <ViewerLight index={index} shot={shot} />
       <header className="viewer-title">
         <strong>{game.title}</strong>
         <button aria-label="关闭" onClick={dismiss}><X size={21} /></button>

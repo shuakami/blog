@@ -7,6 +7,7 @@ import { collection } from './Collection';
 import { Mail, Rss } from '@/components/KubaiCore';
 
 import { formatShortDate } from '@/lib/format';
+import { useLayoutEffect, useRef } from 'react';
 
 const SELECTED_WORK = [
   { year: '2025', title: 'Ciallo Agent', note: 'Answereth issues with pull requests', index: 2 },
@@ -20,8 +21,20 @@ const SELECTED_WORK = [
 type Writing = { slug: string; title: string; date: string };
 
 export function Desk({ posts }: { posts: Writing[] }) {
+  const desk = useRef<HTMLDivElement>(null);
+  const registered = useRef(false);
+  useLayoutEffect(() => {
+    if (registered.current || !desk.current) return;
+    registered.current = true;
+    const root = document.documentElement;
+    if (root.hasAttribute('data-home-greeting-started')) {
+      desk.current.setAttribute('data-greeting-replayed', '');
+    } else {
+      root.setAttribute('data-home-greeting-started', '');
+    }
+  }, []);
   return (
-    <div className="desk landing">
+    <div ref={desk} className="desk landing">
       <div className="desk-left">
         <section className="hello">
           <h1>

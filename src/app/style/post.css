@@ -276,8 +276,3 @@
     transform: rotate(-9deg) scaleY(0.89);
   }
 }
-.correspondent[data-person='darf'] img {
-  filter: contrast(1.22);
-  transform: scale(1.18);
-  transform-origin: 50% 64%;
-}
