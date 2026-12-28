@@ -17,3 +17,23 @@ canvas.winter {
 @media print {
   .winter { display: none; }
 }
+
+.snow-letters {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.snow-cap {
+  position: absolute;
+  inset: auto;
+  top: -96px;
+  left: -8px;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+@media print, (prefers-reduced-motion: reduce) { .snow-letters { display: none; } }

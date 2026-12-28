@@ -81,7 +81,8 @@ export default function DesignsPage() {
         (grid.current?.children[prev.current] as HTMLElement | undefined)?.focus({ preventScroll: true });
       }
     }
-    if (reduced || !document.startViewTransition) {
+    // A document snapshot freezes live snow. Animate only the content while it falls.
+    if (reduced || !document.startViewTransition || document.querySelector('canvas.winter[width]')) {
       apply();
       if (!reduced)
         (sheet.current || grid.current)?.animate([{ opacity: 0.25 }, { opacity: 1 }], {

@@ -20,7 +20,8 @@ export function useRouteNavigation() {
       const path = location.pathname;
       const destination = to.split(/[?#]/)[0];
       if (path === destination) return;
-      if (reduced() || !document.startViewTransition) {
+      // A document snapshot freezes live snow. Animate only the content while it falls.
+      if (reduced() || !document.startViewTransition || document.querySelector('canvas.winter[width]')) {
         if (back) {
           event?.preventDefault();
           router.back();

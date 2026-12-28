@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createSnow } from './snow';
+import { letterSnow } from './letter-snow';
 import './winter.css';
 
 // One passing flurry per document. performance.now() keeps the same origin
@@ -20,6 +21,7 @@ export default function Winter() {
 }
 
 function Snowfall() {
+  const letters = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -28,17 +30,17 @@ function Snowfall() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const desktop = matchMedia(desktopQuery);
     const root = document.documentElement;
-    const wind = new Float32Array(3);
+    const caps = letterSnow(letters.current!);
     const puff = new Float32Array([0, 0, 2]);
     let snow: ReturnType<typeof createSnow>;
     let dark = root.classList.contains('dark');
     let last = 0, frame = 0;
-    let x = 0, y = 0, gust = 0;
 
     function draw(now = performance.now()) {
       const remaining = Math.max(0, Math.min(1, (duration - now) / clearing));
       const t = reduce.matches ? 0 : now / 1000;
-      snow?.draw(t, dark, wind, puff, remaining);
+      snow?.draw(t, dark, puff, remaining);
+      if (!reduce.matches) caps.draw(t, dark, remaining);
     }
 
     function animate(now: number) {
@@ -46,11 +48,6 @@ function Snowfall() {
       const elapsed = Math.min((now - last) / 1000, .05);
       last = now;
       puff[2] += elapsed;
-      const ease = 1 - Math.exp(-elapsed * 12);
-      wind[0] += (x - wind[0]) * ease;
-      wind[1] += (y - wind[1]) * ease;
-      wind[2] += (gust - wind[2]) * ease;
-      gust *= Math.exp(-elapsed * 3.2);
       draw(now);
       frame = requestAnimationFrame(animate);
     }
@@ -59,7 +56,6 @@ function Snowfall() {
       cancelAnimationFrame(frame);
       if (!snow || document.hidden || performance.now() >= duration) return;
       last = performance.now();
-      wind[2] = gust = 0;
       puff[2] = 2;
       draw(last);
       if (!reduce.matches) frame = requestAnimationFrame(animate);
@@ -69,16 +65,6 @@ function Snowfall() {
       if (!clientWidth || !clientHeight) return;
       snow?.resize(clientWidth, clientHeight);
       draw();
-    }
-    function move(event: PointerEvent) {
-      if (!snow || reduce.matches || event.pointerType === 'touch') return;
-      if (wind[2] < .01) {
-        wind[0] = event.clientX;
-        wind[1] = event.clientY;
-      }
-      x = event.clientX;
-      y = event.clientY;
-      gust = Math.min(1, gust + Math.hypot(event.movementX, event.movementY) * .012);
     }
     function lift(event: MouseEvent) {
       if (!snow || reduce.matches || !(event.target instanceof Element)) return;
@@ -114,24 +100,28 @@ function Snowfall() {
     document.addEventListener('visibilitychange', resume);
     reduce.addEventListener('change', resume);
     desktop.addEventListener('change', restore);
-    window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('click', lift);
     restore();
 
     return () => {
       cancelAnimationFrame(frame);
       bounds.disconnect();
+      caps.dispose();
       theme.disconnect();
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restore);
       document.removeEventListener('visibilitychange', resume);
       reduce.removeEventListener('change', resume);
       desktop.removeEventListener('change', restore);
-      window.removeEventListener('pointermove', move);
       window.removeEventListener('click', lift);
       snow?.dispose();
     };
   }, []);
 
-  return <canvas ref={surface} className="winter" aria-hidden="true" />;
+  return (
+    <>
+      <canvas ref={surface} className="winter" aria-hidden="true" />
+      <div ref={letters} className="snow-letters" aria-hidden="true" />
+    </>
+  );
 }

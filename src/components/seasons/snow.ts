@@ -9,7 +9,7 @@ precision highp float;
 precision highp int;
 uniform vec2 viewport;
 uniform float time, scale, buildup, remaining;
-uniform vec3 breeze, jump;
+uniform vec3 jump;
 uniform sampler2D bank;
 out vec4 optics;
 out vec2 spin, exposure;
@@ -38,8 +38,6 @@ void main() {
   float gust = 65. * sin(a) + 23. * sin(b) + 12. * cos(flutter);
   p.x = mod(p.x + sway * (time * 19. + gust), field.x) - 48.;
   vec2 velocity = vec2(sway * (19. + 34. * cos(a) + 21. * cos(b) - 17. * sin(flutter)),speed);
-  vec2 delta = p - breeze.xy;
-  p += (delta + vec2(-delta.y,delta.x)*.5) * exp(-dot(delta,delta) / 12500.) * breeze.z * sway * .48;
 
   float blur = smoothstep(.64,1.,depth);
   float diameter = (4.35 + 12. * depth + 16. * blur * blur) * (.66 + .63 * mass);
@@ -63,8 +61,7 @@ void main() {
 
 #endif
 
-  // The first 28 sprites leave the cat's ears on takeoff. The next group
-  // is loose surface snow that can be lifted by a passing pointer.
+  // The first 28 sprites leave the cat's ears on takeoff.
   if (gl_VertexID < 28) {
     float age = min(jump.z, 1.);
     float life = .53 + y * .44;
@@ -73,23 +70,6 @@ void main() {
     alpha = step(0.,age) * (1. - smoothstep(.18, life, age));
     blur = 0.;
   }
-#ifdef DRIFTS
-  else if (gl_VertexID < 156) {
-    float gustX = x * viewport.x - breeze.x;
-    float lift = breeze.z * exp(-gustX * gustX / 4300. - pow(abs(viewport.y - breeze.y) / 66., 2.));
-    float h = 0.;
-    if (lift > .01) {
-      for (int i = 4; i < ${stripHeight}; i += 2) {
-        if (textureLod(bank,vec2(x,float(i)/${stripHeight}.),0.).a > .4) h = float(i);
-      }
-    }
-    p = vec2(x * viewport.x + lift * sign(gustX) * (9. + 19. * mass),viewport.y - h * buildup - lift * (9. + y * 42.));
-    alpha = smoothstep(.01,.26,lift) * step(1.,h) * .8;
-    diameter = 2. + mass * 3.;
-    blur = 0.;
-  }
-
-#endif
   alpha *= smoothstep(0., .18, remaining);
   spin = vec2(cos(angle),sin(angle));
   optics = vec4(alpha, blur, tilt, mass);
@@ -147,7 +127,7 @@ export function createSnow(canvas: HTMLCanvasElement, settle: boolean) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const uniform = (name: string) => gl.getUniformLocation(flakes, name);
   const viewport = uniform('viewport'), scale = uniform('scale'), night = uniform('night');
-  const clock = uniform('time'), breeze = uniform('breeze'), jump = uniform('jump');
+  const clock = uniform('time'), jump = uniform('jump');
   const contact = uniform('buildup');
   const fade = uniform('remaining');
   let count = 0, previousWidth = 0;
@@ -165,9 +145,9 @@ export function createSnow(canvas: HTMLCanvasElement, settle: boolean) {
       gl.useProgram(flakes);
       gl.uniform2f(viewport, width, height);
       gl.uniform1f(scale, ratio);
-      count = Math.min(1600, Math.ceil(area / 1470)) + (drifts ? 156 : 28);
+      count = Math.min(1600, Math.ceil(area / 1470)) + 28;
     },
-    draw(t: number, dark: boolean, wind: Float32Array, puff: Float32Array, remaining: number) {
+    draw(t: number, dark: boolean, puff: Float32Array, remaining: number) {
       const buildup = 1 - .19 * Math.exp(-t / 24);
       gl.clear(gl.COLOR_BUFFER_BIT);
       drifts?.draw(dark, buildup, remaining);
@@ -177,7 +157,6 @@ export function createSnow(canvas: HTMLCanvasElement, settle: boolean) {
       gl.uniform1f(contact, buildup);
       gl.uniform1f(clock, t);
       gl.uniform1f(night, dark ? 1 : 0);
-      gl.uniform3fv(breeze, wind);
       gl.uniform3fv(jump, puff);
       gl.drawArrays(gl.POINTS, 0, count);
     },
