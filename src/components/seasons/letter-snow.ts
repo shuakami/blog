@@ -5,7 +5,7 @@ const selector =
 const scale = 2;
 const top = 96;
 const left = 8;
-type Seat = { x: number; y: number; slope: number; depth: number };
+type Seat = { x: number; y: number; slope: number; depth: number; cleared?: number };
 
 function ledges(heading: HTMLElement, width: number, height: number) {
   const mask = document.createElement('canvas');
@@ -92,7 +92,61 @@ function cap(heading: HTMLElement, host: HTMLElement) {
     stamp = -1,
     night = false,
     visible = false;
+  const crumbs: { x: number; y: number; vx: number; vy: number; born: number; r: number }[] = [];
+  let previous: PointerEvent | undefined;
+  let recoveringUntil = 0,
+    tick = 0;
+  const refill = (seat: Seat, t: number) =>
+    seat.cleared === undefined ? 1 : Math.max(0, Math.min(1, (t - seat.cleared - 0.45) / 7));
+
+  // Test the entire stroke between samples, including fast passes over narrow letters.
+  function brush(e: PointerEvent) {
+    if (!visible || !seats.length || stamp < 1 || (e.target instanceof Element && e.target.closest('button,a')))
+      return;
+    const last = previous;
+    previous = e;
+    if (!last || e.pointerId !== last.pointerId || e.timeStamp - last.timeStamp > 120) return;
+    const dx = e.clientX - last.clientX,
+      dy = e.clientY - last.clientY;
+    const length2 = dx * dx + dy * dy;
+    if (!length2 || (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx))) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = last.clientX - rect.left,
+      y = last.clientY - rect.top;
+    const radius = e.pointerType === 'touch' ? 13 : 7;
+    const t = performance.now() / 1000;
+    let cleared = 0;
+    for (const seat of seats) {
+      const h = ((seat.depth * size * stamp) / 80) * refill(seat, t);
+      if (h < 0.3) continue;
+      const u = seat.x - x,
+        v = seat.y - h / 2 - y;
+      const k = Math.min(1, Math.max(0, (u * dx + v * dy) / length2));
+      if ((u - dx * k) ** 2 + (v - dy * k) ** 2 > radius * radius) continue;
+      seat.cleared = t;
+      recoveringUntil = t + 7.5;
+      tick = -1;
+      if (cleared++ % 5 === 0 && crumbs.length < 72) {
+        crumbs.push({
+          x: seat.x,
+          y: seat.y - h * 0.55,
+          born: t,
+          r: Math.min(1.75, h * 0.45 + 0.25),
+          vx: Math.sign(dx) * (18 + Math.random() * 42),
+          vy: -12 - Math.random() * 52,
+        });
+      }
+    }
+  }
+  const reset = () => {
+    previous = undefined;
+  };
+  heading.addEventListener('pointermove', brush, { passive: true });
+  heading.addEventListener('pointerdown', brush, { passive: true });
+  heading.addEventListener('pointerleave', reset);
+  heading.addEventListener('pointercancel', reset);
   function measure() {
+    crumbs.length = 0;
     const w = heading.clientWidth,
       h = heading.clientHeight;
     seats = [];
@@ -133,7 +187,9 @@ function cap(heading: HTMLElement, host: HTMLElement) {
     // A thin blue-grey contact seam under translucent powder and a broken
     // rim of direct light. Cache the deposit between changes in snow depth.
     const level = Math.round(80 * (1 - Math.exp(-t / 10)) * fade);
-    if (level !== stamp || dark !== night) {
+    const nextTick = Math.floor(Math.min(t, recoveringUntil) * 12);
+    if (level !== stamp || dark !== night || tick !== nextTick) {
+      tick = nextTick;
       stamp = level;
       night = dark;
       paint.clearRect(0, 0, bank.width, bank.height);
@@ -142,8 +198,9 @@ function cap(heading: HTMLElement, host: HTMLElement) {
       for (const [layer, color] of colors.entries()) {
         paint.fillStyle = color;
         paint.beginPath();
-        for (const { x, y, depth } of seats) {
-          const h = size * depth * level / 80;
+        for (const seat of seats) {
+          const { x, y, depth } = seat;
+          const h = ((size * depth * level) / 80) * refill(seat, t);
           if (h < 0.25) continue;
           const grain = Math.sin(x * 726.31 + y * 17.3);
           const radius = Math.min(1.65, 0.42 + h * 0.36);
@@ -159,6 +216,19 @@ function cap(heading: HTMLElement, host: HTMLElement) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = Math.min(1, fade * 3);
     ctx.drawImage(bank, 0, 0, bank.width / scale, bank.height / scale);
+    ctx.fillStyle = dark ? '#dce8f7' : '#a5bcd5';
+    for (let i = crumbs.length - 1; i >= 0; i--) {
+      const c = crumbs[i],
+        age = Math.max(0, t - c.born);
+      if (age > 0.38) {
+        crumbs.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = fade * (1 - (age / 0.38) ** 2);
+      ctx.beginPath();
+      ctx.arc(c.x + c.vx * age, c.y + c.vy * age + 245 * age * age, c.r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
     // Stagger the final approach. A grain either packs into the cap or
     // breaks loose and accelerates down the outside of a curved stroke.
     const streams = Math.min(10, Math.ceil(seats.length / 46));
@@ -170,7 +240,11 @@ function cap(heading: HTMLElement, host: HTMLElement) {
       const dt = Math.max(0, age - 0.08);
       const x =
         seat.x + (roll ? Math.sign(seat.slope) * dt * 23 : 3 * (Math.sin(Math.min(age, 0) * 3 + i) - Math.sin(i)));
-      const y = seat.y - (seat.depth * size * level) / 80 + Math.min(age, 0) * 65 + (roll ? dt * dt * 174 : 0);
+      const y =
+        seat.y -
+        ((seat.depth * size * level) / 80) * refill(seat, t) +
+        Math.min(age, 0) * 65 +
+        (roll ? dt * dt * 174 : 0);
       ctx.globalAlpha = fade * Math.max(0, Math.min(1, (age + 1.32) * 3, 1 - age / (roll ? 0.48 : 0.31)));
       ctx.fillStyle = dark ? '#dae6f5' : '#adbed1';
       ctx.beginPath();
@@ -184,6 +258,10 @@ function cap(heading: HTMLElement, host: HTMLElement) {
     place,
     canvas,
     dispose() {
+      heading.removeEventListener('pointermove', brush);
+      heading.removeEventListener('pointerdown', brush);
+      heading.removeEventListener('pointerleave', reset);
+      heading.removeEventListener('pointercancel', reset);
       bounds.disconnect();
       view.disconnect();
       canvas.remove();
