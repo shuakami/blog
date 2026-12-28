@@ -1,181 +1,129 @@
 'use client';
 
-// Noon, looking obliquely down at a limestone pool floor. A single patch
-// of sunlight enters from the upper right. Refraction concentrates the
-// light in moving folds, leaving the rest of the page in open shade.
+// High summer, looking up through clear water. The sun is just above
+// the right edge. Surface ripples split the light into shafts that spread
+// toward the viewer and dissolve into the page. There is no visible floor.
 import Scene from './Scene';
 import { pass, screen, uniforms, type Frame } from './gl';
 
-// Each wave contributes height and its exact partial derivatives. Longer
-// swells move faster than the short wind ripples riding on them.
-const rays = `#version 300 es
+// Integrate the shafts by angle and depth, where radiance varies slowly
+// along a beam. Reuse this small field across all screen resolutions.
+const surface = `#version 300 es
 ${uniforms}
-uniform vec2 grid;
-out vec2 source;
-
-vec3 wave(vec2 p,vec2 k,float amplitude,float phase){
-  float a=dot(p,k)-5.8*sqrt(length(k))*t+phase;
-  return amplitude*vec3(k*cos(a),sin(a));
-}
-vec3 surface(vec2 p){
-  return wave(p,vec2(-.022,.019),4.2,.3)
-       + wave(p,vec2(.012,.037),2.5,2.6)
-       + wave(p,vec2(-.035,-.015),2.1,4.9)
-       + wave(p,vec2(.042,.026),1.75,1.3)
-       + wave(p,vec2(-.017,.055),1.02,3.2)
-       + wave(p,vec2(.027,-.053),.76,5.3)
-       + wave(p,vec2(-.071,.008),.48,2.2)
-       + wave(p,vec2(-.044,.067),.35,.4)
-       + wave(p,vec2(.034,.088),.225,4.2)
-       + wave(p,vec2(-.107,-.028),.12,1.8);
-}
-void main(){
-  vec2 index=vec2(mod(float(gl_VertexID),grid.x),floor(float(gl_VertexID)/grid.x));
-  // Omit rays to the left of the illuminated footprint, allowing for wave deflection.
-  source=index/(grid-1.)*(vec2(.55,1.)*size+176.)+vec2(.45*size.x,0.)-88.;
-  // Sample in floor coordinates, compensating for the offset of an
-  // unperturbed ray. Foreshorten the far end of the pool.
-  float scale=mix(.59,.86,smoothstep(400.,1100.,size.x));
-  float stretch=2.56-1.00*source.y/size.y;
-  vec2 p=vec2(source.x-size.x+.34*source.y,source.y*stretch)/scale;
-  vec3 h=surface(p);
-  vec2 d=source-touch.xy;
-  float r=length(d), ring=r-touch.z*126.;
-  h.xy+=d/max(1.,r)*sin(.18*ring)*.135*exp(-.001*ring*ring)
-          *smoothstep(0.,.12,touch.z)*(1.-smoothstep(.15,2.4,touch.z));
-  vec3 sun=normalize(vec3(-1.,.74,-.88));
-  vec3 flatRay=refract(sun,vec3(0.,0.,1.),1./1.333);
-  vec3 ray=refract(sun,normalize(vec3(-h.xy,1.)),1./1.333);
-  const float depth=322.;
-  vec2 shift=depth*flatRay.xy/flatRay.z-(depth+h.z)*ray.xy/ray.z;
-  shift.y/=(2.*stretch-2.56);
-  shift.x-=.34*shift.y;
-  vec2 floorPoint=source+scale*shift;
-  gl_Position=vec4((floorPoint/size*2.-1.)*vec2(1.,-1.),0.,1.);
-}`;
-
-// Accumulate flux from all overlapping triangles. Keep headroom for
-// multiple rays hitting the same point along a fold.
-const focus = `#version 300 es
-precision highp float;
-uniform float texelArea;
-in vec2 source;
-out vec4 color;
-void main(){
-  vec2 a=dFdx(source), b=dFdy(source);
-  float power=abs(a.x*b.y-a.y*b.x)/texelArea;
-  color=vec4(min(power*.09,1.));
-}`;
-
-const shade = `#version 300 es
-${uniforms}
-uniform sampler2D caustics;
 in vec2 uv;
 out vec4 color;
-
+float wave(float x,float z,float time){
+  return .49*sin(11.4*x+time*.51+z)+.32*sin(21.6*x-time*.63+z*2.7)
+       + .18*sin(39.*x+time*.47-1.4*z)+.09*cos(71.8*x+time*.81+z)
+       + .08*sin(127.*x-time*.87+3.2*z)+.046*cos(227.*x+time*.68-z);
+}
+float intensity(float x,float z){
+  float w=wave(x,z,t);
+  vec2 normal=normalize(vec2(-.106*w,1.));
+  vec2 sun=normalize(vec2(-.83,-1.));
+  vec2 direction=refract(sun,normal,1./1.333);
+  vec2 resting=refract(sun,vec2(0.,1.),1./1.333);
+  float a=x+.72*(direction.x-resting.x);
+  // Uneven aperture, fine highlights and penumbra at the waterline.
+  float gate=exp(-7.4*a*a);
+  float broad=.52+.36*sin(18.*a+1.4*w)+.15*cos(38.*a+z);
+  float fine=.45+.29*sin(103.*a+z*2.+w)+.21*cos(211.*a-2.*z);
+  return gate*(.09+max(0.,broad)*(.12+.885*fine));
+}
 void main(){
-  vec3 paper=mix(vec3(.9882),vec3(.0863,.0863,.098),night);
-  if(uv.x<.46){
-    color=vec4(paper,1.);
-    return;
+  float axis=(uv.x-.5)*2.6;
+  float y=1.16-uv.y;
+  // Integrate light scattered toward the eye at successive depths.
+  // Farther slices are fainter and shifted by the viewing parallax.
+  float radiance=0.;
+  float norm=0.;
+  for(int i=0;i<12;i++){
+    float z=(float(i)+.5)/12.;
+    float offset=(z-.5)*(.031+.064*y);
+    float scatter=exp(-z*(.79+1.6*y));
+    radiance+=intensity(axis+offset,1.-z)*scatter;
+    norm+=scatter;
   }
-  vec2 q=vec2(uv.x,1.-uv.y);
-  vec2 delta=1./vec2(textureSize(caustics,0));
-  // The sun has finite angular extent. Resolve a soft core and a wider
-  // lobe of scattered light instead of showing the triangle boundaries.
-  vec2 dx=vec2(delta.x*1.38,0.),dy=vec2(0.,delta.y*1.38);
-  float core=.14*texture(caustics,q).r
-    +.1225*(texture(caustics,q+dx).r+texture(caustics,q-dx).r
-           +texture(caustics,q+dy).r+texture(caustics,q-dy).r)
-    +.0925*(texture(caustics,q+dx+dy).r+texture(caustics,q-dx+dy).r
-           +texture(caustics,q+dx-dy).r+texture(caustics,q-dx-dy).r);
-  float halo=.25*(texture(caustics,q+2.6*dx).r+texture(caustics,q-2.6*dx).r
-                + texture(caustics,q+2.6*dy).r+texture(caustics,q-2.6*dy).r);
-  vec2 p=vec2(1.-uv.x,uv.y);
-  float across=p.x-.58*p.y;
-  float along=p.x*.74+p.y;
-  float windowLight=smoothstep(-.46,-.08,across)*(1.-smoothstep(.04,.44,across));
-  float falloff=1.-smoothstep(.04,1.08,along);
-  float pool=falloff*(.025+.975*windowLight)*(1.-smoothstep(.21,.54,p.x));
-  pool*=mix(.63,1.,smoothstep(430.,960.,size.x));
-  float light=1.-exp(-max(0.,core*.82+halo*.18-.022)*4.5);
-  vec3 stone=mix(vec3(.826,.865,.851),vec3(.116,.139,.143),night);
-  vec3 sunlit=mix(vec3(1.053,1.044,1.032),vec3(.32,.35,.34),night);
-  vec3 lit=mix(stone,sunlit,light);
-  color=vec4(mix(paper,lit,pool),1.);
+  color=vec4(radiance/norm,0.,0.,1.);
+}`;
+
+const shafts = `#version 300 es
+${uniforms}
+uniform sampler2D aperture;
+in vec2 uv;
+out vec4 color;
+void main(){
+  vec2 p=(uv-vec2(.87,-.16))*vec2(size.x/size.y,1.);
+  float aspect=clamp(size.x/size.y,.45,1.65);
+  float incline=.57*aspect;
+  float y=p.y;
+  float span=.38+1.13*y;
+  float axis=(p.x+incline*(y-.12))/span;
+  float touchR=length(uv*size-touch.xy);
+  float phase=touchR-145.*touch.z;
+  axis+=.018*sin(phase*.07)*exp(-phase*phase*.00022-1.45*touch.z);
+  float beam=texture(aperture,vec2(.5+axis/2.6,uv.y)).r;
+  float distanceToSun=length(p);
+  float haze=exp(-1.68*distanceToSun);
+  float veil=exp(-2.45*axis*axis-1.55*y);
+  float glow=exp(-dot(p,p)*8.8);
+  float light=beam*exp(-2.1*y);
+  vec3 paper=mix(vec3(.9882),vec3(.0863,.0863,.098),night);
+  // Keep the shafts quieter underneath the central reading column.
+  float margin=smoothstep(.14,.45,abs(uv.x-.5));
+  float contrast=mix(.52,1.,margin)*mix(.68,1.,smoothstep(420.,970.,size.x));
+  vec3 rgb=paper+vec3(.04,.068,.081)*(.72*haze+.69*veil)
+                  +vec3(.63,.728,.739)*(light*1.34+.086*glow)*contrast;
+  // Compress highlights on white paper without clipping the fine rays.
+  vec3 diffuse=vec3(.19,.164,.133)*(.76*haze+.82*veil)*(.52+.48*contrast);
+  vec3 daylight=paper-diffuse*exp(-beam*4.45-.80*glow)+.012*glow;
+  // A few suspended specks glint only when a shaft passes through them.
+  vec2 cell=(uv*size+vec2(4.*sin(t*.49+uv.y*7.),t*4.)) / 72.;
+  vec2 id=floor(cell);
+  vec2 seed=fract(sin(vec2(dot(id,vec2(71.17,3.19)),dot(id,vec2(23.5,57.3))))*712.51);
+  vec2 d=(fract(cell)-(.12+.76*seed))*72.;
+  float glint=exp(-dot(d,d)*mix(.18,1.4,seed.x))*light;
+  color=vec4(mix(daylight,rgb,night)+glint*mix(.28,.51,night),1.);
 }`;
 
 function createPool(gl: WebGL2RenderingContext) {
-  const mesh = pass(gl, rays, focus);
-  const floor = pass(gl, screen, shade);
-  const map = gl.createTexture(),
-    target = gl.createFramebuffer(),
-    indices = gl.createBuffer();
+  const water = pass(gl, screen, surface);
+  const light = pass(gl, screen, shafts);
+  const map = gl.createTexture();
+  const target = gl.createFramebuffer();
   function dispose() {
     gl.deleteTexture(map);
     gl.deleteFramebuffer(target);
-    gl.deleteBuffer(indices);
-    mesh?.dispose();
-    floor?.dispose();
+    light?.dispose();
+    water?.dispose();
   }
-  if (!mesh || !floor || !map || !target || !indices) {
+  if (!water || !light || !map || !target) {
     dispose();
     return;
   }
-  const grid = mesh.location('grid'),
-    area = mesh.location('texelArea');
+  const width = 1024,
+    height = 24;
   gl.bindTexture(gl.TEXTURE_2D, map);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-  let cols = 0,
-    rows = 0,
-    w = 0,
-    h = 0,
-    count = 0;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
   return {
     draw(frame: Frame) {
-      const { width, height } = frame;
-      const ratio = Math.min(1, 1220 / width, 960 / height);
-      if (w !== Math.ceil(width * ratio) || h !== Math.ceil(height * ratio)) {
-        w = Math.ceil(width * ratio);
-        h = Math.ceil(height * ratio);
-        cols = Math.ceil(((width * 0.55 + 176) * ratio) / 3) + 1;
-        rows = Math.ceil(((height + 176) * ratio) / 3) + 1;
-        const elements = new Uint32Array((cols * 2 + 1) * (rows - 1));
-        count = 0;
-        for (let y = 0; y < rows - 1; y++) {
-          for (let x = 0; x < cols; x++) {
-            elements[count++] = y * cols + x;
-            elements[count++] = (y + 1) * cols + x;
-          }
-          elements[count++] = 0xffffffff;
-        }
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
-      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-      gl.viewport(0, 0, w, h);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      mesh.use(frame);
-      gl.uniform2f(grid, cols, rows);
-      gl.uniform1f(area, (width * height) / (w * h));
-      gl.drawElements(gl.TRIANGLE_STRIP, count, gl.UNSIGNED_INT, 0);
-      gl.disable(gl.BLEND);
+      gl.viewport(0, 0, width, height);
+      water.use(frame);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      floor.use(frame);
+      light.use(frame);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose,
   };
 }
-
 export default function Pool() {
   return <Scene create={createPool} />;
 }

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Masthead, PageSwitch } from '@/components/shell/Masthead';
 import { RouteMotion } from './shell/RouteMotion';
 import { recordVisit } from '@/lib/nav-trail';
+import { useSeason } from './seasons/use-season';
 
 const Winter = dynamic(() => import('./seasons/Winter'), { ssr: false });
 const Grove = dynamic(() => import('./seasons/Grove'), { ssr: false });
@@ -48,6 +49,7 @@ export function LayoutClient({ children, footerContent, season }: {
   season: string;
 }) {
   const path = usePathname() || '/';
+  const currentSeason = useSeason(season);
   useEffect(() => recordVisit(window.location.pathname + window.location.search), [path]);
   const wall = path === '/works';
   const index = path === '/';
@@ -61,7 +63,7 @@ export function LayoutClient({ children, footerContent, season }: {
   return (
     <div className="studio" onInput={sixSeven} data-greeting={greeting && index ? '' : undefined} data-page={path.split('/')[1] || 'index'}>
       <RouteMotion path={path} />
-      {!path.startsWith('/music') && seasons.get(season)}
+      {!path.startsWith('/music') && seasons.get(currentSeason)}
       {!wall && <Masthead />}
       <main className={wall ? 'wall-page' : 'folio'}>{children}</main>
       {footer && footerContent}

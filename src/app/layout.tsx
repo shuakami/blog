@@ -47,7 +47,7 @@ const notoSansSC = Noto_Sans_SC({
 });
 
 // Site-wide deployment setting. Set SITE_SEASON=off to disable the seasonal layer.
-const SITE_SEASON = process.env.SITE_SEASON ?? 'winter';
+const SITE_SEASON = process.env.SITE_SEASON ?? 'auto';
 
 const SITE_DESCRIPTION = 'Notes on code, craft, and the small hours. Written by Shuakami.';
 
