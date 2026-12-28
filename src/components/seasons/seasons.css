@@ -2,23 +2,6 @@ body[data-season='spring'] { --scarf: #39ac69; }
 body[data-season='summer'] { --scarf: #ff8a42; }
 body[data-season='autumn'] { --scarf: #e65529; }
 body[data-season='summer'] .cat-tube { display: inline; }
-body:has(.season-scene) { isolation: isolate; }
-.season-scene {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  user-select: none;
-  z-index: -1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .season-scene { animation: sunlight-in .9s ease-out both; }
-  @keyframes sunlight-in { from { opacity: 0; } }
-}
-@media print {
-  .season-scene { display: none; }
-}
 
 body[data-season='spring'] .cat-landing .cat-sprout,
 body[data-season='autumn'] .cat-landing .cat-maple {

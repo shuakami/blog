@@ -5,17 +5,10 @@ import { usePathname } from 'next/navigation';
 import { Masthead, PageSwitch } from '@/components/shell/Masthead';
 import { RouteMotion } from './shell/RouteMotion';
 import { recordVisit } from '@/lib/nav-trail';
+import { listenForHop } from './seasons/perch';
 import { useSeason } from './seasons/use-season';
 
 const Winter = dynamic(() => import('./seasons/Winter'), { ssr: false });
-const Grove = dynamic(() => import('./seasons/Grove'), { ssr: false });
-const Pool = dynamic(() => import('./seasons/Pool'), { ssr: false });
-const seasons = new Map([
-  ['spring', <Grove key="spring" autumn={false} />],
-  ['summer', <Pool key="summer" />],
-  ['autumn', <Grove key="autumn" autumn />],
-  ['winter', <Winter key="winter" />],
-]);
 
 // Only a freshly entered 67 counts. Deleting text, restoring history and
 // changing the playback sliders must never move the page.
@@ -53,6 +46,12 @@ export function LayoutClient({ children, footerContent, season }: {
   useEffect(() => recordVisit(window.location.pathname + window.location.search), [path]);
   const wall = path === '/works';
   const index = path === '/';
+  useEffect(() => {
+    if (index && (currentSeason === 'spring' || currentSeason === 'autumn')) {
+      return listenForHop(currentSeason === 'autumn');
+    }
+  }, [index, currentSeason]);
+
   // The shell lives across client navigations. Only a document that opens
   // on Home gets the greeting, including when its posts stream in later.
   const [greeting, setGreeting] = useState(index);
@@ -63,7 +62,7 @@ export function LayoutClient({ children, footerContent, season }: {
   return (
     <div className="studio" onInput={sixSeven} data-greeting={greeting && index ? '' : undefined} data-page={path.split('/')[1] || 'index'}>
       <RouteMotion path={path} />
-      {!path.startsWith('/music') && seasons.get(currentSeason)}
+      {currentSeason === 'winter' && !path.startsWith('/music') && <Winter />}
       {!wall && <Masthead />}
       <main className={wall ? 'wall-page' : 'folio'}>{children}</main>
       {footer && footerContent}
