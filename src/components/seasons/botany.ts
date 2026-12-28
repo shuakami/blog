@@ -1,6 +1,5 @@
-// Late morning under a tree, or maple branches outside an October window.
-// Only their projected shadows reach the page. Bake two independent depths
-// of foliage and one loose maple into a single mask atlas.
+// In spring, two layers of leaves reflect in the pond. In autumn, a
+// flock banks into the outline of a single maple before flying on.
 function randomStream(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
@@ -28,13 +27,36 @@ function mapleShape() {
   return path;
 }
 
-export function canopy(autumn: boolean) {
+// One target per starling. Stratify the silhouette so even the slender
+// petiole is visible, then shuffle to avoid a row-by-row reveal.
+export function mapleTargets(count: number) {
+  const shape = mapleShape();
+  const pen = document.createElement('canvas').getContext('2d')!;
+  const rng = randomStream(7613);
+  const slots: number[][] = [];
+  for (let y = -70; y < 70; y += 2) {
+    for (let x = -70; x < 70; x += 2) {
+      const u = x + rng() * 2,
+        v = y + rng() * 2;
+      if (pen.isPointInPath(shape, u, v)) slots.push([u / 70, v / 70]);
+    }
+  }
+  const points = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const j = Math.floor(rng() * (i + 1));
+    points.copyWithin(i * 2, j * 2, j * 2 + 2);
+    points.set(slots[Math.floor((i * slots.length) / count)], j * 2);
+  }
+  return points;
+}
+
+export function canopy() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
   ctx.scale(0.5, 0.5);
-  const rng = randomStream(autumn ? 975 : 4846);
-  const shape = mapleShape();
+  const rng = randomStream(4846);
+
   const bud = new Path2D('M0 0 C-3 -21 -24 -34 -42 -43 C-38 -8 -19 -2 0 0');
   function leaf(x: number, y: number, angle: number, scale: number) {
     ctx.save();
@@ -42,11 +64,7 @@ export function canopy(autumn: boolean) {
     ctx.rotate(angle);
     ctx.scale(scale * (0.53 + 0.63 * rng()), scale);
     ctx.globalAlpha = 0.52 + 0.48 * rng();
-    if (autumn) {
-      ctx.scale(0.6, 0.6);
-      ctx.translate(0, -66);
-    }
-    ctx.fill(autumn ? shape : bud);
+    ctx.fill(bud);
     ctx.restore();
   }
   // Grow from the edges inwards. Trunks and shoots are part of the
@@ -69,8 +87,8 @@ export function canopy(autumn: boolean) {
       if (order > 0 && i > 2) {
         branch(x, y, a + side * (0.35 + 0.89 * rng()), length * (0.28 + rng() * 0.39), order - 1);
       } else if (order === 0) {
-        const size = (0.47 + 0.79 * rng()) * (autumn ? 0.97 : 1.14);
-        leaf(x, y, a + (autumn ? 1.57 : 2.35) + side * (0.55 + 0.8 * rng()), size);
+        const size = (0.47 + 0.79 * rng()) * 1.14;
+        leaf(x, y, a + 2.35 + side * (0.55 + 0.8 * rng()), size);
       }
     }
   }
@@ -85,19 +103,14 @@ export function canopy(autumn: boolean) {
       branch(-50, 810, -0.94, 483, 2);
       branch(230, -45, 2.02, 328, 2);
       branch(635, -34, 2.29, 228, 2);
-    } else if (index === 1) {
+    } else {
       branch(851, -73, 2.5, 535, 2);
       branch(-60, 345, -0.25, 451, 2);
       branch(41, 987, -1.12, 401, 2);
-    } else {
-      ctx.translate(512, 512);
-      ctx.scale(6.5, 6.5);
-      ctx.fill(shape);
     }
     ctx.restore();
   }
   plane(0);
   plane(1);
-  if (autumn) plane(2);
   return canvas;
 }
