@@ -1,9 +1,13 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { Masthead, PageSwitch } from '@/components/shell/Masthead';
 import { RouteMotion } from './shell/RouteMotion';
 import { recordVisit } from '@/lib/nav-trail';
+
+const Winter = dynamic(() => import('./seasons/Winter'), { ssr: false });
+const seasons = new Map([['winter', <Winter key="winter" />]]);
 
 // Only a freshly entered 67 counts. Deleting text, restoring history and
 // changing the playback sliders must never move the page.
@@ -31,7 +35,11 @@ function sixSeven(event: FormEvent<HTMLDivElement>) {
   }
 }
 
-export function LayoutClient({ children, footerContent }: { children: React.ReactNode; footerContent: React.ReactNode }) {
+export function LayoutClient({ children, footerContent, season }: {
+  children: React.ReactNode;
+  footerContent: React.ReactNode;
+  season: string;
+}) {
   const path = usePathname() || '/';
   useEffect(() => recordVisit(window.location.pathname + window.location.search), [path]);
   const wall = path === '/works';
@@ -46,6 +54,7 @@ export function LayoutClient({ children, footerContent }: { children: React.Reac
   return (
     <div className="studio" onInput={sixSeven} data-greeting={greeting && index ? '' : undefined} data-page={path.split('/')[1] || 'index'}>
       <RouteMotion path={path} />
+      {!path.startsWith('/music') && seasons.get(season)}
       {!wall && <Masthead />}
       <main className={wall ? 'wall-page' : 'folio'}>{children}</main>
       {footer && footerContent}

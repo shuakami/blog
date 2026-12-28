@@ -5,6 +5,10 @@ export function Cat() {
     <svg className="ink-cat" viewBox="0 0 36 24" fill="currentColor" shapeRendering="crispEdges" aria-hidden>
       <path className="cat-tail" d="M19 20H26V18H29V15H31V11H34V17H32V20H30V22H26V23H19Z" />
       <path d="M8 2H10V4H12V6H18V4H20V2H22V8H23V14H21V16H20V19H22V23H7V19H9V16H8V14H6V8H8Z" />
+      <g className="cat-snow" opacity="0">
+        <path fill="#90b8e5" d="M10 5H20V7H10ZM18 2H22V4H18Z" />
+        <path fill="#ecf8ff" d="M10 4H12V3H17V4H19V6H10ZM19 1H22V3H19Z" />
+      </g>
       <g className="cat-eyes" fill="#ffdf7a">
         <path d="M9 9h2v3H9zM17 9h2v3h-2z" />
       </g>
