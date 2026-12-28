@@ -2,11 +2,12 @@
 // and a handful of close flakes. All coordinates are CSS pixels, y down.
 import { composite, stripHeight, stripVertex, volume } from './powder';
 
-const vertex = `#version 300 es
+const vertex = (settle: boolean) => `#version 300 es
+${settle ? '#define DRIFTS' : ''}
 precision highp float;
 precision highp int;
 uniform vec2 viewport;
-uniform float time, scale, buildup;
+uniform float time, scale, buildup, remaining;
 uniform vec3 breeze, jump;
 uniform sampler2D bank;
 out vec4 optics;
@@ -48,11 +49,18 @@ void main() {
   float edge = smoothstep(.13, .46, abs(p.x / viewport.x - .5));
   alpha *= mix(.25, mix(.63,1.,smoothstep(380.,1000.,viewport.x)),edge);
 
+  // Let individual flakes finish at different times as the flurry passes.
+  float cutoff = random(seed) * .78;
+  alpha *= smoothstep(cutoff, cutoff + .22, remaining);
+
+#ifdef DRIFTS
   // The same volume used for shading is an opacity test for snow entering it.
   float altitude = (viewport.y - p.y) / buildup;
   if (altitude < ${stripHeight}.) {
     alpha *= 1. - textureLod(bank, vec2(p.x/viewport.x, altitude/${stripHeight}.),0.).a;
   }
+
+#endif
 
   // The first 28 sprites leave the cat's ears on takeoff. The next group
   // is loose surface snow that can be lifted by a passing pointer.
@@ -63,7 +71,9 @@ void main() {
     diameter = 2.5 + mass * 4.;
     alpha = step(0.,age) * (1. - smoothstep(.18, life, age));
     blur = 0.;
-  } else if (gl_VertexID < 156) {
+  }
+#ifdef DRIFTS
+  else if (gl_VertexID < 156) {
     float gustX = x * viewport.x - breeze.x;
     float lift = breeze.z * exp(-gustX * gustX / 4300. - pow(abs(viewport.y - breeze.y) / 66., 2.));
     float h = 0.;
@@ -73,11 +83,13 @@ void main() {
       }
     }
     p = vec2(x * viewport.x + lift * sign(gustX) * (9. + 19. * mass),viewport.y - h * buildup - lift * (9. + y * 42.));
-    alpha = smoothstep(.01,.26,lift) * .8;
+    alpha = smoothstep(.01,.26,lift) * step(1.,h) * .8;
     diameter = 2. + mass * 3.;
     blur = 0.;
   }
 
+#endif
+  alpha *= smoothstep(0., .18, remaining);
   spin = vec2(cos(angle),sin(angle));
   optics = vec4(alpha, blur, tilt, mass);
   // Expose for 1/80 s in the direction of travel; use a wider footprint
@@ -134,25 +146,77 @@ function link(gl: WebGL2RenderingContext, vs: string, fs: string) {
   gl.deleteProgram(program);
 }
 
-export function createSnow(canvas: HTMLCanvasElement) {
+export function createSnow(canvas: HTMLCanvasElement, settle: boolean) {
   const gl = canvas.getContext('webgl2', {
     alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power',
   });
   if (!gl) return;
-  const flakes = link(gl, vertex, fragment);
+  const drifts = settle ? createDrifts(gl) : undefined;
+  const flakes = link(gl, vertex(!!drifts), fragment);
+  if (!flakes) {
+    drifts?.dispose();
+    return;
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const uniform = (name: string) => gl.getUniformLocation(flakes, name);
+  const viewport = uniform('viewport'), scale = uniform('scale'), night = uniform('night');
+  const clock = uniform('time'), breeze = uniform('breeze'), jump = uniform('jump');
+  const contact = uniform('buildup');
+  const fade = uniform('remaining');
+  let count = 0, previousWidth = 0;
+  return {
+    resize(width: number, height: number) {
+      const area = width * height;
+      const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(3200000 / area));
+      const pixels = Math.round(width * ratio);
+      const rows = Math.round(height * ratio);
+      if (pixels === canvas.width && rows === canvas.height && width === previousWidth) return;
+      canvas.width = pixels;
+      canvas.height = rows;
+      previousWidth = width;
+      drifts?.resize(width);
+      gl.useProgram(flakes);
+      gl.uniform2f(viewport, width, height);
+      gl.uniform1f(scale, ratio);
+      count = Math.min(1600, Math.ceil(area / 1470)) + (drifts ? 156 : 28);
+    },
+    draw(t: number, dark: boolean, wind: Float32Array, puff: Float32Array, remaining: number) {
+      const buildup = 1 - .19 * Math.exp(-t / 24);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      drifts?.draw(dark, buildup, remaining);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(flakes);
+      gl.uniform1f(fade, remaining);
+      gl.uniform1f(contact, buildup);
+      gl.uniform1f(clock, t);
+      gl.uniform1f(night, dark ? 1 : 0);
+      gl.uniform3fv(breeze, wind);
+      gl.uniform3fv(jump, puff);
+      gl.drawArrays(gl.POINTS, 0, count);
+    },
+    dispose() {
+      gl.useProgram(null);
+      gl.deleteProgram(flakes);
+      drifts?.dispose();
+    },
+  };
+}
+
+// Only pointer-precise desktop layouts allocate the volumetric ground pass.
+function createDrifts(gl: WebGL2RenderingContext) {
   const bake = link(gl, stripVertex, volume);
   const ground = link(gl, stripVertex, composite);
   const noise = gl.createTexture(), bank = gl.createTexture(), target = gl.createFramebuffer();
   const dispose = () => {
     gl.useProgram(null);
-    gl.deleteProgram(flakes ?? null);
     gl.deleteProgram(bake ?? null);
     gl.deleteProgram(ground ?? null);
     gl.deleteTexture(noise);
     gl.deleteTexture(bank);
     gl.deleteFramebuffer(target);
   };
-  if (!flakes || !bake || !ground || !noise || !bank || !target) {
+  if (!bake || !ground || !noise || !bank || !target) {
     dispose();
     return;
   }
@@ -172,62 +236,38 @@ export function createSnow(canvas: HTMLCanvasElement) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const uniform = (name: string) => gl.getUniformLocation(flakes, name);
-  const viewport = uniform('viewport'), scale = uniform('scale'), night = uniform('night');
-  const clock = uniform('time'), breeze = uniform('breeze'), jump = uniform('jump');
-  const contact = uniform('buildup');
+  const span = gl.getUniformLocation(bake, 'width');
   const depth = gl.getUniformLocation(ground, 'buildup');
   const lighting = gl.getUniformLocation(ground, 'night');
-  const span = gl.getUniformLocation(bake, 'width');
-  let count = 0, strip = 0, previousWidth = 0;
+  const fade = gl.getUniformLocation(ground, 'remaining');
+  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  let previousWidth = 0;
   return {
-    resize(width: number, height: number) {
-      const area = width * height;
-      const ratio = Math.min(devicePixelRatio, 1.75, Math.sqrt(3200000 / area));
-      const pixels = Math.round(width * ratio);
-      const rows = Math.round(height * ratio);
-      if (pixels === canvas.width && rows === canvas.height && width === previousWidth) return;
-      canvas.width = pixels;
-      canvas.height = rows;
-      if (strip !== Math.round(stripHeight * ratio) || width !== previousWidth) {
-        previousWidth = width;
-        strip = Math.round(stripHeight * ratio);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, pixels, strip, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bank, 0);
-        gl.viewport(0, 0, pixels, strip);
-        gl.disable(gl.BLEND);
-        gl.useProgram(bake);
-        gl.uniform1f(span, width);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.enable(gl.BLEND);
-      }
-      gl.useProgram(flakes);
-      gl.uniform2f(viewport, width, height);
-      gl.uniform1f(scale, ratio);
-      count = Math.min(1600, Math.ceil(area / 1470)) + 156;
+    resize(width: number) {
+      if (previousWidth === width) return;
+      previousWidth = width;
+      // Supersample the silhouette even on 1x screens. The texture holds
+      // premultiplied radiance so transparent texels never leave a dark rim.
+      const w = Math.min(limit, width * 2);
+      const h = stripHeight * 2;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bank, 0);
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.BLEND);
+      gl.useProgram(bake);
+      gl.uniform1f(span, width);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.enable(gl.BLEND);
     },
-    draw(t: number, dark: boolean, wind: Float32Array, puff: Float32Array) {
-      if (!strip) return;
-      // The powder packs down as it settles. Keep collision height and
-      // the visible surface in sync during the first minute.
-      const buildup = 1 - .19 * Math.exp(-t / 24);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.viewport(0, 0, canvas.width, strip);
+    draw(dark: boolean, buildup: number, remaining: number) {
+      gl.viewport(0, 0, gl.drawingBufferWidth, Math.round(stripHeight * gl.drawingBufferWidth / previousWidth));
       gl.useProgram(ground);
       gl.uniform1f(depth, buildup);
       gl.uniform1f(lighting, dark ? 1 : 0);
+      gl.uniform1f(fade, remaining);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(flakes);
-      gl.uniform1f(contact, buildup);
-      gl.uniform1f(clock, t);
-      gl.uniform1f(night, dark ? 1 : 0);
-      gl.uniform3fv(breeze, wind);
-      gl.uniform3fv(jump, puff);
-      gl.drawArrays(gl.POINTS, 0, count);
     },
     dispose,
   };

@@ -8,8 +8,9 @@ canvas.winter {
   pointer-events: none;
   user-select: none;
 }
-.winter ~ main .cat-landing .cat-snow { opacity: 1; }
+.winter[width] ~ main .cat-landing .cat-snow { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
+  .cat-landing .cat-snow { transition: opacity .7s ease; }
   .winter { animation: first-snow .8s ease-out both; }
   @keyframes first-snow { from { opacity: 0; } }
 }

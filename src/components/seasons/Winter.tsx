@@ -1,50 +1,67 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createSnow } from './snow';
 import './winter.css';
 
-// A flurry passes the reading column. Loose snow on the cat leaves its
-// ears at takeoff and settles back while the wind brushes the lower edge.
+// One passing flurry per document. performance.now() keeps the same origin
+// through App Router navigation, including routes that unmount the canvas.
+const duration = 45_000;
+const clearing = 10_000;
+const desktopQuery = '(min-width: 961px) and (hover: hover) and (pointer: fine)';
+
 export default function Winter() {
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setFinished(true), Math.max(0, duration - performance.now()));
+    return () => clearTimeout(timer);
+  }, []);
+  return finished ? null : <Snowfall />;
+}
+
+function Snowfall() {
   const surface = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (performance.now() >= duration) return;
     const canvas = surface.current!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = matchMedia(desktopQuery);
     const root = document.documentElement;
     const wind = new Float32Array(3);
     const puff = new Float32Array([0, 0, 2]);
-    let snow = createSnow(canvas);
+    let snow: ReturnType<typeof createSnow>;
     let dark = root.classList.contains('dark');
-    let time = 0, last = 0, frame = 0;
+    let last = 0, frame = 0;
     let x = 0, y = 0, gust = 0;
 
-    function draw() {
-      snow?.draw(time, dark, wind, puff);
+    function draw(now = performance.now()) {
+      const remaining = Math.max(0, Math.min(1, (duration - now) / clearing));
+      const t = reduce.matches ? 0 : now / 1000;
+      snow?.draw(t, dark, wind, puff, remaining);
     }
 
     function animate(now: number) {
+      if (now >= duration) return;
       const elapsed = Math.min((now - last) / 1000, .05);
       last = now;
-      time += elapsed;
       puff[2] += elapsed;
       const ease = 1 - Math.exp(-elapsed * 12);
       wind[0] += (x - wind[0]) * ease;
       wind[1] += (y - wind[1]) * ease;
       wind[2] += (gust - wind[2]) * ease;
       gust *= Math.exp(-elapsed * 3.2);
-      draw();
+      draw(now);
       frame = requestAnimationFrame(animate);
     }
 
     function resume() {
       cancelAnimationFrame(frame);
-      if (!snow || document.hidden) return;
+      if (!snow || document.hidden || performance.now() >= duration) return;
       last = performance.now();
       wind[2] = gust = 0;
       puff[2] = 2;
-      draw();
+      draw(last);
       if (!reduce.matches) frame = requestAnimationFrame(animate);
     }
     function resize() {
@@ -79,13 +96,11 @@ export default function Winter() {
       cancelAnimationFrame(frame);
       snow = undefined;
     }
-    function start() {
+    function restore() {
+      snow?.dispose();
+      snow = createSnow(canvas, desktop.matches);
       resize();
       resume();
-    }
-    function restore() {
-      snow = createSnow(canvas);
-      start();
     }
     const theme = new MutationObserver(() => {
       dark = root.classList.contains('dark');
@@ -98,9 +113,10 @@ export default function Winter() {
     canvas.addEventListener('webglcontextrestored', restore);
     document.addEventListener('visibilitychange', resume);
     reduce.addEventListener('change', resume);
+    desktop.addEventListener('change', restore);
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('click', lift);
-    start();
+    restore();
 
     return () => {
       cancelAnimationFrame(frame);
@@ -110,6 +126,7 @@ export default function Winter() {
       canvas.removeEventListener('webglcontextrestored', restore);
       document.removeEventListener('visibilitychange', resume);
       reduce.removeEventListener('change', resume);
+      desktop.removeEventListener('change', restore);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('click', lift);
       snow?.dispose();
