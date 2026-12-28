@@ -14,32 +14,25 @@ uniform float autumn;
 in vec2 uv;
 out vec4 color;
 void main() {
-  float edge = smoothstep(.15,.54,abs(uv.x-.5));
-  float breeze = sin(uv.y*7. + t*.66) + .6*sin(uv.x*11.-t*.95);
-  vec2 drift = vec2(.011*breeze,.013*sin(t*.62));
-  float first = textureLod(shadeMap,uv + drift,2.7).a;
-  float second = textureLod(shadeMap,uv*vec2(-1.,1.)+vec2(1.,0.) - drift*.65,4.2).a;
-  float shade = .64*first + .36*second;
-  float sprig = exp(-length(vec2(1.-uv.x,uv.y)*vec2(3.3,2.7)));
-  float dapple = (shade*edge + .46*sprig) * mix(.86,.47,autumn);
-  // Let a little more sky through directly behind the sidebar.
-  dapple *= 1. - .49*(1.-smoothstep(.08,.19,uv.x))*(1.-smoothstep(.33,.58,uv.y));
-  float mask = mix(.49,1.,smoothstep(430.,1050.,size.x));
-  vec3 sun = mix(vec3(.99,1.,.96),vec3(1.,.966,.87),autumn);
-  vec3 moss = mix(vec3(.69,.86,.613),vec3(.92,.758,.57),autumn);
-  vec3 ink = mix(vec3(.0863,.0863,.098),mix(vec3(.099,.196,.124),vec3(.218,.127,.083),autumn),dapple);
-  vec3 paper = mix(vec3(.9882),sun,(.06+.245*edge)*mask);
-  paper = mix(paper,moss,dapple*mask);
-  color = vec4(mix(paper,ink,night),1.);
+  vec2 flow=vec2(.012*sin(uv.y*6.+t*.57),.01*cos(t*.7+uv.x*9.));
+  float closeShade=textureLod(shadeMap,uv+flow,2.45).a;
+  float farShade=textureLod(shadeMap,uv*vec2(.78,.81)+vec2(.18,.065)-flow*.7,4.8).a;
+  float mask=mix(.52,1.,smoothstep(430.,1050.,size.x));
+  float canopy=(.53*closeShade+.47*farShade)*smoothstep(.53,.98,uv.x);
+  float sky=exp(-length(vec2(1.-uv.x,uv.y)*vec2(3.2,2.6)));
+  float shade=mask*(.51*canopy+.27*sky)*mix(1.,.62,autumn);
+  vec3 moss=mix(vec3(.67,.824,.51),vec3(.923,.729,.493),autumn);
+  vec3 paper=mix(vec3(.9882),moss,shade);
+  vec3 ink=mix(vec3(.0863,.0863,.098),mix(vec3(.15,.224,.124),vec3(.255,.151,.095),autumn),shade);
+  color=vec4(mix(paper,ink,night),1.);
 }`;
 
 const stems = `#version 300 es
 ${uniforms}
 layout(location=0) in vec4 anchor;
 layout(location=1) in vec4 details;
-uniform float autumn, shadow;
 out vec2 uv;
-out vec3 pos;
+out vec3 normal,tangent;
 flat out vec4 pigment;
 flat out float opacity;
 
@@ -62,8 +55,8 @@ void main() {
   float a=anchor.w;
   float s=anchor.z;
   float sway=sin(t*1.2+seed)*.64 + .41*sin(t*2.13+seed*.47);
-  float tilt=.28*sin(seed) + .24*sway;
-  float pitch=.34*cos(seed*.4);
+  float tilt=.97*sin(seed) + .21*sway;
+  float pitch=.26*cos(seed*.4);
   vec2 origin;
   opacity=1.;
   vec2 local=uv-vec2(.5,502./512.);
@@ -71,12 +64,25 @@ void main() {
     float scale = mix(clamp(size.x/1420.,.69,1.2),.30,small);
     origin = vec2(size.x+small*22.,small*90.) + anchor.xy*scale;
     opacity=home;
+    // Adjacent nodes follow the same gust. The displacement is zero
+    // near the root and increases toward the unsupported shoot tips.
+    float wind=sin(.76*t)+.38*sin(1.84*t);
+    vec2 node=anchor.xy;
+    if(kind<.5)node=mix(anchor.zw,anchor.xy,uv.y);
+    origin+=(node-anchor.xy+vec2(2.6,3.4)*wind*length(node)/290.)*scale;
     s *= scale;
     if(kind<.5) {
-      local = vec2((uv.x-.5)*details.y*2.,uv.y-1.);
+      // Both segments sharing a node use the same tangent and width.
+      a=mix(details.y,details.x,uv.y);
+      s=scale*mix(2.75,1.33,smoothstep(30.,285.,length(node)));
+      local=vec2((uv.x-.5)*2.*(1.+blur),0.);
+      opacity/=1.+blur*1.45;
       tilt=0.; pitch=0.;
     } else {
-      a+=.11*sway+.04*sin(t*1.4+anchor.y*.024);
+      opacity*=1.-.14*blur;
+      local.x*=.93+.21*cos(seed*2.1);
+      local.x+=.13*sin(seed*3.6)*local.y*local.y;
+      a+=.057*sway+.068*sin(t*1.4+anchor.y*.018);
     }
   } else {
     local = uv-.5;
@@ -96,9 +102,9 @@ void main() {
     pitch = .78*cos(floatAngle*1.4)+.31*sway;
     tilt = .35 + .94*sin(t*1.22+seed);
     if(hero>.5) {
-      tilt = .13+.39*sin(.78*t-1.)+.56*sin(t*.42-2.);
-      pitch = .34*cos(t*.85);
-      a = -.27+.55*sin(.42*t)+t*.091;
+      tilt = .18+.29*sin(.78*t-1.)+.24*sin(t*.42-2.);
+      pitch = .21*cos(t*.85);
+      a = -.94+.42*sin(.42*t)+t*.091;
       origin.x = mix(size.x*(.865+.033*sin(t*.44)+.018*cos(t*.62)),size.x-40.+sin(.67*t)*5.,small);
       origin.y = mix(drop,118.+sin(.57*t)*6.,small);
     }
@@ -111,7 +117,7 @@ void main() {
     float nav = (1.-smoothstep(90.,190.,origin.x)) * (1.-smoothstep(330.,440.,origin.y));
     opacity *= 1.-.93*nav;
     opacity *= 1.-smoothstep(30.,38.,t)*(1.-hero);
-    if(hero>.5) opacity*=(1.-smoothstep(39.,42.5,t))*mix(.12,1.,home);
+    if(hero>.5) opacity*=(1.-smoothstep(39.,42.5,t))*mix(.12,1.,home)*(1.+.22*small);
     if(kind>2.5) {
       // A few drifting pollen grains in the pools of light.
       s = anchor.z;
@@ -122,27 +128,40 @@ void main() {
   float pulse = sin(touch.z*5.) * exp(-touch.z*2.-dot(fromTap,fromTap)/35500.);
   if(kind>.5) a+=pulse*.68;
   if(kind>1.5) origin+=fromTap*pulse*.5;
-  vec3 q = vec3(local,0.);
-  if(kind>.5 && kind<2.5) {
-    q.z = (.19+.06*sway)*abs(local.x) + .25*local.x*local.x
-        -.24*local.y*local.y + .16*sin(seed)*local.y*local.x;
+  vec3 q=vec3(local,0.);
+  normal=vec3(0.,0.,1.);
+  tangent=vec3(1.,0.,0.);
+  if(kind>.5 && kind<2.5){
+    // A rounded central rib, a curl at the tip and a slight twist. Keep
+    // the petiole exactly at the origin as the leaf rolls in the breeze.
+    float fold=.34+.08*sway;
+    float twist=.51*sin(seed);
+    float curl=.32+.20*cos(seed);
+    float rib=sqrt(local.x*local.x+.0009);
+    q.z=fold*(rib-.03)-curl*local.y*local.y+twist*local.x*local.y;
+    float dzdx=fold*local.x/rib+twist*local.y;
+    normal=vec3(-dzdx,2.*curl*local.y-twist*local.x,1.);
+    tangent=vec3(1.,0.,dzdx);
     q.xz=rotate2(q.xz,tilt);
     q.yz=rotate2(q.yz,pitch);
+    normal.xz=rotate2(normal.xz,tilt);
+    normal.yz=rotate2(normal.yz,pitch);
+    tangent.xz=rotate2(tangent.xz,tilt);
+    tangent.yz=rotate2(tangent.yz,pitch);
   }
-  q.xy=rotate2(q.xy,a);
-  pos=q*s;
-  vec2 point=origin+pos.xy;
-  point+=shadow*vec2(-.43,1.)*(kind>1.5? s*.41:13.);
+  normal.xy=rotate2(normal.xy,a);
+  tangent.xy=rotate2(tangent.xy,a);
+  vec2 point=origin+rotate2(q.xy,a)*s;
   gl_Position=vec4((point/size*2.-1.)*vec2(1.,-1.),0.,1.);
   pigment=vec4(seed,details.y,kind,blur);
 }`;
 
 const leaf = `#version 300 es
 ${uniforms}
-uniform float autumn, shadow;
+uniform float autumn;
 uniform sampler2D leafMap;
 in vec2 uv;
-in vec3 pos;
+in vec3 normal,tangent;
 flat in vec4 pigment;
 flat in float opacity;
 out vec4 color;
@@ -153,50 +172,45 @@ void main() {
   float alpha=opacity;
   vec3 rgb;
   if(kind<.5) {
-    alpha*=1.-smoothstep(.08,.5,abs(uv.x-.5));
-    rgb=vec3(.343,.415,.13);
+    alpha*=1.-smoothstep(.0,.5,abs(uv.x-.5));
+    rgb=mix(vec3(.213,.248,.093),vec3(.56,.567,.19),uv.x);
   } else if(kind>2.5) {
     rgb=mix(vec3(1.,.87,.39),vec3(.98,.57,.216),autumn);
     alpha*=1.-smoothstep(.035,.49,length(uv-.5));
   } else {
-    vec4 texel=texture(leafMap,uv,blur + shadow*2.1);
+    vec4 texel=texture(leafMap,uv,blur);
     alpha*=texel.a;
     vec3 m=texel.rgb/max(.01,texel.a);
-    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
-    if(n.z<0.) n=-n;
-    vec3 light=normalize(vec3(.61,-.56,.47));
-    float diffuse=dot(n,light);
-    float transmitted=max(0.,-diffuse);
-    float fresnel=pow(1.-abs(n.z),3.);
-    float gloss=pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),17.);
-    vec3 shoot=mix(vec3(.056,.396,.128),vec3(.705,.85,.153),tone);
-    vec3 red=mix(vec3(.715,.104,.031),vec3(.98,.606,.041),tone*tone);
-    vec3 base=mix(shoot,red,autumn);
-    float fleck=m.b-.5;
-    float mottling = sin(uv.x*18.+pigment.x)*cos(uv.y*28.-pigment.x);
-    rgb=base*(.49+.73*m.r+.19*diffuse+.17*fleck+.043*mottling);
-    rgb.g += autumn*max(0.,m.r-.45)*.32;
-    rgb += vec3(.18,.051,.001)*autumn*smoothstep(.18,.45,abs(uv.x-.5));
-    rgb+=vec3(1.,.79,.22)*(.17*transmitted+.13*fresnel+.23*m.g);
-    rgb+=vec3(.16,.16,.115)*gloss;
-    if(gl_FrontFacing) rgb=mix(rgb,vec3(.98,.95,.68),.16);
-    if(kind<1.5 && pigment.x>18.) {
-      // A bead follows the leaf surface. Reflect the sky in the upper
-      // hemisphere and focus transmitted light on the opposite rim.
-      vec2 bead=(uv-vec2(.43,.45+.125*sin(pigment.x*8.)))/.048;
-      float r=length(bead);
-      vec3 drop=normalize(vec3(bead,sqrt(max(0.,1.-r*r))));
-      float spec=pow(max(0.,dot(drop,normalize(vec3(.37,-.41,1.)))),34.);
-      vec3 glass=rgb*(.75+.42*bead.y)+vec3(.78,.89,1.)*(spec+.17*pow(min(1.,r),5.));
-      rgb=mix(rgb,glass,1.-smoothstep(.8,1.05,r));
-    }
-    if(m.r<.21) rgb=mix(vec3(.38,.47,.055),vec3(.56,.153,.024),autumn);
+    // Normal from the bent sheet, perturbed by the relief of the veins.
+    // Screen y runs downwards here. Blend across tessellation edges by
+    // using the continuous tangent frame interpolated from the vertices.
+    vec3 n=normalize(normal);
+    if(n.z<0.)n=-n;
+    vec2 stepUV=vec2(1./512.,0.);
+    vec2 slope=vec2(texture(leafMap,uv+stepUV.xy,blur).b-texture(leafMap,uv-stepUV.xy,blur).b,
+                    texture(leafMap,uv+stepUV.yx,blur).b-texture(leafMap,uv-stepUV.yx,blur).b);
+    n=normalize(n-.6*(slope.x*tangent+slope.y*cross(n,tangent)));
+    vec3 l=normalize(vec3(.69,-.55,.44));
+    float direct=dot(n,l);
+    float back=clamp(.68-.6*direct,0.,1.);
+    float specular=pow(max(0.,dot(n,normalize(l+vec3(0.,0.,1.)))),26.);
+    float sheen=pow(1.-abs(n.z),3.);
+    float gold=clamp(.85*tone+.76*(m.r-.54),0.,1.);
+    vec3 green=mix(vec3(.023,.265,.134),vec3(.713,.897,.245),gold);
+    vec3 maple=mix(vec3(.582,.055,.042),vec3(.997,.533,.059),gold);
+    vec3 base=mix(green,maple,autumn);
+    float tissue=clamp(m.r+.28*m.g,0.,1.);
+    vec3 transmission=mix(vec3(.70,.89,.105),vec3(1.,.34,.014),autumn);
+    rgb=base*(.58+.53*tissue+.21*direct);
+    rgb+=transmission*back*(.085+.21*tissue);
+    rgb+=vec3(.49,.415,.205)*m.g*.69;
+    rgb+=vec3(.85,.965,1.)*(.154*specular+.082*sheen);
+    rgb*=.87+.25*m.b;
+    // Back branches soften into the sunlit background.
+    rgb=mix(rgb,vec3(.77,.865,.48),.09*blur*(1.-autumn));
+    if(gl_FrontFacing)rgb=mix(rgb,vec3(.98,.95,.68),.11);
   }
-  rgb*=mix(vec3(1.),vec3(.665,.686,.694),night);
-  if(shadow>.5) {
-    alpha*=kind<.5?.035:(kind>2.5?0.:.048);
-    rgb=mix(vec3(.18,.30,.045),vec3(.52,.18,.045),autumn)*(1.-night);
-  }
+  rgb*=mix(vec3(1.),vec3(.66,.694,.643),night);
   color=vec4(rgb*alpha,alpha);
 }`;
 
@@ -205,56 +219,72 @@ function layout(autumn: boolean) {
   const data: number[] = [];
   const leaves: number[] = [];
   if (!autumn) {
-    // Stems and blades share the same points on each quadratic arc.
-    function twig(
+    // One tapering bough with hanging sprays. Each entry locates a node
+    // on its arc, then sets blade length, angle, sun exposure and roll.
+    function shoot(
       x: number,
       y: number,
       cx: number,
       cy: number,
       endX: number,
       endY: number,
-      count: number,
-      length: number,
+      blur: number,
+      nodes: number[][],
     ) {
-      let lastX = x,
-        lastY = y;
+      function point(u: number) {
+        const v = 1 - u;
+        return [x * v * v + 2 * cx * u * v + endX * u * u, y * v * v + 2 * cy * u * v + endY * u * u];
+      }
+      function angle(u: number) {
+        return Math.atan2((cx - x) * (1 - u) + (endX - cx) * u, (y - cy) * (1 - u) + (cy - endY) * u);
+      }
+      const count = 20;
       for (let i = 1; i <= count; i++) {
-        const u = i / count,
-          v = 1 - u;
-        const px = x * v * v + 2 * cx * u * v + endX * u * u;
-        const py = y * v * v + 2 * cy * u * v + endY * u * u;
-        const d = Math.hypot(px - lastX, py - lastY);
-        const angle = Math.atan2(px - lastX, lastY - py);
-        data.push(lastX, lastY, d + 0.7, angle, 0, (1.9 - u) / d, 0, 0);
-        const side = i % 2 ? 1 : -1;
-        const size = length * (0.76 + 0.47 * rng()) * (1.06 - 0.26 * u);
-        leaves.push(
-          px,
-          py,
-          size,
-          angle + side * (i === count ? 0.16 : 0.52 + rng() * 0.68),
-          rng() * 24,
-          0.18 + 0.66 * rng(),
-          1,
-          0,
-        );
-        lastX = px;
-        lastY = py;
+        const [px, py] = point((i - 1) / count);
+        const [nx, ny] = point(i / count);
+        data.push(px, py, nx, ny, angle((i - 1) / count), angle(i / count), 0, blur);
+      }
+      for (const [u, length, angle, tone, roll] of nodes) {
+        const [px, py] = point(u);
+        leaves.push(px, py, length, angle, roll, tone, 1, blur);
       }
     }
-    twig(14, 2, -82, 13, -168, 139, 8, 99);
-    twig(-18, -29, -136, 16, -266, 26, 8, 64);
-    twig(24, 7, -88, 110, -26, 240, 11, 75);
-    twig(-3, 7, -112, 42, -95, 123, 6, 54);
+    shoot(-67, -20, -150, 24, -282, 35, 2.25, [
+      [0.23, 84, -2.3, 0.41, 5],
+      [0.34, 118, -2.76, 0.28, 12],
+      [0.42, 97, -1.65, 0.37, 16],
+      [0.64, 104, -2.44, 0.69, 10],
+      [0.69, 72, -1.25, 0.33, 2],
+      [0.85, 99, -2.06, 0.84, 8],
+      [1, 78, -1.56, 0.62, 13],
+    ]);
+    shoot(19, 23, -49, 63, -64, 169, 1.1, [
+      [0.12, 108, -2.15, 0.27, 10],
+      [0.26, 94, 2.88, 0.58, 15],
+      [0.43, 128, -2.66, 0.68, 4],
+      [0.61, 113, 2.78, 0.43, 7],
+      [0.82, 91, -2.76, 0.32, 11],
+      [1, 107, 3.03, 0.76, 14],
+    ]);
+    shoot(-12, -24, -144, 43, -184, 103, 0.05, [
+      [0.16, 139, -2.46, 0.42, 2],
+      [0.32, 93, -1.89, 0.72, 17],
+      [0.39, 126, 3.01, 0.32, 5],
+      [0.49, 104, -2.51, 0.86, 1],
+      [0.67, 114, -2.01, 0.36, 8],
+      [0.77, 141, -2.92, 0.63, 7],
+      [0.93, 99, -2.06, 0.83, 15],
+      [1, 133, -2.6, 0.53, 3],
+    ]);
     data.push(...leaves);
   }
-  for (let i = 0; i < (autumn ? 11 : 8); i++) {
+  for (let i = 0; i < (autumn ? 7 : 3); i++) {
     const x = 0.026 + rng() * 0.178;
-    const size = autumn ? 19 + rng() ** 2 * 43 : 13 + rng() * 32;
-    data.push(i % 2 ? x : 1 - x, rng(), size, rng() * 6, rng() * 51, rng(), 2, i % 6 === 0 ? 2.1 : 0.05);
+    const size = autumn ? 36 + rng() ** 2 * 43 : 33 + rng() * 32;
+    data.push(i % 2 ? x : 1 - x, rng(), size, rng() * 6, rng() * 51, rng(), 2, i % 3 === 0 ? 2.1 : 0.38);
   }
-  if (autumn) data.push(0.87, 0.19, 135, -1.54, 3.63, 0.19, 2, 0);
-  for (let i = 0; i < 85; i++) {
+  if (autumn) data.push(0.87, 0.19, 162, -1.54, 3.63, 0.24, 2, 0);
+  for (let i = 0; i < 35; i++) {
     data.push(rng(), rng(), 1.8 + rng() * 4.3, 0, rng() * 31, 0, 3, 0);
   }
   return new Float32Array(data);
@@ -298,8 +328,7 @@ function createGrove(gl: WebGL2RenderingContext, autumn: boolean) {
     gl.vertexAttribDivisor(index, 1);
   }
   const season = blades.location('autumn'),
-    sunlight = shade.location('autumn'),
-    shadow = blades.location('shadow');
+    sunlight = shade.location('autumn');
   return {
     draw(frame: Frame) {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -313,10 +342,7 @@ function createGrove(gl: WebGL2RenderingContext, autumn: boolean) {
       blades.use(frame);
       gl.uniform1f(season, Number(autumn));
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      for (const level of [1, 0]) {
-        gl.uniform1f(shadow, level);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, 384, instances.length / 8);
-      }
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 384, instances.length / 8);
     },
     dispose,
   };
