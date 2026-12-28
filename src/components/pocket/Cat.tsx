@@ -13,7 +13,14 @@ export function Cat() {
         <path d="M9 9h2v3H9zM17 9h2v3h-2z" />
       </g>
       <path d="M13 12h2v1h-2z" fill="#eca085" />
-      <path d="M9 15H21V17H9ZM9 16H4V18H1V20H6V18H9Z" fill="var(--signal)" />
+      <path d="M9 15H21V17H9ZM9 16H4V18H1V20H6V18H9Z" fill="var(--scarf, var(--signal))" />
+      <g className="cat-tube" display="none">
+        <path fill="#dd4929" d="M7 17H22V18H26V22H23V23H6V22H3V18H7Z" />
+        <path fill="#ff8853" d="M4 18H25V21H4Z" />
+        <path fill="#fff3d5" d="M6 18H10V22H6ZM19 18H23V22H19Z" />
+        <path fill="#ffd592" d="M11 18H18V19H11Z" />
+        <path fill="currentColor" d="M9 17H12V20H9ZM17 17H20V20H17Z" />
+      </g>
     </svg>
   );
 }

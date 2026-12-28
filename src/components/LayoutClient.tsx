@@ -7,7 +7,14 @@ import { RouteMotion } from './shell/RouteMotion';
 import { recordVisit } from '@/lib/nav-trail';
 
 const Winter = dynamic(() => import('./seasons/Winter'), { ssr: false });
-const seasons = new Map([['winter', <Winter key="winter" />]]);
+const Grove = dynamic(() => import('./seasons/Grove'), { ssr: false });
+const Pool = dynamic(() => import('./seasons/Pool'), { ssr: false });
+const seasons = new Map([
+  ['spring', <Grove key="spring" autumn={false} />],
+  ['summer', <Pool key="summer" />],
+  ['autumn', <Grove key="autumn" autumn />],
+  ['winter', <Winter key="winter" />],
+]);
 
 // Only a freshly entered 67 counts. Deleting text, restoring history and
 // changing the playback sliders must never move the page.

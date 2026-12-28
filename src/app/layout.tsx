@@ -12,6 +12,7 @@ import './style/pages.css';
 import './style/folio.css';
 import './style/leaves.css';
 import './style/orbit.css';
+import '@/components/seasons/seasons.css';
 import type { Metadata } from 'next';
 import { Inter, Geist_Mono, Noto_Sans_SC } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
@@ -94,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script src="https://stats.axtn.net/api/script.js" data-site-id="2dd9cfab9c53" defer />
       </head>
-      <body className={`${inter.variable} ${geistMono.variable} ${notoSansSC.variable} font-sans antialiased`}>
+      <body data-season={SITE_SEASON} className={`${inter.variable} ${geistMono.variable} ${notoSansSC.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <MusicPlayerProvider>
             <LoadingStage />

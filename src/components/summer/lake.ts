@@ -10,6 +10,9 @@ const paper = '#fffef4';
 const mod = (n: number, w: number) => ((n % w) + w) % w;
 
 export function lake(canvas: HTMLCanvasElement, aspect: number) {
+  const scarf = getComputedStyle(canvas).getPropertyValue('--scarf').trim();
+  const highlight = scarf ? `color-mix(in srgb, ${scarf} 55%, white)` : '#ff9e32';
+  const fold = scarf ? `color-mix(in srgb, ${scarf} 85%, #142044)` : '#ed3625';
   const w = (canvas.width = max(154, min(880, R(312 * aspect)))),
     h = (canvas.height = 312);
   const layer = () => {
@@ -293,12 +296,12 @@ export function lake(canvas: HTMLCanvasElement, aspect: number) {
     rect(x - 10, y - 13, 1, 8, '#464378');
     for (let i = 0; i < 27; i++) {
       const u = i / 26;
-      rect(x - 6 - i, y - 20 - u * 6 + S(i * 0.27 - t * 5) * u * 3, 1, 4 - u, '#ff5322');
-      rect(x - 6 - i, y - 20 - u * 6 + S(i * 0.27 - t * 5) * u * 3, 1, 1, '#ff9e32');
+      rect(x - 6 - i, y - 20 - u * 6 + S(i * 0.27 - t * 5) * u * 3, 1, 4 - u, scarf || '#ff5322');
+      rect(x - 6 - i, y - 20 - u * 6 + S(i * 0.27 - t * 5) * u * 3, 1, 1, highlight);
     }
-    rect(x - 9, y - 21, 19, 4, '#ed3625');
-    rect(x - 8, y - 20, 15, 2, '#ff6024');
-    rect(x - 10, y - 21, 5, 4, '#ff7c22');
+    rect(x - 9, y - 21, 19, 4, fold);
+    rect(x - 8, y - 20, 15, 2, scarf || '#ff6024');
+    rect(x - 10, y - 21, 5, 4, scarf ? highlight : '#ff7c22');
   }
   function meadow(t: number) {
     c.drawImage(grass, 0, 0);

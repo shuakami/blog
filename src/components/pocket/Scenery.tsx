@@ -71,7 +71,7 @@ const cat = [
   '  ###########  ',
 ];
 
-function paint(c: CanvasRenderingContext2D, mood: number, t: number, jump: number, hideCat: boolean) {
+function paint(c: CanvasRenderingContext2D, mood: number, t: number, jump: number, hideCat: boolean, scarf: string) {
   let seed = 122;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const [blue, haze, white, light, shadow, far, sea, foam, dark, grass, leaf] = palettes[mood];
@@ -192,11 +192,11 @@ function paint(c: CanvasRenderingContext2D, mood: number, t: number, jump: numbe
     box(117 + i, y + 17 + 2 * Math.sin(i / 3) - i * 0.22 + Math.sin(t * 2) * i * 0.22, 3, 3, ink);
   cat.forEach((line, j) =>
     [...line].forEach((v, i) => {
-      if (v !== ' ') box(105 + i, y + j, 1, 1, v === 'r' ? '#ff541c' : ink);
+      if (v !== ' ') box(105 + i, y + j, 1, 1, v === 'r' ? scarf : ink);
     }),
   );
-  box(105, y + 11, 4, 2, '#ff541c');
-  box(101, y + 12, 5, 2, '#ff541c');
+  box(105, y + 11, 4, 2, scarf);
+  box(101, y + 12, 5, 2, scarf);
 }
 
 export function Scenery({
@@ -215,6 +215,7 @@ export function Scenery({
   useEffect(() => {
     const canvas = ref.current!;
     const c = canvas.getContext('2d')!;
+    const scarf = getComputedStyle(canvas).getPropertyValue('--scarf').trim() || '#ff541c';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const jumping = lastLeap.current !== leap;
     lastLeap.current = leap;
@@ -226,7 +227,7 @@ export function Scenery({
       const progress = Math.min(1, (now - start) / 580);
       if (now - prev > 70 || (jumping && progress < 1) || !prev) {
         const dy = !paused && jumping && !reduced.matches ? 104 * progress * (1 - progress) : 0;
-        paint(c, mood, reduced.matches ? 0 : now / 1000, dy, hideCat);
+        paint(c, mood, reduced.matches ? 0 : now / 1000, dy, hideCat, scarf);
         prev = now;
       }
       if (visible && !reduced.matches && !paused) frame = requestAnimationFrame(draw);

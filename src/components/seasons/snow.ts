@@ -1,5 +1,6 @@
 // A gust crossing the blog at dusk. Distant dust, tumbling clumps in focus
 // and a handful of close flakes. All coordinates are CSS pixels, y down.
+import { link } from './gl';
 import { composite, stripHeight, stripVertex, volume } from './powder';
 
 const vertex = (settle: boolean) => `#version 300 es
@@ -130,22 +131,6 @@ void main() {
   float alpha = density * optics.x * mix(1. - .29 * blur, 1., night);
   color = vec4(mix(day,dark,night) * alpha,alpha);
 }`;
-
-function link(gl: WebGL2RenderingContext, vs: string, fs: string) {
-  const program = gl.createProgram();
-  if (!program) return;
-  for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) continue;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  gl.deleteProgram(program);
-}
 
 export function createSnow(canvas: HTMLCanvasElement, settle: boolean) {
   const gl = canvas.getContext('webgl2', {
