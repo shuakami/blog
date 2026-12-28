@@ -1,53 +1,16 @@
 body:has(.winter) { isolation: isolate; }
-.winter {
-  --crest: #fff;
-  --ice: #d9e8fb;
-  --sky: #bbd9ff6b;
-  --haze: #cbdff44d;
-  --powder: #6794c955;
-  pointer-events: none;
-  user-select: none;
-}
-.dark .winter {
-  --crest: #435772;
-  --ice: #1e2e48;
-  --sky: #24477778;
-  --haze: #39567761;
-  --powder: #edf8ff77;
-}
-.winter-air,
-.winter canvas {
+canvas.winter {
   position: fixed;
   inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.winter-air {
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 54% 110% at -12% 20%, var(--sky), transparent),
-    radial-gradient(ellipse 58% 110% at 110% 76%, var(--sky), transparent),
-    linear-gradient(transparent 74%, var(--haze));
-}
-.winter-air svg {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: clamp(38px, 6vw, 94px);
-}
-.dark .winter-air svg { opacity: .46; }
-/* Keep the particle field stable as mobile browser chrome collapses. */
-.winter canvas { z-index: -1; height: 100lvh; }
-.winter canvas[data-fallback] {
-  background:
-    radial-gradient(circle at 21% 30%, var(--powder) 1px, transparent 2px) 0 0 / 171px 113px,
-    radial-gradient(circle at 79% 64%, var(--powder) .6px, transparent 2px) 0 0 / 113px 93px,
-    radial-gradient(circle at 41% 83%, var(--powder), transparent 4px) 0 0 / 209px 163px;
+  user-select: none;
 }
 .winter ~ main .cat-landing .cat-snow { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .winter-air, .winter canvas { animation: first-snow .85s ease-out both; }
+  .winter { animation: first-snow .8s ease-out both; }
   @keyframes first-snow { from { opacity: 0; } }
 }
 @media print {

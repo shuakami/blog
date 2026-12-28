@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { createSnow } from './snow';
 import './winter.css';
 
-// Winter dusk on the blog. A cold blue wash at the margins, a wind-cut
-// drift at the foot of the page, and loose powder between the cat's ears.
+// A flurry passes the reading column. Loose snow on the cat leaves its
+// ears at takeoff and settles back while the wind brushes the lower edge.
 export default function Winter() {
   const surface = useRef<HTMLCanvasElement>(null);
 
@@ -54,7 +54,7 @@ export default function Winter() {
       draw();
     }
     function move(event: PointerEvent) {
-      if (reduce.matches || event.pointerType === 'touch') return;
+      if (!snow || reduce.matches || event.pointerType === 'touch') return;
       if (wind[2] < .01) {
         wind[0] = event.clientX;
         wind[1] = event.clientY;
@@ -64,7 +64,7 @@ export default function Winter() {
       gust = Math.min(1, gust + Math.hypot(event.movementX, event.movementY) * .012);
     }
     function lift(event: MouseEvent) {
-      if (reduce.matches || !(event.target instanceof Element)) return;
+      if (!snow || reduce.matches || !(event.target instanceof Element)) return;
       const cat = event.target.closest('.cat-landing');
       if (!cat || puff[2] < .45) return;
       const box = cat.getBoundingClientRect();
@@ -78,10 +78,8 @@ export default function Winter() {
       event.preventDefault();
       cancelAnimationFrame(frame);
       snow = undefined;
-      canvas.dataset.fallback = '';
     }
     function start() {
-      canvas.toggleAttribute('data-fallback', !snow);
       resize();
       resume();
     }
@@ -118,22 +116,5 @@ export default function Winter() {
     };
   }, []);
 
-  return (
-    <div className="winter" aria-hidden="true">
-      <div className="winter-air">
-        <svg viewBox="0 0 1440 88" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="snow-light" x2="0" y2="1">
-              <stop stopColor="var(--crest)" />
-              <stop offset="1" stopColor="var(--ice)" />
-            </linearGradient>
-          </defs>
-          <path fill="var(--ice)" opacity=".52" d="M0 22C138 16 204 72 422 61S816 88 1001 68S1274 69 1440 14V88H0Z" />
-          <path fill="url(#snow-light)" d="M0 35C168 66 236 39 421 66S769 75 961 70S1222 21 1440 42V88H0Z" />
-          <path fill="var(--crest)" opacity=".64" d="M0 60C160 43 370 88 588 82S918 70 1090 78S1278 65 1440 57V88H0Z" />
-        </svg>
-      </div>
-      <canvas ref={surface} />
-    </div>
-  );
+  return <canvas ref={surface} className="winter" aria-hidden="true" />;
 }
