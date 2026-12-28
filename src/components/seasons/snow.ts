@@ -121,11 +121,12 @@ void main() {
   float focus = .5 * grain(p) + .25 * (grain(p - exposure) + grain(p + exposure));
   float soft = 1. - smoothstep(.04,.98,length(p));
   float density = mix(focus,soft,blur);
-  // On paper only the underside is distinct. Under night lighting the
-  // upper facets scatter nearly white light, with no painted halo.
+  // The same upper-left light as the drifts. Lose directional detail
+  // outside the focal plane and let only face-on grains catch the key.
   float light = clamp(.49 - p.y * .8 - p.x * .31,0.,1.);
   vec3 day = mix(vec3(.36,.43,.5),vec3(1.),smoothstep(.28,.95,light));
-  vec3 dark = mix(vec3(.76,.79,.83),vec3(1.),light);
+  float scatter = mix(light, .48, blur) * (.6 + .4 * optics.z);
+  vec3 dark = mix(vec3(.32,.35,.40), vec3(.78,.81,.86), scatter);
   float alpha = density * optics.x * mix(1. - .29 * blur, 1., night);
   color = vec4(mix(day,dark,night) * alpha,alpha);
 }`;
