@@ -96,15 +96,24 @@ function ViewerLight({ index, shot }: Frame) {
       if (!context) return;
       context.drawImage(image, 0, 0, 4, 3);
       const pixels = context.getImageData(0, 0, 4, 3).data;
-      const sample = (column: number, row: number, alpha: number) => {
-        const at = (row * 4 + column) * 4;
-        const floor = 14;
-        return `rgba(${Math.max(floor, pixels[at])}, ${Math.max(floor, pixels[at + 1])}, ${Math.max(floor, pixels[at + 2])}, ${alpha})`;
+      const sample = (columns: number[], alpha: number) => {
+        let best = 0;
+        let score = -1;
+        for (let row = 0; row < 3; row++) for (const column of columns) {
+          const at = (row * 4 + column) * 4;
+          const channels = [pixels[at], pixels[at + 1], pixels[at + 2]];
+          const candidate = Math.max(...channels) + (Math.max(...channels) - Math.min(...channels)) * .5;
+          if (candidate > score) { score = candidate; best = at; }
+        }
+        const peak = Math.max(pixels[best], pixels[best + 1], pixels[best + 2], 1);
+        const gain = Math.min(2.5, Math.max(1, 125 / peak));
+        const channel = (offset: number) => Math.min(200, Math.round(pixels[best + offset] * gain));
+        return `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${alpha})`;
       };
       const background = [
-        `radial-gradient(ellipse 54% 50% at 17% 28%, ${sample(0, 0, 0.52)}, transparent 75%)`,
-        `radial-gradient(ellipse 55% 55% at 84% 29%, ${sample(3, 0, 0.48)}, transparent 75%)`,
-        `radial-gradient(ellipse 64% 44% at 50% 88%, ${sample(2, 2, 0.38)}, transparent 76%)`,
+        `radial-gradient(ellipse 58% 56% at 17% 32%, ${sample([0, 1], 0.46)}, transparent 75%)`,
+        `radial-gradient(ellipse 58% 56% at 84% 32%, ${sample([2, 3], 0.46)}, transparent 75%)`,
+        `radial-gradient(ellipse 64% 44% at 50% 88%, ${sample([1, 2], 0.32)}, transparent 76%)`,
         '#101117',
       ].join(', ');
       const light = { id: ++sequence.current, background };
