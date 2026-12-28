@@ -3,6 +3,10 @@
 const selector =
   'main h1:not(.sr-only), main .desk-section h2, main .about-copy h2, main .reader .markdown-body h2';
 const scale = 2;
+// Build steadily until the flurry starts clearing. Brushed strokes get
+// the same snowfall rate after a short pause, even late in the flurry.
+const buildupSeconds = 35;
+const bareSeconds = 2;
 const top = 96;
 const left = 8;
 type Seat = { x: number; y: number; slope: number; depth: number; cleared?: number };
@@ -96,8 +100,11 @@ function cap(heading: HTMLElement, host: HTMLElement) {
   let previous: PointerEvent | undefined;
   let recoveringUntil = 0,
     tick = 0;
-  const refill = (seat: Seat, t: number) =>
-    seat.cleared === undefined ? 1 : Math.max(0, Math.min(1, (t - seat.cleared - 0.45) / 7));
+  const refill = (seat: Seat, t: number) => {
+    if (seat.cleared === undefined) return 1;
+    const elapsed = Math.max(0, t - seat.cleared - bareSeconds);
+    return Math.min(1, elapsed / Math.min(t, buildupSeconds));
+  };
 
   // Test the entire stroke between samples, including fast passes over narrow letters.
   function brush(e: PointerEvent) {
@@ -124,7 +131,7 @@ function cap(heading: HTMLElement, host: HTMLElement) {
       const k = Math.min(1, Math.max(0, (u * dx + v * dy) / length2));
       if ((u - dx * k) ** 2 + (v - dy * k) ** 2 > radius * radius) continue;
       seat.cleared = t;
-      recoveringUntil = t + 7.5;
+      recoveringUntil = t + bareSeconds + buildupSeconds;
       tick = -1;
       if (cleared++ % 5 === 0 && crumbs.length < 72) {
         crumbs.push({
@@ -186,8 +193,8 @@ function cap(heading: HTMLElement, host: HTMLElement) {
     if (!visible || !seats.length) return;
     // A thin blue-grey contact seam under translucent powder and a broken
     // rim of direct light. Cache the deposit between changes in snow depth.
-    const level = Math.round(80 * (1 - Math.exp(-t / 10)) * fade);
-    const nextTick = Math.floor(Math.min(t, recoveringUntil) * 12);
+    const level = Math.round(80 * Math.min(1, t / buildupSeconds) * fade);
+    const nextTick = Math.floor(Math.min(t, recoveringUntil) * 3);
     if (level !== stamp || dark !== night || tick !== nextTick) {
       tick = nextTick;
       stamp = level;
