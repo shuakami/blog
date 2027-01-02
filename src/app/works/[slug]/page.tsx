@@ -8,7 +8,10 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const row = collection.find((c) => c[0] === slug);
-  return { title: row?.[1], description: row?.[2] };
+  const description = slug === 'bridge'
+    ? 'Bridge brings cloud and local AI agents into one conversation to share files, review work, and collaborate.'
+    : row?.[2];
+  return { title: row?.[1], description };
 }
 export default function Project(props: Props) {
   return <Suspense fallback={null}><ValidateProject {...props} /></Suspense>;
