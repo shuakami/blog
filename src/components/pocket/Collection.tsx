@@ -1,4 +1,5 @@
 export const collection = [
+  ['bridge', 'Bridge', '2026 onward', '2026'],
   ['uapi', 'Uapi', '2024 onward', '2024'],
   ['qq-chat-exporter', 'QQ Chat Exporter', '2025 onward', '2025'],
   ['ciallo-agent', 'Ciallo Agent', '2025 onward', '2025'],

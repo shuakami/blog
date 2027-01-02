@@ -246,6 +246,12 @@ function Remote() {
 }
 
 const objects: Record<(typeof collection)[number][0], React.ComponentType> = {
+  bridge: () => (
+    <div className="bridge-post">
+      <div className="bridge-letter"><img src="/works/bridge/mark.svg" alt="" /></div>
+      <img className="bridge-print" src="/works/bridge/banner.webp" alt="" draggable={false} />
+    </div>
+  ),
   uapi: ApiPreview,
   'qq-chat-exporter': Backup,
   'ciallo-agent': Review,

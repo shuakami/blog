@@ -3,20 +3,21 @@
 import { uapi } from '@/lib/project-metrics';
 import { Cat } from './Cat';
 import Link from '@/components/shell/PageLink';
-import { collection } from './Collection';
+import type { collection } from './Collection';
 import { Mail, Rss } from '@/components/KubaiCore';
 
 import { formatShortDate } from '@/lib/format';
 import { useLayoutEffect, useRef } from 'react';
 
 const SELECTED_WORK = [
-  { year: '2025', title: 'Ciallo Agent', note: 'Answereth issues with pull requests', index: 2 },
-  { year: '', title: 'QQ Chat Exporter', note: 'Old chatter, saved from oblivion', index: 1 },
-  { year: '', title: 'MCP Mail and SSH', note: 'Two servants for tired hands', index: 7 },
-  { year: '2024', title: 'Uapi', note: `${uapi.endpoints} doors, all open`, index: 0 },
-  { year: '', title: 'THE FINALS Bot', note: 'A bot that serveth four masters', index: 3 },
-  { year: '', title: 'Clipzy', note: 'Paste it, share it, forget it', index: 6 },
-];
+  { year: '2026', title: 'Bridge', note: 'Cloud and local agents, one conversation', id: 'bridge' },
+  { year: '2025', title: 'Ciallo Agent', note: 'Answereth issues with pull requests', id: 'ciallo-agent' },
+  { year: '', title: 'QQ Chat Exporter', note: 'Old chatter, saved from oblivion', id: 'qq-chat-exporter' },
+  { year: '', title: 'MCP Mail and SSH', note: 'Two servants for tired hands', id: 'mcp-mail-tool' },
+  { year: '2024', title: 'Uapi', note: `${uapi.endpoints} doors, all open`, id: 'uapi' },
+  { year: '', title: 'THE FINALS Bot', note: 'A bot that serveth four masters', id: 'the-finals-bot' },
+  { year: '', title: 'Clipzy', note: 'Paste it, share it, forget it', id: 'clipzy' },
+] satisfies { year: string; title: string; note: string; id: (typeof collection)[number][0] }[];
 
 type Writing = { slug: string; title: string; date: string };
 
@@ -133,10 +134,9 @@ export function Desk({ posts }: { posts: Writing[] }) {
           <h2>
             Works<Link href="/works">All of it</Link>
           </h2>
-          {SELECTED_WORK.map(({ index, title, note: description, year }) => {
-            const id = collection[index][0];
+          {SELECTED_WORK.map(({ id, title, note: description, year }) => {
             return (
-              <Link className="desk-project" key={id} href={index === 7 ? '/works' : `/works/${id}`}>
+              <Link className="desk-project" key={id} href={id === 'mcp-mail-tool' ? '/works' : `/works/${id}`}>
                 <div className="showpiece">
                   {/* Compact renders of the same CSS pieces used on the work wall. */}
                   <img src={`/works/mini/${id}.webp`} alt="" width={128} height={96}

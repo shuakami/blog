@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { collection } from '@/components/pocket/Collection';
 export function generateStaticParams() {
@@ -9,7 +10,11 @@ export async function generateMetadata({ params }: Props) {
   const row = collection.find((c) => c[0] === slug);
   return { title: row?.[1], description: row?.[2] };
 }
-export default async function Project({ params }: Props) {
+export default function Project(props: Props) {
+  return <Suspense fallback={null}><ValidateProject {...props} /></Suspense>;
+}
+
+async function ValidateProject({ params }: Props) {
   const { slug } = await params;
   const index = collection.findIndex((c) => c[0] === slug);
   if (index < 0) notFound();

@@ -1099,3 +1099,48 @@
     }
   }
 }
+
+/* Two prints from the same envelope. Keep the full 16:9 artwork visible. */
+.bridge-post {
+  position: absolute;
+  inset: 0;
+  transform: perspective(1100em) rotateX(var(--pitch,0deg)) rotateY(var(--turn,0deg));
+  transition: transform .35s ease-out;
+}
+.bridge-letter, .bridge-print {
+  position: absolute;
+  width: 82%;
+  left: 9%;
+  aspect-ratio: 16/9;
+  top: 21%;
+  border-radius: 12em;
+  box-shadow: 0 2em 5em #1317221c, 0 14em 24em -8em #14182140;
+}
+.bridge-letter {
+  background: linear-gradient(155deg, #fff 20%, #f3f4f6);
+  border: 1em solid #a3a8b355;
+  transform: translateY(-25em) rotate(7deg);
+}
+.bridge-letter img {
+  position: absolute;
+  top: 10em;
+  left: 14em;
+  width: 24em;
+}
+.bridge-print {
+  transform: rotate(-5deg);
+  transition: transform .45s cubic-bezier(.2,.75,.2,1);
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  :is(.work-tile,.case-object):hover .bridge-print { transform: translateY(6em) rotate(-2deg); }
+}
+.bridge-gallery figure { margin: 36px 0 0; }
+.bridge-gallery img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid #968c7e33;
+  cursor: zoom-in;
+}
+.bridge-gallery figcaption { margin-top: 9px; color: var(--ink-2); font-size: 13px; }

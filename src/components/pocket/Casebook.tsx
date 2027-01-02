@@ -161,7 +161,7 @@ export function Casebook({ index: routeIndex }: { index: number }) {
             )}
           </div>
         </header>
-        {info.stats && ![2, 5, 6].includes(index) && (
+        {info.stats && !['ciallo-agent', 'vaiiya', 'clipzy'].includes(id) && (
           <dl className="case-stats" data-count={info.stats.length}>
             {info.stats.map(({ label, value }) => (
               <div key={label}>
@@ -191,6 +191,23 @@ export function Casebook({ index: routeIndex }: { index: number }) {
             </div>
           ) : null}
         </dl>
+        {id === 'bridge' && (
+          <section className="bridge-gallery" aria-label="Bridge screenshots">
+            {[
+              ['chat1.webp', 'Choosing between the two covers'],
+              ['files.jpg', 'The artwork and screenshots in one place'],
+              ['chat0.webp', 'Reviewing the workspace previews'],
+              ['chat2.webp', 'Sharing another shot in the thread'],
+            ].map(([file, caption]) => (
+              <figure key={caption}>
+                <a href={`/works/bridge/${file}`} target="_blank" rel="noreferrer">
+                  <img src={`/works/bridge/${file}`} alt={caption} width={2880} height={1880} loading="lazy" />
+                </a>
+                <figcaption>{caption}</figcaption>
+              </figure>
+            ))}
+          </section>
+        )}
         <Link href={`/works/${next[0]}`} onNavigate={turn(1)} className="case-next">
           <span className="showpiece">
             <Artwork slug={next[0]} />

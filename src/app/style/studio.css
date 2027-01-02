@@ -403,11 +403,6 @@ body {
   }
 }
 @keyframes wall-arrival { from { opacity: 0; } }
-@media (min-width: 701px) and (max-width: 959px) {
-  .work-tile:nth-of-type(4) {
-    grid-column: 1 / span 2;
-  }
-}
 @media (max-width: 959px) {
   .wall-page {
     padding: 42px 24px 114px;
@@ -420,7 +415,7 @@ body {
   .work-tile {
     grid-column: span 2;
   }
-  .work-tile:is(:first-of-type, :nth-of-type(8)) {
+  .work-tile:nth-of-type(9) {
     grid-column: 2 / span 2;
   }
   .tile-caption {
@@ -438,7 +433,7 @@ body {
     max-width: 524px;
   }
   .work-wall .work-tile,
-  .work-wall .work-tile:is(:first-of-type, :nth-of-type(8)) {
+  .work-wall .work-tile:nth-of-type(9) {
     grid-column: auto;
   }
   .tile-caption {
@@ -1059,4 +1054,16 @@ body {
   .work-wall .work-tile:hover .showpiece {
     transform: none;
   }
+}
+@media (min-width: 960px) {
+  .work-wall:has(> :last-child:nth-of-type(11)) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    max-width: 1260px;
+    row-gap: clamp(38px, 5svh, 68px);
+  }
+  .work-wall:has(> :last-child:nth-of-type(11)) .work-tile { grid-column: span 2; }
+  .work-wall:has(> :last-child:nth-of-type(11)) .work-tile:nth-of-type(9) { grid-column: 2 / span 2; }
+}
+@media (max-width: 700px) {
+  .work-wall .work-tile:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; width: calc(50% - 7px); justify-self: center; }
 }

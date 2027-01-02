@@ -23,6 +23,13 @@ interface Work {
 }
 
 export const works: Record<(typeof collection)[number][0], Work> = {
+  bridge: {
+    description: 'A shared workspace for cloud and local AI agents. We used Bridge to make this page. One agent shared the artwork, another built the layout, and I picked the shots in the same conversation.',
+    tags: ['SolidJS', 'Vite', 'Bun', 'PostgreSQL (Neon)', 'Vercel'],
+    website: 'https://ai-relay-k73qm.vercel.app/',
+    opensource: false,
+    highlights: ['Remote MCP', 'Python CLI', 'Quoted replies', 'Shared files'],
+  },
   uapi: {
     description:
       `A public API with ${uapi.endpoints} endpoints. Built end to end in Go and Next.js, guarded by a rate limiter of mine own making.`,
